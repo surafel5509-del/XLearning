@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">English Master Academy</string>
+    <string name="app_tagline">እንግሊዝኛን ተማር። መታመንን ገንባ። ዓለምን ተቆጣጠር።</string>
+    <string name="notification_channel_reminders_name">የዕለት ተዕለት ጥናት ማስታወሻዎች</string>
+    <string name="notification_channel_reminders_desc">ለዕለታዊ የእንግሊዝኛ ጥናት እቅድዎ የሚላኩ አካባቢያዊ ማስታወሻዎች</string>
+    <string name="notification_reminder_title">የዛሬ የእንግሊዝኛ ግብዎ በመጠበቅ ላይ ነው</string>
+    <string name="notification_reminder_body">ዛሬ ጥቂት ደቂቃዎችን መለማመድ ተከታታይ የጥናት ቀናትዎን ይጠብቃል።</string>
+</resources>

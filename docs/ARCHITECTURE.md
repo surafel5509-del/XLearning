@@ -1,0 +1,120 @@
+# Architecture — English Master Academy
+
+Single-module native Android app (`:app`, package `com.englishmaster.academy`) built around **offline-first,
+profile-scoped local state**, deterministic domain engines, and zero runtime network access.
+
+## 1. Layer map
+
+```
+app/src/main/java/com/englishmaster/academy/
+├── EnglishMasterApp.kt          Application: creates AppContainer, reminder channel, DataStore→Alarm sync
+├── MainActivity.kt              Splash gate, CreationExtras DI, entry/onboarding gate, reminder deep-link
+├── di/AppContainer.kt           Manual dependency graph (no Hilt/reflection); injectable Clock/Dispatchers/DB
+├── core/
+│   ├── common/                  CefrLevel, Skill, enums, AppResult, ClockProvider, DispatcherProvider
+│   ├── database/                AcademyDatabase (Room v1, WAL, 36 entities: 18 content/seed incl. FTS4 + 18 learner), DAOs, entities, FTS4 tables
+│   ├── datastore/               PreferencesManager (DataStore Preferences: theme, UI lang, mode, accent, reminders)
+│   ├── audio/                   AudioPlaybackController, TtsManager, SpeechPracticeManager, AcademySpeaker
+│   ├── backup/                  BackupManager (canonical JSON + SHA-256, MERGE id remap, REPLACE_ALL snapshot)
+│   └── notifications/           ReminderScheduler, ReminderReceiver, BootCompletedReceiver
+├── domain/                      Pure Kotlin — compiles & tests on plain JVM without Android
+│   ├── model/                   ContentModels, LearnerModels, StudyModels, StatsModels
+│   └── engine/                  srs/, analytics/, placement/, readability/, writing/, games/, search/,
+│                                translator/ (LocalPhraseTranslator), tutor/ (MasterTutorEngine)
+├── data/
+│   ├── seed/                    SeedDtos, SeedImporter (manifest + per-shard SHA-256), BundledKnowledgeCache
+│   ├── mapper/                  EntityMappers + SeedCodecs (accent-aware speaking audio resolution)
+│   └── repository/              Content, Vocabulary, Learner, Study, Writing, Search, Assessment, Analytics, Game
+└── ui/                          Jetpack Compose Material 3 + adaptive WindowSizeClass navigation
+    ├── theme/                   Light/dark color schemes, textScale typography, LocalAcademyUi (EN/AM + bilingual)
+    ├── util/                    AcademyViewModel, academyFactory, CreationExtras keys, formatters
+    ├── components/              Top bar, chips, meters, question cards, quiz result cards, snackbar helper
+    ├── navigation/              Routes.kt + AcademyNavHost.kt (NavigationBar on compact, NavigationRail ≥ medium)
+    ├── entry/                   Seed gate, onboarding, CEFR placement
+    ├── home/, curriculum/, lexicon/, skills/, assistant/, practice/, games/, study/, more/
+```
+
+## 2. Offline content bootstrap
+
+1. `AppEntryViewModel.startImport()` runs **off the main thread** (`launchSafe` → `SeedImporter.ensureImported`).
+2. `SeedImporter` reads `assets/seed/manifest.json`, compares `MANIFEST_PACK` version + canonical manifest SHA-256
+   in `seed_metadata`, and short-circuits when up to date (`countVocabulary > 0 && countQuestions > 0`).
+3. On first install (or `force`), every `.json.gz` shard's **raw compressed bytes** are SHA-256 verified against the
+   manifest before gunzip/serialization with `kotlinx.serialization`.
+4. Content tables + FTS4 rows are cleared and inserted **inside one `db.withTransaction`**, so a failed import never
+   leaves half-loaded content. Learner profile/progress tables are untouched.
+5. FTS4 tables (`vocabulary_fts`, `phrases_fts`, `grammar_fts`, `reading_fts`) use external-content IDs pointing at
+   stable DTO IDs; user queries pass through `FtsQuerySanitizer` (quoted prefix terms, operators stripped).
+6. `translator_pack.json.gz` (896 phrase pairs) is integrity-checked during import and decoded lazily by
+   `VocabularyRepository.translator()` behind a `Mutex`. `BundledKnowledgeCache` lazily loads the 30-term grammar
+   glossary and per-word CEFR lookup map for writing/tutor analysis.
+7. MP3s and `.json.gz` files are listed in `packaging.resources.noCompress` so `AssetManager.openFd()` works for
+   `MediaPlayer.setDataSource(fd, offset, length)`.
+
+## 3. Dependency injection & lifecycle
+
+- `EnglishMasterApp` owns one `AppContainer`.
+- `MainActivity.defaultViewModelCreationExtras` publishes `AcademyViewModelKeys.CONTAINER`.
+- Every ViewModel extends `AcademyViewModel` and is created with `academyFactory { c -> SomeViewModel(c, arg) }`.
+- `AcademyViewModel` lazily creates an `AcademySpeaker` per screen, tracks `accent` + `ttsSpeechRate` from DataStore,
+  exposes `messages: SharedFlow<String>` (rendered via `rememberAcademySnackbar` or screen `SnackbarHost`), and stops
+  audio in `onCleared()` **without** main-thread `runBlocking`.
+- TTS / SpeechRecognizer instances live in `AppContainer` behind `lazy` delegates (created only when first used) and
+  are shut down via `container.shutdown()` in tests.
+
+## 4. Audio & speech honesty chain
+
+`AcademySpeaker`:
+- **Words:** `playWord(usAsset, gbAsset, fallbackText)` picks the preferred accent's bundled MP3 (falling back to the
+  other accent), else calls `TtsManager.speak(...)`.
+- **Sentences / custom text:** `playAssetOrSpeak(asset, text)`.
+- **Speaking dialogues:** `SpeakingScenarioEntity.turnAudio(index, accent)` resolves explicit per-accent paths first,
+  then verified `_us.mp3` ↔ `_gb.mp3` twin pairs; `fullDialogueAudio` and `nodeAudio` use per-accent maps/conventions.
+- **Unavailable voice:** returns `SpeechOutcome.UNAVAILABLE_OFFLINE_VOICE` → user-visible snackbar explaining how to
+  install an offline Android English voice (Settings also links to system TTS settings). No silent failure.
+- **Pronunciation / role-play scoring:** `SpeechPracticeManager` reports `ON_DEVICE_RECOGNITION`,
+  `RECOGNIZER_UNVERIFIED_OFFLINE`, or `SELF_RECORDING_ONLY`. Transcript word-match is shown only from a real
+  recognizer result; self-recording playback never fabricates a pronunciation/phoneme score.
+
+## 5. Domain engines (deterministic, offline)
+
+| Engine | Responsibility | Key guarantees |
+|---|---|---|
+| `SpacedRepetitionEngine` | SM-2-derived scheduling | 1m/10m learning steps, ease clamp `[1.3, 2.8]`, lapse relearning, deterministic ±8% fuzz ≥3d, mastery at ≥45d (non-HARD, ≤2 lapses), interleaved review/new queue |
+| `XpCalculator` / `StreakCalculator` | Ranks, anti-farming XP, streaks | First-completion bonus vs 25% repeat XP; active yesterday keeps streak (`streakAtRisk`), gaps reset current streak while preserving longest |
+| `WeaknessAnalyzer` / `StudyPlannerEngine` / `ProgressAggregator` | Diagnostics & daily plan | Severity from unresolved ratio + skill penalty + occurrences; plan fits daily minute budget (±2m) and targets SRS, next lesson, weakness, skills; `MANUAL` task toggles preserved on regeneration |
+| `PlacementScorer` | Multi-level CEFR placement | Highest level with ≥60% level accuracy **and** ≥50% cumulative accuracy up to that level (blocks lucky advanced guesses); confidence 25–96%; EN/AM rationale |
+| `ReadabilityAnalyzer` | FK grade, Reading Ease, WPM | Heuristic syllables, CEFR suggestion, level target WPM (60→200), WPM guard <3s and cap 600 |
+| `WritingFeedbackEngine` | Rule-based writing rubric | SVA, articles, auxiliaries, countability, confused words, mechanics, cohesion, task completion; 5 weighted 0–100 subscores; conservative non-overlapping auto-corrections; explicit limitations |
+| `GameEngine` / `GameRepository` | 13 game modes | Seeded scramble/sentence/memory/crossword builders; intersection-checked crosswords; speed + streak points (10–30); disclosed probability rivals (Sara, Dawit, Helen, Abel) |
+| `LocalPhraseTranslator` | EN↔AM offline translation | Exact phrase bank → multi-word phrase match → inflection/contraction-aware dictionary gloss; unknown tokens bracketed `[...]`; SOV / non-neural notice |
+| `MasterTutorEngine` | Rule-based study assistant | Intent classification over `TutorKnowledgeBase`; grounded `TutorRef` deep links; honest out-of-scope handling; never claims cloud/generative AI |
+| `FtsQuerySanitizer` / `SearchRanker` / `DailyChallengeSelector` | Global search & daily picks | Injection-safe FTS4 prefix queries; exact > prefix > substring + level proximity; SHA-256 deterministic daily selection & coprime-step distinct sets |
+
+## 6. Learner data, multi-profile isolation & backup
+
+- All learner tables carry `profileId`; switching profiles updates DataStore `activeProfileId` (and preferred accent).
+- Deleting a profile removes all its child rows across learner, study, and notebook DAOs inside one transaction, then
+  points `activeProfileId` at the first remaining profile (or `null` → onboarding).
+- `BackupManager` exports all 18 learner-owned tables (profiles + 17 child tables) + preferences as `BackupEnvelope`:
+  - Canonical payload JSON → SHA-256 `payloadSha256`; format & version checked before any write.
+  - `inspectUri` / `importFromUri` stream with a **64 MB cap** before materializing text.
+  - **MERGE:** child rows filtered by valid `profileId`s and `deckId`s; auto-increment IDs colliding with **another**
+    profile's rows are remapped to `0L` so `OnConflictStrategy.REPLACE` cannot overwrite another learner's history,
+    while same-profile re-import stays idempotent.
+  - **REPLACE_ALL:** writes a rolling internal safety snapshot (`files/backups/auto_pre_restore_*.json`, keeps 2)
+    before wiping existing profiles, then restores in one transaction.
+  - Sharing writes `cache/exports/` (keeps 3) and exposes a `FileProvider` URI using `${context.packageName}.fileprovider`
+    (compatible with `.debug` `applicationIdSuffix`).
+- Cloud backup & device-transfer extraction are disabled (`allowBackup="false"` + `data_extraction_rules.xml`).
+
+## 7. Reminders & adaptive UI
+
+- `ReminderScheduler` uses `AlarmManager.setAndAllowWhileIdle(RTC_WAKEUP, ...)` with `DayOfWeek` bit mask
+  (`1 shl (day.value - 1)`, Monday = bit 0) and falls back cleanly when exact alarms are unavailable.
+- Tapping a reminder fires `com.englishmaster.academy.action.OPEN_DAILY_PLAN` → `MainActivity` increments a Compose
+  signal → `AcademyAppShell` opens `Routes.quiz("daily")` once a profile is active.
+- `AcademyAppShell` shows a 5-destination `NavigationBar` on `WindowWidthSizeClass.Compact` and a `NavigationRail`
+  on `Medium`/`Expanded`, only while on top-level hub routes; detail screens manage their own `Scaffold` + back stack.
+- `AcademyTheme` honors `ThemeMode`, `UiLanguage` (English / Amharic chrome), `LearningMode`
+  (`BILINGUAL` vs `ENGLISH_ONLY` learning translations), and user `textScale` (0.85–1.4×).

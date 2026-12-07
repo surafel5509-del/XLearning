@@ -1,0 +1,201 @@
+{
+  "seedVersion": 1,
+  "totalShards": 25,
+  "counts": {
+    "levels": 7,
+    "units": 42,
+    "lessons": 158,
+    "coreLessons": 126,
+    "trackLessons": 32,
+    "grammarTopics": 55,
+    "grammarGlossary": 30,
+    "readingPassages": 31,
+    "listeningTracks": 36,
+    "speakingScenarios": 21,
+    "pronunciationItems": 119,
+    "phrases": 3775,
+    "vocabulary": 14615,
+    "questions": 1294,
+    "exams": 62,
+    "achievements": 40,
+    "translatorPhrases": 896,
+    "audioClips": 2724
+  },
+  "shards": [
+    {
+      "file": "curriculum.json.gz",
+      "version": 1,
+      "rowCount": 89,
+      "compressedBytes": 14550,
+      "sha256": "a1a9637fdc5567338f929da3382ce7103790977baa8e571c2e1b877a6c1fbac3"
+    },
+    {
+      "file": "lessons.json.gz",
+      "version": 1,
+      "rowCount": 158,
+      "compressedBytes": 157694,
+      "sha256": "ff600cfb12dfc80110953f1fe71c5b9aa5338c553fc8cfb2245448f2d9eeff1f"
+    },
+    {
+      "file": "grammar.json.gz",
+      "version": 1,
+      "rowCount": 85,
+      "compressedBytes": 95972,
+      "sha256": "0ff558c377b2084f8cd72f85f2eef817d0d133de050c901c0c1c122a4a49484d"
+    },
+    {
+      "file": "reading.json.gz",
+      "version": 1,
+      "rowCount": 31,
+      "compressedBytes": 97014,
+      "sha256": "32d5136af8a2b221478c12a9663f592949acd62ab580e09ee1ffe7c6ace372cd"
+    },
+    {
+      "file": "listening.json.gz",
+      "version": 1,
+      "rowCount": 36,
+      "compressedBytes": 34505,
+      "sha256": "c4cfe5725ae8c29519864fca437837fb3b4a35777ba9f287900309665d1ea80d"
+    },
+    {
+      "file": "speaking.json.gz",
+      "version": 1,
+      "rowCount": 21,
+      "compressedBytes": 50701,
+      "sha256": "893fcd61af9cbcd348e53ec50cf32f9d8d8726c2a3ca9372bb7b1bb3123eb9da"
+    },
+    {
+      "file": "pronunciation.json.gz",
+      "version": 1,
+      "rowCount": 119,
+      "compressedBytes": 15482,
+      "sha256": "6884e714326fbd78fdf0f9ecee38c03dfbfb5433a70e0d6ee088b34762d48447"
+    },
+    {
+      "file": "exams.json.gz",
+      "version": 1,
+      "rowCount": 62,
+      "compressedBytes": 10582,
+      "sha256": "af33174be20e06cfa4cf119494550e6c8dc0da42ca4fcc7fb9460f157f3f0a6a"
+    },
+    {
+      "file": "translator_pack.json.gz",
+      "version": 1,
+      "rowCount": 896,
+      "compressedBytes": 36290,
+      "sha256": "9f2f53fff0ed97f60a60b8549f28779ff6d8df6ccb0596d6184f9af0cfd4d53d"
+    },
+    {
+      "file": "questions_01.json.gz",
+      "version": 1,
+      "rowCount": 400,
+      "compressedBytes": 51064,
+      "sha256": "eea8c22e27fd341543ef0bf18ae0b81c65b845d18b8bc8cd95bee65c44daafb1"
+    },
+    {
+      "file": "questions_02.json.gz",
+      "version": 1,
+      "rowCount": 400,
+      "compressedBytes": 58315,
+      "sha256": "4c7cedf4a2b2537a39bf662763fccd8d84daae3f71b684bce571a5e5f7ec37ad"
+    },
+    {
+      "file": "questions_03.json.gz",
+      "version": 1,
+      "rowCount": 400,
+      "compressedBytes": 60970,
+      "sha256": "09a9b09ee448bd3839bb29ec76f8be77145f30d00e90cbea2cc4a5b9c6048c55"
+    },
+    {
+      "file": "questions_04.json.gz",
+      "version": 1,
+      "rowCount": 94,
+      "compressedBytes": 11388,
+      "sha256": "851aa17585119ffd96b7849459eb0c7c184477da6c38b51f2f0bde8308643855"
+    },
+    {
+      "file": "phrases_01.json.gz",
+      "version": 1,
+      "rowCount": 1000,
+      "compressedBytes": 67959,
+      "sha256": "d453e2141a22f99f9780b447e333c39967f6099f1e6f149fcc8f895b10a959d0"
+    },
+    {
+      "file": "phrases_02.json.gz",
+      "version": 1,
+      "rowCount": 1000,
+      "compressedBytes": 52954,
+      "sha256": "5cc3b14c9f9515598aef896e863e78d311c9715d3ced2765dc422808f7c799ed"
+    },
+    {
+      "file": "phrases_03.json.gz",
+      "version": 1,
+      "rowCount": 1000,
+      "compressedBytes": 135985,
+      "sha256": "3fd2019abd1f72d3277c03686c4dd371b233060acf8b2582beb4198d22787f6a"
+    },
+    {
+      "file": "phrases_04.json.gz",
+      "version": 1,
+      "rowCount": 775,
+      "compressedBytes": 75002,
+      "sha256": "594d868be8d24ba21fb1a37adf817c71a60af025ead5670ebe16cbf0a651e8b9"
+    },
+    {
+      "file": "vocab_01.json.gz",
+      "version": 1,
+      "rowCount": 2000,
+      "compressedBytes": 217098,
+      "sha256": "db40a2f3ae1957efe24ed12d375b917a381b6f2a49b95ea551ef24534e9bdb8a"
+    },
+    {
+      "file": "vocab_02.json.gz",
+      "version": 1,
+      "rowCount": 2000,
+      "compressedBytes": 199388,
+      "sha256": "b90454d189de9b985a6d43ce2c948f1564b4c7cde3deb4ab37f4ed572a521320"
+    },
+    {
+      "file": "vocab_03.json.gz",
+      "version": 1,
+      "rowCount": 2000,
+      "compressedBytes": 179827,
+      "sha256": "f1c68b1da010b21652051d11dfcffa33b6e17956e2c637483f171880ccdb18ab"
+    },
+    {
+      "file": "vocab_04.json.gz",
+      "version": 1,
+      "rowCount": 2000,
+      "compressedBytes": 181683,
+      "sha256": "6e9e426a4b4da3e5717f37abafcaf344ec02b969a4592a00764c27e461898c4b"
+    },
+    {
+      "file": "vocab_05.json.gz",
+      "version": 1,
+      "rowCount": 2000,
+      "compressedBytes": 176588,
+      "sha256": "fd9f3a8b455b55db897ae9daa9d1431d60fc3d0046404359b226fe0a32e0530b"
+    },
+    {
+      "file": "vocab_06.json.gz",
+      "version": 1,
+      "rowCount": 2000,
+      "compressedBytes": 177137,
+      "sha256": "344f692dae169f612f97386e4cff8c6837f46776caacaaad8d2ef444e7130d80"
+    },
+    {
+      "file": "vocab_07.json.gz",
+      "version": 1,
+      "rowCount": 2000,
+      "compressedBytes": 176695,
+      "sha256": "1a5be3199932a182193979a7c0bb9aaef4f68988386ad6bdf9a23bf10c7d3855"
+    },
+    {
+      "file": "vocab_08.json.gz",
+      "version": 1,
+      "rowCount": 615,
+      "compressedBytes": 52591,
+      "sha256": "40de155376160343ce9dc9ae15ab3142f7b0088ad3142bddfd4b15fb145eaff4"
+    }
+  ]
+}

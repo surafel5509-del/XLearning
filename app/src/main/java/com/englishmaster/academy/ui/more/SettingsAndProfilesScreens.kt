@@ -1,0 +1,276 @@
+package com.englishmaster.academy.ui.more
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.englishmaster.academy.core.common.*
+import com.englishmaster.academy.core.notifications.ReminderScheduler
+import com.englishmaster.academy.domain.model.LearnerProfile
+import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.theme.LocalAcademyUi
+import com.englishmaster.academy.ui.theme.tr
+import java.time.DayOfWeek
+
+@Composable
+fun SettingsScreen(
+    vm: SettingsViewModel,
+    onBack: () -> Unit,
+    onPlacement: () -> Unit,
+    onProfiles: () -> Unit,
+    onBackup: () -> Unit
+) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val p = s.prefs
+    val prof = s.profile
+    val ctx = LocalContext.current
+    val snackbarHost = remember { SnackbarHostState() }
+    var showTimePicker by remember { mutableStateOf(false) }
+    var goalMinutes by remember(prof?.dailyGoalMinutes) { mutableStateOf((prof?.dailyGoalMinutes ?: 20).toFloat()) }
+    LaunchedEffect(Unit) { vm.messages.collect { snackbarHost.showSnackbar(it) } }
+
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        vm.setReminders(granted)
+        if (!granted) vm.notifyUser("Notification permission denied — enable it in Android app settings to receive reminders.")
+    }
+    fun toggleReminders(enable: Boolean) {
+        if (enable && Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else vm.setReminders(enable)
+    }
+
+    if (showTimePicker) {
+        val tpState = rememberTimePickerState(initialHour = p.reminderHour, initialMinute = p.reminderMinute, is24Hour = true)
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text(tr("Reminder time", "የማሳሰቢያ ሰዓት")) },
+            text = { TimePicker(state = tpState) },
+            confirmButton = {
+                Button(onClick = {
+                    vm.setReminders(true, tpState.hour, tpState.minute, p.studyDaysMask)
+                    showTimePicker = false
+                }) { Text(tr("Save", "አስቀምጥ")) }
+            },
+            dismissButton = { TextButton(onClick = { showTimePicker = false }) { Text(tr("Cancel", "ሰርዝ")) } }
+        )
+    }
+
+    Scaffold(snackbarHost = { SnackbarHost(snackbarHost) }, topBar = { AcademyTopBar(tr("Settings", "ቅንብሮች"), tr("Appearance · language · audio · reminders", "መልክ · ቋንቋ · ድምፅ · ማሳሰቢያ"), onBack = onBack) }) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { SectionHeader(tr("Appearance & language", "መልክ እና ቋንቋ"), "መልክ እና ቋንቋ") }
+            item {
+                SettingsGroup {
+                    Text(tr("Theme", "ገጽታ"), style = MaterialTheme.typography.labelLarge)
+                    ChipSelectorRow(ThemeMode.entries, p.themeMode, { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } }, { m -> m?.let(vm::setTheme) })
+                    Text(tr("UI language", "የቅንብሮች ቋንቋ"), style = MaterialTheme.typography.labelLarge)
+                    ChipSelectorRow(UiLanguage.entries, p.uiLanguage, { it.nativeLabel }, { l -> l?.let(vm::setLanguage) })
+                    Text(tr("Explanations mode", "የማብራሪያ ዘዴ"), style = MaterialTheme.typography.labelLarge)
+                    ChipSelectorRow(LearningMode.entries, p.learningMode, { it.labelEn }, { m -> m?.let(vm::setLearningMode) })
+                    Text(tr("Text size: ${(p.textScale * 100).toInt()}%", "የፊደል መጠን፦ ${(p.textScale * 100).toInt()}%"), style = MaterialTheme.typography.labelLarge)
+                    Slider(value = p.textScale, onValueChange = vm::setTextScale, valueRange = 0.85f..1.4f, steps = 10)
+                }
+            }
+
+            item { SectionHeader(tr("Audio & pronunciation", "ድምፅ እና አጠራር"), "ድምፅ") }
+            item {
+                SettingsGroup {
+                    Text(tr("Preferred accent", "የተመረጠ አጠራር"), style = MaterialTheme.typography.labelLarge)
+                    ChipSelectorRow(Accent.entries, p.accent, { it.labelEn }, { a -> a?.let(vm::setAccent) })
+                    Text(tr("Fallback TTS speed: ${"%.2f".format(p.ttsSpeechRate)}×", "የTTS ፍጥነት፦ ${"%.2f".format(p.ttsSpeechRate)}×"), style = MaterialTheme.typography.labelLarge)
+                    Slider(value = p.ttsSpeechRate, onValueChange = vm::setTtsRate, valueRange = 0.6f..1.3f, steps = 6)
+                    Text(tr("Applies to device TTS for words/text without a bundled Piper MP3. Listening player speed is controlled in the player.", "ለPiper MP3 የሌላቸው ቃላት በስልክ TTS ላይ ይሠራል።"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = vm::testVoice) { Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Test voice", "ድምፅ ፈትሽ")) }
+                        OutlinedButton(onClick = { runCatching { ctx.startActivity(vm.ttsSettingsIntent()) }.onFailure { vm.notifyUser("Open Android Settings → Accessibility → Text-to-speech output") } }) {
+                            Text(tr("Offline TTS voices", "የTTS ድምፆች"))
+                        }
+                    }
+                    SettingSwitch(tr("Auto-play word audio", "የቃላት ድምፅ በራስ-ሰር"), p.autoPlayAudio, vm::setAutoPlay)
+                    SettingSwitch(tr("Interface sound effects", "የቅንብሮች ድምፆች"), p.soundEffectsEnabled, vm::setSoundEffects)
+                }
+            }
+
+            if (prof != null) {
+                item { SectionHeader(tr("Learning goals (${prof.displayName})", "የትምህርት ግቦች"), "ግቦች") }
+                item {
+                    SettingsGroup {
+                        Text(tr("Current CEFR level", "የአሁን CEFR ደረጃ"), style = MaterialTheme.typography.labelLarge)
+                        ChipSelectorRow(CefrLevel.entries, prof.currentLevel, { it.shortLabel }, { l -> l?.let(vm::updateLevel) })
+                        OutlinedButton(onClick = onPlacement) { Icon(Icons.Default.Speed, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Retake placement test", "የደረጃ ፈተና ድጋሜ")) }
+                        Text(tr("Target level", "ዒላማ ደረጃ"), style = MaterialTheme.typography.labelLarge)
+                        ChipSelectorRow(CefrLevel.entries.filter { it != CefrLevel.PRE_A1 }, prof.targetLevel, { it.shortLabel }, { l -> l?.let(vm::updateTargetLevel) })
+                        Text(tr("Daily study goal: ${goalMinutes.toInt()} min (~${goalMinutes.toInt() * 3} XP)", "ዕለታዊ ግብ፦ ${goalMinutes.toInt()} ደቂቃ"), style = MaterialTheme.typography.labelLarge)
+                        Slider(value = goalMinutes, onValueChange = { goalMinutes = it }, onValueChangeFinished = { vm.updateGoals(goalMinutes.toInt(), goalMinutes.toInt() * 3) }, valueRange = 5f..90f, steps = 16)
+                    }
+                }
+            }
+
+            item { SectionHeader(tr("Offline study reminders", "የጥናት ማሳሰቢያዎች"), "ማሳሰቢያዎች") }
+            item {
+                SettingsGroup {
+                    SettingSwitch(
+                        tr("Daily study reminder (${String.format("%02d:%02d", p.reminderHour, p.reminderMinute)})", "የጥናት ማሳሰቢያ (${String.format("%02d:%02d", p.reminderHour, p.reminderMinute)})"),
+                        p.remindersEnabled, ::toggleReminders
+                    )
+                    OutlinedButton(onClick = { showTimePicker = true }) {
+                        Icon(Icons.Default.Schedule, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Change time", "ሰዓት ቀይር"))
+                    }
+                    Text(tr("Study days", "የጥናት ቀናት"), style = MaterialTheme.typography.labelLarge)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        DayOfWeek.values().forEach { day ->
+                            val bit = ReminderScheduler.bitFor(day)
+                            val on = (p.studyDaysMask and bit) != 0
+                            FilterChip(
+                                selected = on,
+                                onClick = { vm.setReminders(p.remindersEnabled, p.reminderHour, p.reminderMinute, p.studyDaysMask xor bit) },
+                                label = { Text(day.name.take(2)) }
+                            )
+                        }
+                    }
+                    Text(tr("Scheduled locally with WorkManager; survives reboot. Tapping a reminder opens your daily plan.", "በWorkManager ታቅዷል፤ ስልኩ ከተጠበቀ በኋላም ይቀጥላል።"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+
+            item { SectionHeader(tr("Data & profiles", "መረጃና መገለጫዎች"), "መረጃ") }
+            item {
+                SettingsGroup {
+                    OutlinedButton(onClick = onProfiles, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.People, null); Spacer(Modifier.width(8.dp)); Text(tr("Manage learner profiles", "መገለጫዎችን አስተዳድር")) }
+                    OutlinedButton(onClick = onBackup, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Backup, null); Spacer(Modifier.width(8.dp)); Text(tr("Backup & restore progress", "ምትኬ እና መመለስ")) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+    Card { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content) }
+}
+
+@Composable
+private fun SettingSwitch(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+fun ProfilesScreen(
+    vm: ProfilesViewModel,
+    onBack: () -> Unit,
+    onNoProfiles: () -> Unit
+) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val snackbarHost = remember { SnackbarHostState() }
+    var showCreate by remember { mutableStateOf(false) }
+    var renameTarget by remember { mutableStateOf<LearnerProfile?>(null) }
+    var deleteTarget by remember { mutableStateOf<LearnerProfile?>(null) }
+    LaunchedEffect(Unit) { vm.messages.collect { snackbarHost.showSnackbar(it) } }
+
+    if (showCreate) {
+        var name by remember { mutableStateOf("") }
+        var level by remember { mutableStateOf(CefrLevel.A1) }
+        var target by remember { mutableStateOf(CefrLevel.B2) }
+        var minutes by remember { mutableStateOf(20f) }
+        var accent by remember { mutableStateOf(Accent.US) }
+        AlertDialog(
+            onDismissRequest = { showCreate = false },
+            title = { Text(tr("Add learner profile", "አዲስ መገለጫ")) },
+            text = {
+                Column(Modifier.heightIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(name, { name = it }, label = { Text(tr("Name", "ስም")) }, singleLine = true)
+                    Text(tr("Starting level", "መነሻ ደረጃ"), style = MaterialTheme.typography.labelMedium)
+                    ChipSelectorRow(CefrLevel.entries, level, { it.shortLabel }, { l -> l?.let { level = it } })
+                    Text(tr("Target level", "ዒላማ"), style = MaterialTheme.typography.labelMedium)
+                    ChipSelectorRow(CefrLevel.entries.filter { it != CefrLevel.PRE_A1 }, target, { it.shortLabel }, { l -> l?.let { target = it } })
+                    Text(tr("Accent", "አጠራር"), style = MaterialTheme.typography.labelMedium)
+                    ChipSelectorRow(Accent.entries, accent, { it.name }, { a -> a?.let { accent = it } })
+                    Text("${minutes.toInt()} min/day", style = MaterialTheme.typography.labelMedium)
+                    Slider(minutes, { minutes = it }, valueRange = 5f..90f)
+                }
+            },
+            confirmButton = {
+                Button(onClick = { vm.create(name, level, target, minutes.toInt(), accent); showCreate = false }, enabled = name.isNotBlank()) { Text(tr("Create & switch", "ፍጠር")) }
+            },
+            dismissButton = { TextButton(onClick = { showCreate = false }) { Text(tr("Cancel", "ሰርዝ")) } }
+        )
+    }
+
+    renameTarget?.let { target ->
+        var name by remember(target.id) { mutableStateOf(target.displayName) }
+        AlertDialog(
+            onDismissRequest = { renameTarget = null },
+            title = { Text(tr("Rename profile", "ስም ቀይር")) },
+            text = { OutlinedTextField(name, { name = it }, singleLine = true) },
+            confirmButton = { Button(onClick = { vm.rename(target, name); renameTarget = null }, enabled = name.isNotBlank()) { Text(tr("Save", "አስቀምጥ")) } },
+            dismissButton = { TextButton(onClick = { renameTarget = null }) { Text(tr("Cancel", "ሰርዝ")) } }
+        )
+    }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            icon = { Icon(Icons.Default.WarningAmber, null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text(tr("Delete ${target.displayName}?", "${target.displayName}ን ሰርዝ?")) },
+            text = { Text(tr("This permanently deletes this profile's XP, streaks, SRS cards, notes, bookmarks & exam history on this device. Export a backup first if needed.", "የዚህን መገለጫ XP፣ ካርዶችና ማስታወሻዎች ሙሉ በሙሉ ይሰርዛል።")) },
+            confirmButton = {
+                Button(
+                    onClick = { vm.delete(target, onNoProfiles); deleteTarget = null },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) { Text(tr("Delete permanently", "ሰርዝ")) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(tr("Cancel", "ሰርዝ")) } }
+        )
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHost) },
+        topBar = {
+            AcademyTopBar(tr("Learner Profiles", "የተማሪዎች መገለጫ"), tr("Independent XP, streaks, SRS & notes", "የተለየ XP፣ SRS እና ማስታወሻ"), onBack = onBack,
+                actions = { IconButton(onClick = { showCreate = true }) { Icon(Icons.Default.PersonAdd, tr("Add profile", "አዲስ")) } })
+        }
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(s.profiles, key = { it.id }) { prof ->
+                val active = prof.id == s.activeId
+                ElevatedCard(
+                    onClick = { if (!active) vm.switchTo(prof.id) },
+                    colors = CardDefaults.elevatedCardColors(containerColor = if (active) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface)
+                ) {
+                    ListItem(
+                        headlineContent = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(prof.displayName, fontWeight = FontWeight.Bold)
+                                if (active) InfoPill(Icons.Default.CheckCircle, tr("Active", "ንቁ"))
+                            }
+                        },
+                        supportingContent = {
+                            Text("${prof.currentLevel.shortLabel} → ${prof.targetLevel.shortLabel} · ${prof.totalXp} XP · 🔥${prof.currentStreak}d · ${prof.dailyGoalMinutes} min/day · ${prof.preferredAccent.name}")
+                        },
+                        leadingContent = { Icon(Icons.Default.AccountCircle, null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary) },
+                        trailingContent = {
+                            Row {
+                                if (!active) TextButton(onClick = { vm.switchTo(prof.id) }) { Text(tr("Switch", "ቀይር")) }
+                                IconButton(onClick = { renameTarget = prof }) { Icon(Icons.Default.Edit, tr("Rename", "አርትዕ")) }
+                                IconButton(onClick = { deleteTarget = prof }) { Icon(Icons.Default.DeleteOutline, tr("Delete", "ሰርዝ"), tint = MaterialTheme.colorScheme.error) }
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+}

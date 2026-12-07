@@ -1,0 +1,25 @@
+# Gradle & Android Studio
+.gradle/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Kotlin / test artifacts
+*.hprof
+*.log
+
+# Python content-pipeline tooling
+__pycache__/
+*.pyc
+tools/.venv/
+tools/content_pipeline/cache/
+tools/content_pipeline/output/
+
+# Temporary raw downloads (kept outside git; regenerate via tools/content_pipeline/fetch_sources.py)
+raw_sources/

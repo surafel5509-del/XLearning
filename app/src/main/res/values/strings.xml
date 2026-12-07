@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">English Master Academy</string>
+    <string name="app_tagline">Learn English. Build Confidence. Master the World.</string>
+    <string name="notification_channel_reminders_name">Daily Study Reminders</string>
+    <string name="notification_channel_reminders_desc">Gentle local reminders for your daily English study plan</string>
+    <string name="notification_reminder_title">Your English goal is waiting</string>
+    <string name="notification_reminder_body">A few minutes of practice today keeps your streak alive.</string>
+</resources>

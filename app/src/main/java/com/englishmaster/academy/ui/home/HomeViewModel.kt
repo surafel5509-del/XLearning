@@ -1,0 +1,42 @@
+package com.englishmaster.academy.ui.home
+
+import com.englishmaster.academy.data.repository.DashboardSnapshot
+import com.englishmaster.academy.di.AppContainer
+import com.englishmaster.academy.domain.model.PlanTask
+import com.englishmaster.academy.ui.util.AcademyViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+data class HomeUiState(
+    val loading: Boolean = true,
+    val snapshot: DashboardSnapshot? = null,
+    val error: String? = null
+)
+
+class HomeViewModel(container: AppContainer) : AcademyViewModel(container) {
+    private val _state = MutableStateFlow(HomeUiState())
+    val state: StateFlow<HomeUiState> = _state.asStateFlow()
+
+    init { refresh() }
+
+    fun refresh() = launchSafe(onError = { t -> _state.update { it.copy(loading = false, error = t.message) } }) {
+        val profile = container.learnerRepository.getActiveProfile() ?: return@launchSafe
+        val snap = container.analyticsRepository.loadDashboard(profile)
+        _state.update { it.copy(loading = false, snapshot = snap, error = null) }
+    }
+
+    fun playWordOfDay() {
+        val w = _state.value.snapshot?.wordOfDay ?: return
+        playTextOrAsset(w.bundledAudioUs, w.bundledAudioGb, w.word)
+    }
+
+    fun toggleTask(task: PlanTask) {
+        val profile = _state.value.snapshot?.profile ?: return
+        launchSafe {
+            container.analyticsRepository.togglePlanTask(profile, task.id)
+            refresh()
+        }
+    }
+}
