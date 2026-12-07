@@ -19,19 +19,22 @@ app/src/main/java/com/englishmaster/academy/
 │   └── notifications/           ReminderScheduler, ReminderReceiver, BootCompletedReceiver
 ├── domain/                      Pure Kotlin — compiles & tests on plain JVM without Android
 │   ├── model/                   ContentModels, LearnerModels, StudyModels, StatsModels
-│   └── engine/                  srs/, analytics/, placement/, readability/, writing/, games/, search/,
+│   └── engine/                  srs/, analytics/ (incl. FocusSessionPlanner), placement/, readability/, writing/, games/, search/,
 │                                translator/ (LocalPhraseTranslator), tutor/ (MasterTutorEngine)
 ├── data/
 │   ├── seed/                    SeedDtos, SeedImporter (manifest + per-shard SHA-256), BundledKnowledgeCache
 │   ├── mapper/                  EntityMappers + SeedCodecs (accent-aware speaking audio resolution)
 │   └── repository/              Content, Vocabulary, Learner, Study, Writing, Search, Assessment, Analytics, Game
 └── ui/                          Jetpack Compose Material 3 + adaptive WindowSizeClass navigation
-    ├── theme/                   AcademyPalettes (4 palettes × light/dark + brand tokens), AcademyTheme (S+ dynamic color, textScale type, CEFR badge contrast), LocalAcademyUi
-    ├── util/                    AcademyViewModel (cancellation-safe launchSafe), explicit academyFactory(container), formatters
-    ├── components/              Top bar, AcademyCard, IconBadge, AvatarInitials, bottom action bar, chips, meters, quiz & result cards
-    ├── navigation/              Routes.kt + AcademyNavHost.kt (NavigationBar on compact, NavigationRail ≥ medium)
+    ├── theme/                   AcademyPalettes (6 palettes × light/dark + success/warning/info brand tokens),
+    │                            AcademyTheme (8/12/16/22/28dp shapes, AcademySpacing, S+ dynamic color, textScale, CEFR contrast)
+    ├── util/                    AcademyViewModel (cancellation-safe launchSafe + Job-returning launchJob), explicit academyFactory(container)
+    ├── components/              CommonComponents + AcademyProComponents (HeroCard, ProgressRing, SegmentedSteps,
+    │                            WeeklyActivityStrip, CefrJourneyStepper, QuickActionTile, StatusBanner), QuizComponents
+    ├── navigation/              Routes.kt (+ FOCUS) + AcademyNavHost.kt (filled/outlined NavigationBar / NavigationRail)
     ├── entry/                   Seed gate, onboarding, CEFR placement
-    ├── home/, curriculum/, lexicon/, skills/, assistant/, practice/, games/, study/, more/
+    ├── home/                    HomeScreen/ViewModel + FocusSessionScreen/FocusSessionViewModel
+    ├── curriculum/, lexicon/, skills/, assistant/, practice/, games/, study/, more/
 ```
 
 ## 2. Offline content bootstrap
@@ -67,8 +70,10 @@ app/src/main/java/com/englishmaster/academy/
   `finishWithPlacement` and `PlacementViewModel.submit` / `applyResultToProfile` guard in-flight saves so rapid
   double-taps cannot create duplicate profiles or duplicate placement attempts.
 - `AppEntryViewModel` self-heals a stale `activeProfileId` via `resolveActive`; `launchSafe` rethrows
-  `CancellationException` instead of swallowing coroutine cancellation into error/snackbar state; `LinearMeter`
-  clamps non-finite progress; Room's destructive fallback is limited to `BuildConfig.DEBUG`.
+  `CancellationException` instead of swallowing coroutine cancellation into error/snackbar state; `launchJob` exposes
+  the same semantics with a `Job` handle when a screen supersedes in-flight loads (`FocusSessionViewModel.refresh`),
+  while `launchSafe` keeps its `Unit` return so `vm::refresh` references remain `() -> Unit`; `LinearMeter` and
+  `ProgressRing` clamp non-finite progress; Room's destructive fallback is limited to `BuildConfig.DEBUG`.
 - Every ViewModel extends `AcademyViewModel`, which lazily creates an `AcademySpeaker` per screen, tracks `accent` +
   `ttsSpeechRate` from DataStore, exposes `messages: SharedFlow<String>` (rendered via `rememberAcademySnackbar` or
   screen `SnackbarHost`), and stops audio in `onCleared()` **without** main-thread `runBlocking`.
@@ -96,6 +101,7 @@ app/src/main/java/com/englishmaster/academy/
 | `SpacedRepetitionEngine` (+ `StudyRepository`) | SM-2-derived scheduling | Explicit `srsEnrolled` separates dictionary/lesson Add-to-SRS from favorite/note rows; deck-scoped SQL & linked-card mirroring | 1m/10m learning steps, ease clamp `[1.3, 2.8]`, lapse relearning, deterministic ±8% fuzz ≥3d, mastery at ≥45d (non-HARD, ≤2 lapses), interleaved review/new queue |
 | `XpCalculator` / `StreakCalculator` | Ranks, anti-farming XP, streaks | First-completion bonus vs 25% repeat XP; active yesterday keeps streak (`streakAtRisk`), gaps reset current streak while preserving longest |
 | `WeaknessAnalyzer` / `StudyPlannerEngine` / `ProgressAggregator` | Diagnostics & daily plan | Severity from unresolved ratio + skill penalty + occurrences; plan fits daily minute budget (±2m) and targets SRS, next lesson, weakness, skills; `MANUAL` task toggles preserved on regeneration |
+| `FocusSessionPlanner` | Guided Focus Session progression | Pure task/minute/XP progress (separate `taskFraction` vs clamped `minuteFraction`); first-open / wrap-once next-incomplete / skip / safe-index rules; streak-risk check using `StreakCalculator.MIN_DAILY_XP` (≥10 XP) |
 | `PlacementScorer` | Multi-level CEFR placement | Highest level with ≥60% level accuracy **and** ≥50% cumulative accuracy up to that level (blocks lucky advanced guesses); confidence 25–96%; EN/AM rationale |
 | `ReadabilityAnalyzer` | FK grade, Reading Ease, WPM | Heuristic syllables, CEFR suggestion, level target WPM (60→200), WPM guard <3s and cap 600 |
 | `WritingFeedbackEngine` | Rule-based writing rubric | SVA, articles, auxiliaries, countability, confused words, mechanics, cohesion, task completion; 5 weighted 0–100 subscores; conservative non-overlapping auto-corrections; explicit limitations |
@@ -131,22 +137,56 @@ app/src/main/java/com/englishmaster/academy/
   public release, commit exported `app/schemas/<n>.json` and add an explicit `Migration` for every subsequent change.
 - Cloud backup & device-transfer extraction are disabled (`allowBackup="false"` + `data_extraction_rules.xml`).
 
-## 7. Reminders & adaptive UI
+## 7. Daily workflow, Focus Sessions & dashboard data flow
+
+- `AnalyticsRepository.loadDashboard(profile)` returns one `DashboardSnapshot` shared by Home, Focus, and Stats: rank,
+  `todayStat`, `today: LocalDate` (from injected `ClockProvider`), current-week `weekSeries` (`ProgressAggregator` Monday→Sunday),
+  `skillSummaries`, `unresolvedMistakeCount` (`StudyDao.getUnresolvedMistakes`), due/mastered counts, level core totals,
+  `nextLesson`, Word of the Day, `studyPlan`, `weaknesses`, and recent activity, plus `goalFraction`, `levelFraction`,
+  `weekXp`, and `weekSeconds` derived properties.
+- **Plan lifecycle:** `getOrGeneratePlan` keeps a stored plan untouched only when `generatedBy == "MANUAL"`; otherwise it
+  regenerates within the learner's daily minute budget (±2m) from SRS due count, next lesson, weaknesses, and weekday skill
+  rotation, carrying forward completed task IDs/refs. `togglePlanTask` flips `completed`, sets `generatedBy = "MANUAL"`,
+  and recomputes `completedMinutes`.
+- **Focus Session runner (`FocusSessionViewModel` / `FocusSessionScreen`):**
+  - Enters from Home (`home_start_focus` hero & plan card), More (`Study & Review → Guided Focus Session`), or Stats (`Focus`).
+  - `refresh(initial)` supersedes prior loads via `launchJob`; `OnResumeRefresh` reloads plan + today XP after returning from
+    a linked activity. A 1s `viewModelScope` ticker advances `elapsedSeconds` only while `started && running && !finished`
+    and a current task exists.
+  - `completeCurrentAndAdvance` sets `updatingTask = true` synchronously before launching persistence (rejecting rapid
+    double taps), calls `togglePlanTask` **only when `!task.completed`** (so an already-done task is never accidentally
+    toggled back off), advances via `FocusSessionPlanner.nextIncompleteIndex` (wrapping once), and shows the summary when
+    no open tasks remain. Queue checkboxes support undo via the same guard; `skipCurrent` / `selectTask` never mutate Room.
+  - The summary clearly separates plan check-offs from XP: XP comes from finished lessons, reviews, quizzes, games, etc.,
+    with a Daily Challenge CTA when today's XP goal is still open.
+- **Hub ViewModels:** `LearnHubViewModel` aggregates all-level core totals, target level, next lesson, and per-track
+  `Pair(completed, total)` from `observeAllLessonProgress`; `SkillsHubViewModel` combines level-scoped or all-level content
+  counts, completion maps, per-skill `SkillSummary` accuracy, and first-unfinished Reading/Listening/Speaking IDs;
+  `PracticeHubViewModel` (refreshed `ON_RESUME`) computes non-placement exam pass/best/attempt metrics, recommended next
+  exam (current-level unit test → level final → other open exam), unresolved mistakes, game record, and today XP;
+  `StatsViewModel` supports 7/14/30/90-day ranges, monthly navigation, and `mutatingPlan`-guarded plan actions.
+
+## 8. Reminders & adaptive UI
 
 - `ReminderScheduler` uses `AlarmManager.setAndAllowWhileIdle(RTC_WAKEUP, ...)` with `DayOfWeek` bit mask
   (`1 shl (day.value - 1)`, Monday = bit 0) and falls back cleanly when exact alarms are unavailable.
 - Tapping a reminder fires `com.englishmaster.academy.action.OPEN_DAILY_PLAN` → `MainActivity` increments a Compose
   signal → `AcademyAppShell` opens `Routes.quiz("daily")` once a profile is active.
 - `AcademyAppShell` shows a 5-destination `NavigationBar` on `WindowWidthSizeClass.Compact` and a `NavigationRail`
-  on `Medium`/`Expanded`, only while on top-level hub routes; detail screens manage their own `Scaffold` + back stack.
-  Bar and rail items use their respective Material 3 item color types, hairline dividers, single-top guarded top
-  navigation, and stable `top_nav_<route>` semantics tags; Home's `LazyColumn` exposes `home_root_list`.
-- `AcademyTheme` honors `ThemeMode` (`SYSTEM` / `LIGHT` / `DARK`), `AppThemePalette` (`ROYAL_INDIGO`,
-  `EMERALD_SCHOLAR`, `OCEAN_BLUE`, `TERRACOTTA`), optional Android 12+ wallpaper `dynamicColor`, `UiLanguage`
-  (English / Amharic chrome), `LearningMode` (`BILINGUAL` vs `ENGLISH_ONLY`), and user `textScale` (0.85–1.4×).
-  `AcademyBrandColors` supplies palette-matched hero gradients, `onHero` / `onHeroMuted`, highlight & success tokens;
-  `CefrLevel.badgeContentColor()` keeps CEFR chips ≥ 4.5:1 on light/dark surfaces (tested alongside WCAG AA scheme
-  pairs in `ThemeDesignSystemTest`). Palette & dynamic-color preferences also round-trip through `BackupManager`
-  with defaults compatible with older v1 backups.
+  on `Medium`/`Expanded`, only while on top-level hub routes; detail screens (including `Routes.FOCUS`) manage their own
+  `Scaffold` + back stack. Each destination pairs an `Icons.Outlined.*` resting glyph with its `Icons.Default.*` selected
+  glyph. Bar and rail items use their respective Material 3 item color types, hairline dividers, single-top guarded top
+  navigation, and stable `top_nav_<route>` semantics tags; Home's `LazyColumn` exposes `home_root_list` and Focus exposes
+  `focus_session_root` plus `home_start_focus` / `focus_pause_toggle` / `focus_complete_next` / `focus_open_activity` /
+  `focus_skip` / `focus_finish_back`.
+- `AcademyTheme` honors `ThemeMode` (`SYSTEM` / `LIGHT` / `DARK`), all six `AppThemePalette`s (`ROYAL_INDIGO`,
+  `EMERALD_SCHOLAR`, `OCEAN_BLUE`, `TERRACOTTA`, `VIOLET_NOVA`, `CRIMSON_ROSE`), optional Android 12+ wallpaper
+  `dynamicColor`, `UiLanguage` (English / Amharic chrome), `LearningMode` (`BILINGUAL` vs `ENGLISH_ONLY`), and user
+  `textScale` (0.85–1.4×). `AcademyShapes` uses 8 / 12 / 16 / 22 / 28 dp corners and `@Immutable AcademySpacing`
+  standardizes the 4 dp layout grid. `AcademyBrandColors` supplies palette-matched hero gradients, `onHero` /
+  `onHeroMuted`, highlight, success, `warningContainer` / `onWarningContainer`, and `info` / `infoContainer` /
+  `onInfoContainer` tokens; `CefrLevel.badgeContentColor()` keeps CEFR chips ≥ 4.5:1 on light/dark surfaces (tested
+  alongside WCAG AA scheme & brand pairs across all 6 palettes × light/dark in `ThemeDesignSystemTest`). Palette &
+  dynamic-color preferences round-trip through `BackupManager` with defaults compatible with older v1 backups.
 - `MainActivity` syncs light/dark status- and navigation-bar icon appearance from effective `ThemeMode` inside a
   `DisposableEffect(effectiveDark, view)` that writes only changed flags, avoiding window-inset re-dispatch loops.

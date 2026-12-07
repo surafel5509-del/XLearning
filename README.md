@@ -6,7 +6,7 @@ Native Kotlin + Jetpack Compose (Material 3), Room + FTS4, DataStore, `AlarmMana
 Python content + Piper TTS audio pipeline. The app **does not declare `android.permission.INTERNET`**: lessons,
 dictionary, grammar, skills, exams, games, SRS, translator, MASTER Tutor, analytics, and backups all work on-device.
 
-Current version: **`1.1.0` (`versionCode = 2`)** — Start-learning crash fix + professional design-system upgrade.
+Current version: **`1.2.0` (`versionCode = 3`)** — guided Focus Sessions, redesigned learning hubs, richer analytics & Badge Hall, and a six-palette Material 3 design system.
 
 ## Shipped offline bundle (`offline-seed-piper-audio-build-1256ffcf`)
 
@@ -26,29 +26,49 @@ Current version: **`1.1.0` (`versionCode = 2`)** — Start-learning crash fix + 
 
 ## Features
 
-- **Professional design system (v1.1.0):** four curated palettes — **Royal Indigo**, **Emerald Scholar**, **Ocean
-  Blue**, and **Terracotta** — each in Light/Dark/System modes, plus optional **Android 12+ dynamic color**; WCAG-AA
-  checked schemes, hero gradients & CEFR badge contrast; scaled Material 3 typography; consistent cards, icon badges,
-  chips, empty/error states, bottom action bars, refined quiz options/results, 4-step onboarding with live seed-import
-  progress, a daily-focus Home hero, and edge-to-edge status/navigation bar icon contrast. Palette & dynamic-color
-  choices back up and restore cleanly (including older v1 backups).
-- **Adaptive UI:** `NavigationBar` on phones, `NavigationRail` on medium/expanded windows; adjustable text scale
-  (0.85–1.4×), English or Amharic UI chrome, and `BILINGUAL` / `ENGLISH_ONLY` learning modes.
+- **Modern Material 3 design system (v1.2.0):** six curated palettes — **Royal Indigo**, **Emerald Scholar**,
+  **Ocean Blue**, **Terracotta**, **Violet Nova**, and **Crimson Rose** — each in Light/Dark/System modes, plus optional
+  **Android 12+ dynamic color**. Every palette passes automated WCAG-AA checks (scheme pairs, hero gradients/muted text,
+  CEFR badges, and success/warning/info containers). Refined 8/12/16/22/28 dp shapes, `AcademySpacing` 4 dp grid, scaled
+  typography, gradient `AcademyHeroCard`s, `ProgressRing`s, `SegmentedSteps`, `WeeklyActivityStrip`, `CefrJourneyStepper`,
+  `QuickActionTile`s, contextual `StatusBanner`s, hairline + elevated bottom action bars, and edge-to-edge system-bar
+  icon contrast. Palette & dynamic-color choices back up and restore cleanly (including older v1 backups).
+- **Adaptive UI:** filled/outlined state-aware icons in the phone `NavigationBar` and medium/expanded `NavigationRail`;
+  adjustable text scale (0.85–1.4×), English or Amharic UI chrome, and `BILINGUAL` / `ENGLISH_ONLY` learning modes.
 - **Onboarding & placement:** multi-profile setup, goals, interests, accent, and prerequisite-gated CEFR placement.
-- **Home & daily planner:** deterministic Word of the Day, daily challenge, XP rank, streak (`streakAtRisk`), due SRS
-  count, next lesson, weakness insights, and a budget-aware daily study plan whose task completions survive regeneration.
-- **Skills studio:** Reading (WPM + vocab), Listening (0.5–1.5× speed, seek, ±10s, A-B loop, dictation), Speaking
-  (role-play + recognizer word-match when available, self-recording otherwise), Writing (weighted 0–100 rubric,
-  non-overlapping corrections, saved drafts/notebook).
-- **Practice & 13 games:** custom/daily/weakness quizzes, timed exam runner with palette/flags/review; Word Matching,
+- **Home command center:** streak-at-risk / goal-reached banners (same ≥10 XP rule as `StreakCalculator`), rank +
+  daily-goal ring hero, one-tap **Focus Session**, clickable SRS/mastery/lesson metrics, this-week XP & activity strip,
+  **Continue learning** with level ring, 6-mode Quick launch grid, Word of the Day with audio, interactive adaptive
+  plan, and prioritized mistake-repair cards.
+- **Guided Focus Sessions (`Routes.FOCUS`):** step-by-step runner over today's real `StudyPlan` from Home, More, or
+  Stats — segmented step progress, 1s focus timer with pause/resume, bilingual per-task coaching hints, **Open activity**
+  deep links for all 9 `PlanTaskType`s, skip, reorderable selection & check-off queue with undo, `ON_RESUME` refresh
+  after returning from an activity, and an end-of-session summary. In-flight guards prevent double-tap double-writes,
+  never toggle already-completed tasks off, and keep `MANUAL` plans stable across dashboard reloads (plan check-offs
+  organize study; XP is earned honestly by completing activities).
+- **Learn hub:** overall core-progress hero + **Resume lesson**, connected **Pre-A1 → C2 journey stepper** with current
+  and goal levels, per-level progress rings & outcomes, per-track Business/Academic/University/Interview completion
+  meters, and Dictionary / Grammar / Pronunciation / Exams reference tiles.
+- **Skills studio:** level-scoped or **All levels** studio overview, live per-skill accuracy from Room `SkillAccuracyStat`,
+  and direct **Up next → Resume** into the first unfinished Reading passage, Listening track, or Speaking scenario;
+  Reading (WPM + vocab), Listening (0.5–1.5× speed, seek, ±10s, A-B loop, dictation), Speaking (role-play + recognizer
+  word-match when available, self-recording otherwise), Writing (weighted 0–100 rubric, saved drafts/notebook),
+  Pronunciation Lab, and a grouped 6-category Natural English Bank (3,775 expressions).
+- **Practice & assessment center:** Daily Challenge hero with today-XP / due-SRS / open-mistake pills, **Exam readiness**
+  ring (best score, pass rate, passed/total exams) + recommended next exam deep link, side-by-side SRS & mistake-repair
+  cards, Custom Quiz / Exam Library / Placement rows, and quick-launch game tiles; timed exam runner with palette/flags/review;
+  **13 games:** Word Matching,
   Memory Cards, Scramble, Spelling, Word Puzzle, Sentence Building, Crossword, Listening Challenge, Grammar Battle,
   Speed Quiz, Missing Word, Daily Challenge, and Local Rival (transparently disclosed probability simulation).
 - **Study system:** SM-2-derived SRS with interval previews, custom decks & cards, mistakes notebook (auto-resolve on
   correct retry, reopen, weakness quiz), personal word notes, favorites, pinned notes, bookmarks, and global FTS search.
 - **Offline assistants:** EN↔AM `LocalPhraseTranslator` (exact phrase bank + labeled word-by-word gloss, never claiming
   neural MT) and rule-based `MasterTutorEngine` grounded in the bundled knowledge base with deep-link `TutorRef`s.
-- **Stats, achievements & settings:** 7/30/90-day activity charts, skill accuracy, monthly totals, 40 achievements,
-  multi-profile manager, `AlarmManager` study reminders (deep-linking into the daily challenge), TTS test/settings.
+- **Progress analytics, Badge Hall & settings:** learner-rank hero, weekly snapshot, **7 / 14 / 30 / 90-day** XP
+  trends with range totals & goal-line chart, monthly totals + game record, 9-skill mastery meters, top focus areas,
+  exam record, adaptive plan with Focus launch & double-tap-guarded regenerate/toggles, and a **Badge Hall** for all
+  40 achievements with Bronze / Silver / Gold / Platinum tier tallies, bonus XP claimed, and All / Earned / In-progress /
+  category filters; multi-profile manager, `AlarmManager` study reminders, TTS test/settings.
 - **User-owned backup:** SHA-256-verified JSON export/import via SAF & `FileProvider` share, streaming 64 MB guard,
   orphan filtering, **idempotent same-profile MERGE** + cross-profile auto-ID collision remap, and pre-`REPLACE_ALL`
   rolling safety snapshots.
@@ -60,7 +80,7 @@ dependency resolution (`google()` + `mavenCentral()`).
 
 ```bash
 ./gradlew :app:assembleDebug                 # app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest             # 51 tests: domain + Robolectric backup/seed/Compose navigation/theme
+./gradlew :app:testDebugUnitTest             # 58 tests: domain + Robolectric backup/seed/Focus/hubs/navigation/theme
 ./gradlew :app:lintDebug
 ./gradlew :app:assembleRelease               # unsigned R8 + shrinkResources APK (sign with your release keystore)
 ./gradlew :app:connectedDebugAndroidTest     # emulator/device: offline manifest, openFd packaging, end-to-end import
@@ -68,26 +88,30 @@ dependency resolution (`google()` + `mavenCentral()`).
 
 Or open the repository root in **Android Studio Ladybug or newer** and run `app` (min SDK 26 / Android 8.0+).
 
-> **Build & test status (`1.1.0`, `versionCode = 2`):** the Arena authoring sandbox has no Android SDK and blocks
+> **Build & test status (`1.2.0`, `versionCode = 3`):** the Arena authoring sandbox has no Android SDK and blocks
 > Google/Maven downloads, so all SDK-dependent verification runs on [GitHub Actions](.github/workflows/android.yml).
-> Run [`47897565588`](https://github.com/surafel5509-del/XLearning/actions/runs/47897565588) (`5a27106`) is **ALL GREEN**
-> with **0 check-run annotations**: static/asset verification (14s), `:app:assembleDebug` (4m51s),
-> `:app:testDebugUnitTest` (**51/51 tests in 1m30s**: 37 pure-JVM domain + 6 `BackupManagerTest` + 2 full-seed
-> `PackagedSeedIntegrationTest` + 1 real-`MainActivity` cold-import → onboarding → double-tap **Start learning** →
-> Home & all top tabs test + 2 all-routes / wide-`NavigationRail` smoke tests + 3 palette/contrast/live-Settings theme
-> tests), `:app:lintDebug` (`abortOnError = true`, **0 errors**, 2m19s), and `:app:assembleRelease` (R8 + resource
-> shrinking, 3m53s). `:app:connectedDebugAndroidTest` still requires an emulator or physical device. Full evidence,
-> issues fixed along the way, and reproduction commands: [docs/VERIFICATION.md](docs/VERIFICATION.md).
+> Run [`47937132587`](https://github.com/surafel5509-del/XLearning/actions/runs/47937132587) (`f285f4b`) is **ALL GREEN**
+> with **0 check-run annotations**: static/asset verification (10s), `:app:assembleDebug` (3m45s),
+> `:app:testDebugUnitTest` (**58/58 tests in 1m14s**: 43 pure-JVM domain incl. 6 `FocusSessionPlannerTest` +
+> 6 `BackupManagerTest` + 2 full-seed `PackagedSeedIntegrationTest` + 1 real-`MainActivity` cold-import → onboarding →
+> double-tap **Start learning** test + 2 all-routes (incl. `Routes.FOCUS`) / wide-`NavigationRail` smoke tests +
+> 3 six-palette WCAG/live-Settings theme tests + 1 end-to-end `FocusAndHubsWorkflowTest`), `:app:lintDebug`
+> (`abortOnError = true`, **0 errors**, 1m47s), and `:app:assembleRelease` (R8 + resource shrinking, 2m52s).
+> `:app:connectedDebugAndroidTest` still requires an emulator or physical device. Full evidence, issues fixed along the
+> way, and reproduction commands: [docs/VERIFICATION.md](docs/VERIFICATION.md). (v1.1.0 green run:
+> [`47897565588`](https://github.com/surafel5509-del/XLearning/actions/runs/47897565588).)
 
 ### Install the verified CI APK
 
-1. Open [Actions run `47897565588`](https://github.com/surafel5509-del/XLearning/actions/runs/47897565588) →
-   **Artifacts** → download **`apks-schemas-and-reports`** (106,629,537 bytes zipped, 14-day retention) and unzip it.
+1. Open [Actions run `47937132587`](https://github.com/surafel5509-del/XLearning/actions/runs/47937132587) →
+   **Artifacts** → download **`apks-schemas-and-reports`** (106,929,061 bytes zipped, 14-day retention, expires
+   `2026-12-21T22:53:54Z`) and unzip it.
 2. Install **`app-debug.apk`** (already debug-signed): copy it to your Android 8.0+ phone and tap it (allow install
    from your file manager/browser when prompted), or run `adb install -r app-debug.apk`.
-   `versionCode = 2` upgrades an earlier `1.0.0-debug` install in place. If you previously installed a release-signed
-   build (without `.debug` in its application ID), Android requires uninstalling that build before installing the
-   debug APK (or signing `app-release-unsigned.apk` with the same release key instead).
+   `versionCode = 3` upgrades an earlier `1.1.0-debug (2)` or `1.0.0-debug (1)` install in place without touching Room
+   data. If you previously installed a release-signed build (without `.debug` in its application ID), Android requires
+   uninstalling that build before installing the debug APK (or signing `app-release-unsigned.apk` with the same
+   release key instead).
 
 ## Offline checks (no Android SDK required)
 
@@ -99,7 +123,7 @@ PYTHONPATH=tools/content_pipeline tools/.venv/bin/python tools/verify_packaged_a
 # 2. Static Kotlin cross-check (imports, enums, named args, Compose import/opt-in guards)
 python3 tools/static_audit.py
 
-# 3. Compile core/common + domain and execute 37 pure-JVM tests (requires kotlinc + JDK 17;
+# 3. Compile core/common + domain and execute 43 pure-JVM tests (requires kotlinc + JDK 17;
 #    set KOTLINC_HOME/KOTLIN_LIB_DIR or use the cached tools/content_pipeline/cache/tools/kotlinc)
 tools/run_jvm_tests.sh
 ```

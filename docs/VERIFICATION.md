@@ -11,7 +11,56 @@ Each Gradle step runs through `tools/ci_run_gradle.sh`, which retries **only** t
 (3 attempts, 60s connect / 120s socket timeout) and surfaces Kotlin/KSP, JUnit XML, Android Lint XML, and Gradle
 root-cause diagnostics as escaped GitHub check-run annotations.
 
-### Latest: v1.1.0 (versionCode 2) — Start-learning crash fix + professional UI/theme upgrade
+### Latest: v1.2.0 (versionCode 3) — Guided Focus Sessions, redesigned hubs, analytics & six-palette Material 3
+
+Run [`47937132587`](https://github.com/surafel5509-del/XLearning/actions/runs/47937132587) (`f285f4b`, branch
+`arena/0a2fd069-xlearning`, 2026-12-07 22:43:50–22:54:04 UTC) — **ALL GREEN**
+(`static-and-assets` 10s / check-run `147040666718`; `gradle-build-test-lint` 10m10s / check-run `147040666339`;
+**0 check-run annotations on both jobs**). Hard per-step bounds remain 15 / 12 / 12 / 15 min inside the 45-minute job.
+
+| Step | Result | Scope |
+|---|---|---|
+| `static-and-assets` | **PASS (10s)** | `tools/static_audit.py` (`files=114 enums=35 ctors=308 issues=0`) + `tools/verify_packaged_assets.py` (`shards=25 vocab=14615 questions=1294 mp3=2724 errors=0`) |
+| `:app:assembleDebug` | **PASS (3m45s)** | Full Kotlin 2.1.10 + Compose + KSP Room v1 + AAPT2 compile of new Focus runner, v2 components, six palettes, and all rebuilt Home/Learn/Skills/Practice/Stats/Achievements hubs; `versionName=1.2.0-debug`, `versionCode=3` |
+| `:app:testDebugUnitTest` | **PASS (1m14s, 58/58 tests)** | **43 pure-JVM domain** (37 existing + 6 `FocusSessionPlannerTest`) + 6 `BackupManagerTest` + 2 `PackagedSeedIntegrationTest` + **7 Compose/Robolectric shell, route, Focus-workflow & theme tests** (breakdown below) |
+| `:app:lintDebug` | **PASS (1m47s, 0 errors)** | `abortOnError = true`, `warningsAsErrors = false`; non-fatal lint warnings remain reported in `lint-results-debug.*` |
+| `:app:assembleRelease` | **PASS (2m52s)** | Unsigned release build (`1.2.0`, `versionCode=3`) with R8 full-mode + `shrinkResources` |
+| Upload artifacts | **PASS (5s)** | Artifact `apks-schemas-and-reports` (ID `16114170037`) uploaded at `2026-12-07T22:53:59Z` |
+
+**v1.2.0 test additions & upgrades (all passing on `47937132587`):**
+- `FocusSessionPlannerTest` (6 pure-JVM, registered in `tools/jvm_harness/JvmTestRunner.kt`): empty-plan safety; first-open
+  vs all-done review index (`0`) and out-of-range `safeIndex`; wrap-once `nextIncompleteIndex`; skip preference for open
+  tasks + single-item / negative-index edges; separate `taskFraction` vs clamped `minuteFraction` with negative
+  minute/XP clamping; and `isStreakAtRisk` requiring a carried streak from yesterday below `MIN_DAILY_XP = 10`.
+- `FocusAndHubsWorkflowTest` (1 Robolectric SDK 34, `w390dp-h844dp`, `NATIVE` graphics, `PAUSED` looper): against the real
+  bundled seed, real in-memory Room and explicit `AppContainer`, (a) lets the real first dashboard load generate today's
+  plan, fires `FocusSessionViewModel.completeCurrentAndAdvance()` twice rapidly off-main-thread and proves `updatingTask`
+  rejects the second call so **exactly one** completion is written, task IDs stay unchanged, and `generatedBy = "MANUAL"`;
+  (b) mounts compact `AcademyAppShell`, verifies Home keeps that `MANUAL` plan intact, taps `home_start_focus`, completes
+  a task via `focus_complete_next` in UI, verifies `focus_pause_toggle` / `focus_open_activity` / `focus_skip` and that
+  pause/skip do not change completed counts (or `focus_finish_back` if already complete), returns to Home, visits Learn
+  (`Pre-A1 to C2 journey`), Skills (`Core skill studios`), Practice (`Exam readiness`), and More → `Guided Focus Session`
+  back into `focus_session_root`.
+- `NavigationRoutesSmokeTest` (2): adds `Routes.FOCUS` to the every-destination real-VM/Room/seed traversal alongside the
+  wide `DpSize(960.dp, 720.dp)` `NavigationRail` round-trip through the rebuilt hubs.
+- `ThemeDesignSystemTest` (3): WCAG AA now covers **all 6 `AppThemePalette`s × light/dark** including `warningContainer` /
+  `onWarningContainer` and `infoContainer` / `onInfoContainer`; CEFR badge contrast; and live `SettingsScreen` switching
+  `theme_mode_DARK` → `palette_EMERALD_SCHOLAR` → `palette_VIOLET_NOVA` → `palette_CRIMSON_ROSE` → `theme_mode_LIGHT`,
+  awaiting each applied `MaterialTheme.colorScheme` and asserting DataStore persisted `LIGHT` + `CRIMSON_ROSE`.
+- Existing `MainActivityStartLearningTest` (1), `BackupManagerTest` (6), and `PackagedSeedIntegrationTest` (2) all still pass.
+
+**APKs & reports (`47937132587`):** open the run page → **Artifacts** → `apks-schemas-and-reports`
+([API zip URL](https://api.github.com/repos/surafel5509-del/XLearning/actions/artifacts/16114170037/zip)):
+- Zipped size: **106,929,061 bytes**; digest: `sha256:c0c7b391de7185d49bd455b097115eda01434bdb6da53e37be79ea5e802f92c4`;
+  retention 14 days (expires `2026-12-21T22:53:54Z`).
+- Contains `app-debug.apk` (`com.englishmaster.academy.debug`, debug-signed, installable directly),
+  `app-release-unsigned.apk` (R8-shrunk; sign with your release keystore), JUnit XML/HTML, `lint-results-debug.*`,
+  exported `app/schemas/`, and `/tmp/gradle-*.log`.
+- `adb install -r app-debug.apk` upgrades `1.1.0-debug (2)` or `1.0.0-debug (1)` in place (`versionCode = 3`, Room v1
+  unchanged). Switching between a self-signed release (`com.englishmaster.academy`) and CI debug (`.debug` suffix) still
+  requires uninstalling the other package first.
+
+### Previous: v1.1.0 (versionCode 2) — Start-learning crash fix + professional UI/theme upgrade
 
 Run [`47897565588`](https://github.com/surafel5509-del/XLearning/actions/runs/47897565588) (`5a27106`, branch
 `arena/0a2fd069-xlearning`, 2026-12-07 19:02–19:15 UTC) — **ALL GREEN**
@@ -69,6 +118,24 @@ Run [`47858984057`](https://github.com/surafel5509-del/XLearning/actions/runs/47
 `assembleDebug`, 45 tests, and `lintDebug` before `assembleRelease` was added.
 
 ### Real defects caught & fixed by executable tests/CI (not hypothetical)
+- **v1.2.0 expansion (`e110b00` → `e2e9c70` → `f285f4b`, runs `47935248400` / `47936017773` / `47937132587`):**
+  - `e110b00` (`47935248400`) failed `:app:compileDebugKotlin` in 2m39s with three root causes: inside `ProgressRing`'s
+    `Canvas`, `size` resolved to `DrawScope.size` (`Size(size.width - strokePx, ...)` → disambiguated with `this.size` +
+    named `width`/`height` and non-negative coercion); `LearnHubScreen` used `CefrLevel.entries` without importing
+    `CefrLevel` (cascading `==` type error); and `StatsScreen` computed `isMaxRank` from `dash` one line above
+    `val dash = s.dashboard` (moved below declaration). Fixed in `e2e9c70`.
+  - Pre-CI audit also replaced `refreshJob = launchSafe(...)` with a new `Job`-returning `AcademyViewModel.launchJob`
+    while keeping `launchSafe`: `Unit` so existing `vm::refresh` `() -> Unit` references stay valid; removed a shadowed
+    `private val container` in `FocusSessionViewModel`; fixed `resumeRemaining` to no-op when all tasks are complete;
+    aligned `DashboardSnapshot.todayStat` (`DailyActivityStat`) vs `today` (`LocalDate`), `WeaknessInsight.occurrences` /
+    `errorRate`, max-rank `levelNumber >= 100`, and `safeIndex(tasks, requested)` argument order; and added a real
+    `allLevels` flag to `SkillsHubViewModel` (previously `null` fell back to the profile level).
+  - `e2e9c70` (`47936017773`) passed `assembleDebug` (3m19s) and 57/58 tests; the sole failure was `FocusAndHubsWorkflowTest`
+    pre-seeding a synthetic `getOrGeneratePlan(profile, null, emptyList())` 4-task plan, which the first real
+    `loadDashboard` then legitimately regenerated (non-`MANUAL`) into 3 tasks for the 20-minute A1 budget
+    (`4 + 9 + 5 = 18` min; +5 min skill rotation exceeds `20 + 2`). Guarded completion itself behaved correctly
+    (`+1` task, `MANUAL`). `f285f4b` lets the real dashboard generate the plan first, then asserts single-write guarded
+    completion, unchanged task IDs, and `MANUAL` stability across Home reloads → **58/58 green**.
 - **Start-learning crash & onboarding/shell hardening (`5b78235`…`5a27106`):**
   - Tapping **Start learning** left `OnboardingFlow` and mounted `AcademyAppShell` → `NavHost(startDestination = home)`;
     the first destination ViewModel factory previously read `AcademyViewModelKeys.CONTAINER` from
@@ -147,36 +214,40 @@ PYTHONPATH=tools/content_pipeline tools/.venv/bin/python tools/verify_packaged_a
 - The single warning groups 323 intentional Amharic lint notes (English target forms quoted inside Amharic teaching
   notes, e.g. `There is/There are`, `trousers, shoes, glasses`). JSON report: `tools/content_pipeline/output/packaged_assets_report.json`.
 
-### 2.2 Pure-JVM domain compile & unit tests — **PASS (37/37)**
-```bash
-tools/run_jvm_tests.sh
-# [jvm-tests] classes=6 passed=37 failed=0 elapsedMs=~300
-```
-Compiles `core/common`, `domain` (zero `kotlinx.serialization` / Android imports), and `app/src/test/.../domain/*Test.kt`
-with standalone Kotlin 2.1.10 (`tools/content_pipeline/cache/tools/kotlinc`, gitignored cache present in the earlier
-sandbox session) on JDK 17 (`jdk4py`). Domain sources were unchanged by the v1.1.0 UI/crash work; the same 37 tests
-also passed under real Gradle JUnit4 + Truth in run `47897565588` above.
-Suites: `SpacedRepetitionEngineTest` (7), `AnalyticsEngineTest` (6), `PlacementAndReadabilityTest` (7),
-`GameEngineTest` (6), `SearchUtilsTest` (3), `TranslatorWritingTutorTest` (8).
-`tools/jvm_harness/` is a sandbox-only minimal `@Test` + `Truth` runner; CI runs the same sources against real JUnit4 + Truth.
+### 2.2 Pure-JVM domain tests — **PASS in CI (43/43)** (no local `kotlinc` in this sandbox session)
 
-### 2.3 Static cross-check & resource/catalog audits — **PASS**
+`tools/run_jvm_tests.sh` compiles `core/common`, `domain` (zero `kotlinx.serialization` / Android imports), and
+`app/src/test/.../domain/*Test.kt` when standalone `kotlinc` + JDK 17 are available; this session's sandbox had no
+`kotlinc` or cached `tools/content_pipeline/cache/tools/kotlinc`, so the **same 43 pure-JVM tests** ran under real
+Gradle JUnit4 + Truth in `:app:testDebugUnitTest` on run `47937132587` (**43/43 PASS**; earlier 37/37 also passed via
+`tools/run_jvm_tests.sh` in the v1.1.0 session). `FocusSessionPlannerTest` is registered in
+`tools/jvm_harness/JvmTestRunner.kt` (`classNames`) and uses only assertions supported by both real Truth 1.4.4 and
+`MiniTruth`.
+Suites: `SpacedRepetitionEngineTest` (7), `AnalyticsEngineTest` (6), `PlacementAndReadabilityTest` (7),
+`GameEngineTest` (6), `SearchUtilsTest` (3), `TranslatorWritingTutorTest` (8), `FocusSessionPlannerTest` (6).
+
+### 2.3 Static cross-check, packaged assets & resource/catalog audits — **PASS (v1.2.0)**
 ```bash
 python3 tools/static_audit.py
-# [static_audit] files=108 enums=35 ctors=300 issues=0   (main + test + androidTest, re-run at 5a27106)
+# [static_audit] files=114 enums=35 ctors=308 issues=0   (re-run at f285f4b)
+
+python3 -m pip install --quiet --target /tmp/asset_verify_deps espeakng_loader==0.2.4
+PYTHONPATH=/tmp/asset_verify_deps:tools/content_pipeline python3 tools/verify_packaged_assets.py
+# [packaged-assets] PASS shards=25 vocab=14615 questions=1294 mp3=2724 (42.23 MB) amharicLintNotes=323 errors=0
 ```
-Also verified locally: all XML parses (re-checked after v1.1.0 `colors.xml`, day/night/v27 `themes.xml`,
-`ic_launcher_foreground.xml` & `ic_splash_logo.xml` edits); `values` / `values-am` strings match 6/6;
-all `Icons.Default.*` references (incl. `Apps`, `DarkMode`, `LightMode`, `BrightnessAuto`, `Palette`, etc.) exist in
-Material Icons codepoints; every `libs.*` alias resolves in `gradle/libs.versions.toml` (`versionCode="2"`,
-`versionName="1.1.0"`); `gradle/wrapper/gradle-wrapper.jar` present (Gradle 8.11.1). AAPT2 + Kotlin + Lint + R8 all
-passed on `47897565588`.
+Also verified locally at `f285f4b`: all **15/15 XML files** parse; `AndroidManifest.xml` declares no `INTERNET`
+permission (`RECORD_AUDIO`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE` only); `git diff --check` clean;
+every `Icons.Default|Filled|Outlined.*` used across changed files matches `MaterialIconsOutlined-Regular.codepoints`
+(avoiding non-existent `Target`, `StickyNote2`, `HistoryBookmark`); Python WCAG sRGB-linear check across all
+6 palettes × light/dark = **0 contrast failures** (also enforced by `ThemeDesignSystemTest` in CI);
+`gradle/libs.versions.toml` = `versionCode = "3"`, `versionName = "1.2.0"`. AAPT2 + Kotlin + JUnit/Robolectric +
+Android Lint + R8 all passed on [`47937132587`](https://github.com/surafel5509-del/XLearning/actions/runs/47937132587).
 
 ## 3. Still NOT executed (require emulator / device / signing)
 
 - `./gradlew :app:connectedDebugAndroidTest` (`OfflineBundleInstrumentedTest`: no-INTERNET permission check,
   `openFd` + gzip magic on packaged shards & MP3s, on-device in-memory seed import/search/decks).
-- Manual device checks: installed offline Android TTS voice playback & unavailable-voice snackbar; system TTS settings
+- Manual device checks: Focus Session timer/background-resume behavior on physical devices; installed offline Android TTS voice playback & unavailable-voice snackbar; system TTS settings
   intent; on-device vs offline-unverified SpeechRecognizer fallback & mic-permission denial; boot/app-update reminder
   rescheduling; SAF export/import & `FileProvider` share sheet on OEM devices; signed release APK / Play App Bundle.
 - Committing KSP-generated `app/schemas/1.json` into version control once exported from a local/CI build (currently
