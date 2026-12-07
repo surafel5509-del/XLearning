@@ -1,81 +1,43 @@
 package com.englishmaster.academy.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.englishmaster.academy.core.common.Accent
+import com.englishmaster.academy.core.common.AppThemePalette
 import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.core.common.LearningMode
 import com.englishmaster.academy.core.common.ThemeMode
 import com.englishmaster.academy.core.common.UiLanguage
 
-val Indigo900 = Color(0xFF1B1446)
-val VioletPrimary = Color(0xFF5B3FD6)
-val VioletContainer = Color(0xFFE9E2FF)
-val TealSecondary = Color(0xFF00796B)
-val TealContainer = Color(0xFFD2F5EE)
-val GoldTertiary = Color(0xFF8A5A00)
-val GoldContainer = Color(0xFFFFE7B3)
-val SurfaceLight = Color(0xFFFBF9FF)
-val SurfaceDark = Color(0xFF121124)
+// Backward-compatible brand constants (default Royal Indigo palette).
+val Indigo900 = Color(0xFF1E1B4B)
+val VioletPrimary = Color(0xFF4F46E5)
+val VioletContainer = Color(0xFFE0E7FF)
+val TealSecondary = Color(0xFF0F766E)
+val TealContainer = Color(0xFFCCFBF1)
+val GoldTertiary = Color(0xFFB45309)
+val GoldContainer = Color(0xFFFEF3C7)
+val SurfaceLight = Color(0xFFF8FAFC)
+val SurfaceDark = Color(0xFF0F1629)
 val ErrorRed = Color(0xFFBA1A1A)
-
-private val LightColors = lightColorScheme(
-    primary = VioletPrimary,
-    onPrimary = Color.White,
-    primaryContainer = VioletContainer,
-    onPrimaryContainer = Color(0xFF1C0B59),
-    secondary = TealSecondary,
-    onSecondary = Color.White,
-    secondaryContainer = TealContainer,
-    onSecondaryContainer = Color(0xFF00332C),
-    tertiary = GoldTertiary,
-    onTertiary = Color.White,
-    tertiaryContainer = GoldContainer,
-    onTertiaryContainer = Color(0xFF2E1C00),
-    background = SurfaceLight,
-    onBackground = Color(0xFF1B1A26),
-    surface = Color(0xFFFBF9FF),
-    onSurface = Color(0xFF1B1A26),
-    surfaceVariant = Color(0xFFE9E5F2),
-    onSurfaceVariant = Color(0xFF4A4659),
-    outline = Color(0xFF7B768B),
-    error = ErrorRed
-)
-
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFFCABEFF),
-    onPrimary = Color(0xFF2D0F86),
-    primaryContainer = Color(0xFF4327BE),
-    onPrimaryContainer = Color(0xFFE9E2FF),
-    secondary = Color(0xFF7ED8C9),
-    onSecondary = Color(0xFF00382F),
-    secondaryContainer = Color(0xFF005147),
-    onSecondaryContainer = Color(0xFFD2F5EE),
-    tertiary = Color(0xFFFFC95C),
-    onTertiary = Color(0xFF472D00),
-    tertiaryContainer = Color(0xFF644200),
-    onTertiaryContainer = Color(0xFFFFE7B3),
-    background = SurfaceDark,
-    onBackground = Color(0xFFE6E2F0),
-    surface = Color(0xFF17162B),
-    onSurface = Color(0xFFE6E2F0),
-    surfaceVariant = Color(0xFF2B2940),
-    onSurfaceVariant = Color(0xFFCBC4DA),
-    outline = Color(0xFF958EA5),
-    error = Color(0xFFFFB4AB)
-)
 
 @Immutable
 data class AcademyUiConfig(
@@ -90,7 +52,7 @@ data class AcademyUiConfig(
     /** UI chrome string: uses Amharic UI when selected, otherwise English. */
     fun t(en: String, am: String): String = if (isAmharicUi) am else en
 
-    /** Learning content string: bilingual mode shows English primary; Amharic UI without Amharic translation falls back to EN. */
+    /** Learning content string: English primary; Amharic UI falls back to EN when translation is absent. */
     fun primary(en: String, am: String): String = en
 }
 
@@ -100,18 +62,81 @@ val LocalAcademyUi = staticCompositionLocalOf { AcademyUiConfig() }
 fun tr(en: String, am: String): String = LocalAcademyUi.current.t(en, am)
 
 fun CefrLevel.accentColor(): Color = when (this) {
-    CefrLevel.PRE_A1 -> Color(0xFF5B8DEF)
-    CefrLevel.A1 -> Color(0xFF3AAFA9)
-    CefrLevel.A2 -> Color(0xFF38B000)
-    CefrLevel.B1 -> Color(0xFFF59E0B)
-    CefrLevel.B2 -> Color(0xFFF97316)
-    CefrLevel.C1 -> Color(0xFF8B5CF6)
-    CefrLevel.C2 -> Color(0xFFEC4899)
+    CefrLevel.PRE_A1 -> Color(0xFF2563EB)
+    CefrLevel.A1 -> Color(0xFF0D9488)
+    CefrLevel.A2 -> Color(0xFF16A34A)
+    CefrLevel.B1 -> Color(0xFFD97706)
+    CefrLevel.B2 -> Color(0xFFEA580C)
+    CefrLevel.C1 -> Color(0xFF7C3AED)
+    CefrLevel.C2 -> Color(0xFFDB2777)
+}
+
+/** Brighter CEFR text tint on dark surfaces so tinted badges stay readable in dark mode. */
+@Composable
+fun CefrLevel.badgeContentColor(): Color {
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.2f) {
+        return when (this) {
+            CefrLevel.PRE_A1 -> Color(0xFF93C5FD)
+            CefrLevel.A1 -> Color(0xFF5EEAD4)
+            CefrLevel.A2 -> Color(0xFF86EFAC)
+            CefrLevel.B1 -> Color(0xFFFCD34D)
+            CefrLevel.B2 -> Color(0xFFFDBA74)
+            CefrLevel.C1 -> Color(0xFFC4B5FD)
+            CefrLevel.C2 -> Color(0xFFF9A8D4)
+        }
+    }
+    return when (this) {
+        CefrLevel.PRE_A1 -> Color(0xFF1D4ED8)
+        CefrLevel.A1 -> Color(0xFF0F766E)
+        CefrLevel.A2 -> Color(0xFF15803D)
+        CefrLevel.B1 -> Color(0xFFB45309)
+        CefrLevel.B2 -> Color(0xFFC2410C)
+        CefrLevel.C1 -> Color(0xFF6D28D9)
+        CefrLevel.C2 -> Color(0xFFBE185D)
+    }
+}
+
+val AcademyShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp)
+)
+
+internal fun academyTypography(scale: Float): Typography {
+    val s = scale.coerceIn(0.85f, 1.4f)
+    fun style(size: Int, line: Int, weight: FontWeight, tracking: Float = 0f) = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = weight,
+        fontSize = size.sp * s,
+        lineHeight = line.sp * s,
+        letterSpacing = tracking.sp
+    )
+    return Typography(
+        displayLarge = style(44, 50, FontWeight.Bold, -0.5f),
+        displayMedium = style(36, 42, FontWeight.Bold, -0.4f),
+        displaySmall = style(30, 37, FontWeight.Bold, -0.3f),
+        headlineLarge = style(28, 34, FontWeight.Bold, -0.2f),
+        headlineMedium = style(24, 30, FontWeight.Bold, -0.15f),
+        headlineSmall = style(20, 26, FontWeight.Bold),
+        titleLarge = style(19, 25, FontWeight.Bold),
+        titleMedium = style(16, 22, FontWeight.SemiBold),
+        titleSmall = style(14, 19, FontWeight.SemiBold),
+        bodyLarge = style(16, 24, FontWeight.Normal),
+        bodyMedium = style(14, 21, FontWeight.Normal),
+        bodySmall = style(12, 17, FontWeight.Normal),
+        labelLarge = style(14, 19, FontWeight.SemiBold),
+        labelMedium = style(12, 16, FontWeight.Medium),
+        labelSmall = style(11, 15, FontWeight.Medium)
+    )
 }
 
 @Composable
 fun AcademyTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    palette: AppThemePalette = AppThemePalette.ROYAL_INDIGO,
+    dynamicColor: Boolean = false,
     uiConfig: AcademyUiConfig = AcademyUiConfig(),
     content: @Composable () -> Unit
 ) {
@@ -120,33 +145,27 @@ fun AcademyTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    val scale = uiConfig.textScale.coerceIn(0.85f, 1.4f)
-    val base = Typography(
-        displaySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp),
-        headlineMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp),
-        headlineSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
-        titleLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, lineHeight = 25.sp),
-        titleMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
-        titleSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 19.sp),
-        bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
-        bodyMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 21.sp),
-        bodySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 17.sp),
-        labelLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp),
-        labelMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp)
-    )
-    val scaled = base.copy(
-        headlineMedium = base.headlineMedium.copy(fontSize = base.headlineMedium.fontSize * scale, lineHeight = base.headlineMedium.lineHeight * scale),
-        headlineSmall = base.headlineSmall.copy(fontSize = base.headlineSmall.fontSize * scale, lineHeight = base.headlineSmall.lineHeight * scale),
-        titleLarge = base.titleLarge.copy(fontSize = base.titleLarge.fontSize * scale, lineHeight = base.titleLarge.lineHeight * scale),
-        titleMedium = base.titleMedium.copy(fontSize = base.titleMedium.fontSize * scale, lineHeight = base.titleMedium.lineHeight * scale),
-        bodyLarge = base.bodyLarge.copy(fontSize = base.bodyLarge.fontSize * scale, lineHeight = base.bodyLarge.lineHeight * scale),
-        bodyMedium = base.bodyMedium.copy(fontSize = base.bodyMedium.fontSize * scale, lineHeight = base.bodyMedium.lineHeight * scale),
-        labelLarge = base.labelLarge.copy(fontSize = base.labelLarge.fontSize * scale)
-    )
-    CompositionLocalProvider(LocalAcademyUi provides uiConfig) {
+    val context = LocalContext.current
+    val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val colors = when {
+        useDynamic && dark -> dynamicDarkColorScheme(context)
+        useDynamic -> dynamicLightColorScheme(context)
+        else -> academyColorScheme(palette, dark)
+    }
+    val brand = if (useDynamic) {
+        defaultBrandColors(dark).copy(heroStart = colors.primaryContainer, heroEnd = colors.primary)
+    } else {
+        brandColorsFor(palette, dark)
+    }
+    val typography = academyTypography(uiConfig.textScale)
+    CompositionLocalProvider(
+        LocalAcademyUi provides uiConfig,
+        LocalAcademyBrand provides brand
+    ) {
         MaterialTheme(
-            colorScheme = if (dark) DarkColors else LightColors,
-            typography = scaled,
+            colorScheme = colors,
+            typography = typography,
+            shapes = AcademyShapes,
             content = content
         )
     }

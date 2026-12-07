@@ -2,6 +2,7 @@ package com.englishmaster.academy.ui.more
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -53,42 +54,97 @@ fun MoreScreen(
             MoreLink(routes.achievements, "Achievements & Ranks", "ስልማቶች", "Unlock badges and bonus XP", Icons.Default.EmojiEvents),
             MoreLink(routes.profiles, "Learner Profiles", "መገለጫዎች", "Separate progress for family or classmates", Icons.Default.People),
             MoreLink(routes.backup, "Backup & Restore", "ምትኬ እና መመለስ", "Checksum-verified JSON export & restore", Icons.Default.Backup),
-            MoreLink(routes.settings, "Settings & Reminders", "ቅንብሮች", "Theme, Amharic UI, accent, TTS & WorkManager reminders", Icons.Default.Settings),
+            MoreLink(routes.settings, "Settings & Reminders", "ቅንብሮች", "Theme, Amharic UI, accent, TTS & local study reminders", Icons.Default.Settings),
             MoreLink(routes.about, "About & Open Licenses", "ስለ መተግበሪያው", "Offline design, content sources & attributions", Icons.Default.Info)
         )
     )
 
-    Scaffold(topBar = { AcademyTopBar(tr("More & Tools", "ተጨማሪ እና መሳሪያዎች"), profile?.let { "${it.displayName} · ${it.currentLevel.shortLabel}" }) }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            AcademyTopBar(
+                tr("More & Tools", "ተጨማሪ እና መሳሪያዎች"),
+                profile?.let { "${it.displayName} · ${it.currentLevel.shortLabel}" } ?: tr("Every tool, offline", "ሁሉም መሳሪያ፣ ከመስመር ውጭ")
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             if (profile != null) {
                 item {
-                    ElevatedCard(onClick = { onNavigate(routes.profiles) }) {
-                        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.AccountCircle, null, modifier = Modifier.size(44.dp), tint = MaterialTheme.colorScheme.primary)
-                            Column(Modifier.weight(1f)) {
-                                Text(profile.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    AcademyCard(
+                        onClick = { onNavigate(routes.profiles) },
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                        contentPadding = PaddingValues(16.dp)
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            AvatarInitials(profile.displayName, size = 52.dp)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(profile.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
                                 Text(
-                                    tr("${profile.currentLevel.shortLabel} → ${profile.targetLevel.shortLabel} · ${profile.totalXp} XP · 🔥 ${profile.currentStreak}d · ${formatMinutes(profile.totalStudySeconds)}",
-                                        "${profile.currentLevel.shortLabel} → ${profile.targetLevel.shortLabel} · ${profile.totalXp} XP"),
+                                    tr("${profile.currentLevel.shortLabel} → ${profile.targetLevel.shortLabel} · ${formatMinutes(profile.totalStudySeconds)} studied",
+                                        "${profile.currentLevel.shortLabel} → ${profile.targetLevel.shortLabel} · ${formatMinutes(profile.totalStudySeconds)} ጥናት"),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             TextButton(onClick = { onNavigate(routes.profiles) }) { Text(tr("Switch", "ቀይር")) }
                         }
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            InfoPill(Icons.Default.Bolt, "${profile.totalXp} XP", modifier = Modifier.weight(1f, fill = false))
+                            InfoPill(
+                                Icons.Default.LocalFireDepartment, tr("${profile.currentStreak}d streak", "${profile.currentStreak} ቀን"),
+                                tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.weight(1f, fill = false)
+                            )
+                        }
                     }
                 }
             }
             groups.forEach { (header, links) ->
-                item(key = header) { SectionHeader(header, header) }
-                items(links.size, key = { i -> links[i].route }) { i ->
-                    val l = links[i]
-                    OutlinedCard(onClick = { onNavigate(l.route) }) {
-                        ListItem(
-                            headlineContent = { Text(if (ui.isAmharicUi) l.titleAm else l.titleEn, fontWeight = FontWeight.SemiBold) },
-                            supportingContent = { Text(l.subtitleEn, style = MaterialTheme.typography.bodySmall) },
-                            leadingContent = { Icon(l.icon, null, tint = MaterialTheme.colorScheme.primary) },
-                            trailingContent = { Icon(Icons.Default.ChevronRight, null) }
-                        )
+                item(key = "header_$header") { SectionHeader(header, header) }
+                item(key = "group_$header") {
+                    AcademyCard(contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp)) {
+                        links.forEachIndexed { idx, l ->
+                            Surface(
+                                onClick = { onNavigate(l.route) },
+                                color = androidx.compose.ui.graphics.Color.Transparent,
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    IconBadge(l.icon, size = 36.dp, iconSize = 19.dp, corner = 11.dp)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            if (ui.isAmharicUi) l.titleAm else l.titleEn,
+                                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                                            maxLines = 2
+                                        )
+                                        if (!ui.isAmharicUi) {
+                                            Text(
+                                                l.subtitleEn, style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
+                                            )
+                                        }
+                                    }
+                                    Icon(
+                                        Icons.Default.ChevronRight, contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                            if (idx < links.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 58.dp, end = 12.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                )
+                            }
+                        }
                     }
                 }
             }

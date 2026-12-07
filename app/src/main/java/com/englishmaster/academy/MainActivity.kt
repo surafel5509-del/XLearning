@@ -7,11 +7,15 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import com.englishmaster.academy.core.common.ThemeMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -56,9 +60,25 @@ class MainActivity : ComponentActivity() {
             val prefs = entry.preferences
             val windowSizeClass = calculateWindowSizeClass(this)
             val signal by remember { openDailyPlanSignal }
+            val systemDark = isSystemInDarkTheme()
+            val effectiveDark = when (prefs.themeMode) {
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            val view = LocalView.current
+            if (!view.isInEditMode) {
+                SideEffect {
+                    val controller = WindowCompat.getInsetsController(window, view)
+                    controller.isAppearanceLightStatusBars = !effectiveDark
+                    controller.isAppearanceLightNavigationBars = !effectiveDark
+                }
+            }
 
             AcademyTheme(
                 themeMode = prefs.themeMode,
+                palette = prefs.themePalette,
+                dynamicColor = prefs.dynamicColor,
                 uiConfig = AcademyUiConfig(
                     uiLanguage = prefs.uiLanguage,
                     learningMode = prefs.learningMode,

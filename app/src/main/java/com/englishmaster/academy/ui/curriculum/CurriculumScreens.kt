@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,6 +25,7 @@ import com.englishmaster.academy.domain.model.ProgressStatus
 import com.englishmaster.academy.ui.components.*
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.accentColor
+import com.englishmaster.academy.ui.theme.badgeContentColor
 import com.englishmaster.academy.ui.theme.tr
 import com.englishmaster.academy.ui.util.formatClock
 
@@ -41,23 +43,26 @@ fun LearnHubScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
 
-    Scaffold(snackbarHost = { SnackbarHost(rememberAcademySnackbar(vm)) },
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(rememberAcademySnackbar(vm)) },
         topBar = {
-        AcademyTopBar(
-            tr("Learn", "ተማር"), tr("CEFR Pre-A1 → C2 & career academies", "CEFR Pre-A1 → C2 እና የሙያ አካዳሚዎች"),
-            actions = {
-                IconButton(onClick = onOpenDictionary) { Icon(Icons.Default.Book, tr("Dictionary", "መዝገበ ቃላት")) }
-                IconButton(onClick = onOpenSearch) { Icon(Icons.Default.Search, tr("Search", "ፈልግ")) }
-            }
-        )
-    }) { padding ->
+            AcademyTopBar(
+                tr("Learn", "ተማር"), tr("CEFR Pre-A1 → C2 & career academies", "CEFR Pre-A1 → C2 እና የሙያ አካዳሚዎች"),
+                actions = {
+                    IconButton(onClick = onOpenDictionary) { Icon(Icons.Default.Book, tr("Dictionary", "መዝገበ ቃላት")) }
+                    IconButton(onClick = onOpenSearch) { Icon(Icons.Default.Search, tr("Search", "ፈልግ")) }
+                }
+            )
+        }
+    ) { padding ->
         if (state.loading) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             return@Scaffold
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { SectionHeader(tr("Core CEFR Curriculum", "ዋና የCEFR ሥርዓተ ትምህርት"), "ዋና የCEFR ሥርዓተ ትምህርት") }
@@ -65,73 +70,106 @@ fun LearnHubScreen(
                 val lv = com.englishmaster.academy.core.common.CefrLevel.fromCode(summary.entity.code)
                 val e = summary.entity
                 val isCurrent = lv == state.activeLevel
+                val tint = lv.badgeContentColor()
                 val fraction = if (summary.total > 0) summary.completed.toFloat() / summary.total else 0f
-                ElevatedCard(
+                AcademyCard(
                     onClick = { onOpenLevel(e.code) },
-                    colors = CardDefaults.elevatedCardColors(
-                        containerColor = if (isCurrent) lv.accentColor().copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface
-                    )
+                    containerColor = if (isCurrent) tint.copy(alpha = if (isDarkSurface()) 0.16f else 0.06f) else MaterialTheme.colorScheme.surface,
+                    borderColor = if (isCurrent) tint.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
+                    contentPadding = PaddingValues(16.dp)
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            CefrChip(lv)
-                            Column(Modifier.weight(1f)) {
-                                Text(if (ui.isAmharicUi) e.titleAm else e.titleEn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                if (ui.showAmharic && !ui.isAmharicUi) Text(e.titleAm, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (isCurrent) InfoPill(Icons.Default.PersonPinCircle, tr("You", "እርስዎ"), tint = lv.accentColor())
-                            Icon(Icons.Default.ChevronRight, null)
-                        }
-                        Text(e.descriptionEn, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        LinearMeter(
-                            fraction, tr("${summary.total} lessons · ~${e.targetVocabCount} words · ${e.targetHours}h", "${summary.total} ትምህርቶች · ~${e.targetVocabCount} ቃላት · ${e.targetHours}ሰ"),
-                            "${summary.completed}/${summary.total}", color = lv.accentColor()
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IconBadge(
+                            Icons.AutoMirrored.Filled.MenuBook, tint = tint, size = 42.dp, corner = 13.dp
                         )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CefrChip(lv)
+                                if (isCurrent) {
+                                    Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(8.dp)) {
+                                        Text(
+                                            tr("Current", "አሁናዊ"), color = MaterialTheme.colorScheme.onPrimary,
+                                            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                if (ui.isAmharicUi) e.titleAm else e.titleEn,
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                            if (ui.showAmharic && !ui.isAmharicUi) {
+                                Text(
+                                    e.titleAm, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        e.descriptionEn, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                        overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    LinearMeter(
+                        fraction,
+                        tr("${summary.total} lessons · ~${e.targetVocabCount} words · ${e.targetHours}h", "${summary.total} ትምህርቶች · ~${e.targetVocabCount} ቃላት · ${e.targetHours}ሰ"),
+                        "${summary.completed}/${summary.total}", color = tint
+                    )
                 }
             }
 
             item {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
                 SectionHeader(tr("Specialized Academies", "ልዩ አካዳሚዎች"), "ልዩ አካዳሚዎች")
             }
             items(ContentTrack.entries.filter { it != ContentTrack.CORE }, key = { it.name }) { track ->
-                OutlinedCard(onClick = { onOpenTrack(track) }) {
-                    ListItem(
-                        headlineContent = { Text(if (ui.isAmharicUi) track.titleAm else track.titleEn, fontWeight = FontWeight.SemiBold) },
-                        supportingContent = {
-                            val am = if (!ui.isAmharicUi && ui.showAmharic) " · ${track.titleAm}" else ""
-                            Text("${state.trackCounts[track] ?: 0} ${tr("lessons + final assessment", "ትምህርቶች + የመጨረሻ ግምገማ")}$am")
-                        },
-                        leadingContent = {
-                            Icon(
-                                when (track) {
-                                    ContentTrack.BUSINESS -> Icons.Default.BusinessCenter
-                                    ContentTrack.ACADEMIC -> Icons.Default.MenuBook
-                                    ContentTrack.UNIVERSITY -> Icons.Default.AccountBalance
-                                    else -> Icons.Default.RecordVoiceOver
-                                },
-                                null, tint = MaterialTheme.colorScheme.secondary
-                            )
-                        },
-                        trailingContent = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null) }
-                    )
-                }
+                val am = if (!ui.isAmharicUi && ui.showAmharic) " · ${track.titleAm}" else ""
+                AcademyActionRow(
+                    icon = when (track) {
+                        ContentTrack.BUSINESS -> Icons.Default.BusinessCenter
+                        ContentTrack.ACADEMIC -> Icons.AutoMirrored.Filled.MenuBook
+                        ContentTrack.UNIVERSITY -> Icons.Default.AccountBalance
+                        else -> Icons.Default.RecordVoiceOver
+                    },
+                    title = if (ui.isAmharicUi) track.titleAm else track.titleEn,
+                    subtitle = "${state.trackCounts[track] ?: 0} ${tr("lessons + final assessment", "ትምህርቶች + የመጨረሻ ግምገማ")}$am",
+                    onClick = { onOpenTrack(track) },
+                    tint = MaterialTheme.colorScheme.secondary
+                )
             }
 
-            item { Spacer(Modifier.height(6.dp)); SectionHeader(tr("Reference & Skills Labs", "ማጣቀሻዎች እና ላቦራቶሪዎች"), "ማጣቀሻዎች እና ላቦራቶሪዎች") }
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = onOpenGrammar, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Default.AutoFixHigh, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("55 Grammar Topics", "55 ሰዋሰው"))
+                Spacer(Modifier.height(4.dp))
+                SectionHeader(tr("Reference & Skills Labs", "ማጣቀሻዎች እና ላቦራቶሪዎች"), "ማጣቀሻዎች እና ላቦራቶሪዎች")
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(
+                            onClick = onOpenGrammar, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Default.AutoFixHigh, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("55 Grammar Topics", "55 ሰዋሰው"), maxLines = 2)
+                        }
+                        OutlinedButton(
+                            onClick = onOpenPronunciation, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Default.GraphicEq, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Pronunciation", "አጠራር"), maxLines = 2)
+                        }
                     }
-                    OutlinedButton(onClick = onOpenPronunciation, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Default.GraphicEq, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Pronunciation", "አጠራር"))
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = onOpenExams, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.FactCheck, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Exams, IELTS/TOEFL-Style & University Readiness", "ፈተናዎች፣ IELTS/TOEFL አይነት እና ዩኒቨርሲቲ"))
+                    AcademyActionRow(
+                        icon = Icons.Default.FactCheck,
+                        title = tr("Exams & Readiness", "ፈተናዎችና ዝግጅት"),
+                        subtitle = tr("Unit, final, IELTS/TOEFL-style & university readiness", "የክፍል፣ የመጨረሻ፣ IELTS/TOEFL አይነት እና ዩኒቨርሲቲ"),
+                        onClick = onOpenExams,
+                        tint = MaterialTheme.colorScheme.tertiary
+                    )
                 }
             }
         }

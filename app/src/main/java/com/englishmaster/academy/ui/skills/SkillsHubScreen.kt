@@ -9,9 +9,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.core.common.CefrLevel
@@ -35,12 +38,18 @@ fun SkillsHubScreen(
     var showAll by rememberLevelToggle(state.level != null)
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(rememberAcademySnackbar(vm)) },
-        topBar = { AcademyTopBar(tr("Language Skills", "የቋንቋ ክህሎቶች"), tr("Read · Listen · Speak · Write", "አንብብ · አዳምጥ · ተናገር · ጻፍ")) }
+        topBar = {
+            AcademyTopBar(
+                tr("Language Skills", "የቋንቋ ክህሎቶች"),
+                tr("Read · Listen · Speak · Write", "አንብብ · አዳምጥ · ተናገር · ጻፍ")
+            )
+        }
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -57,62 +66,69 @@ fun SkillsHubScreen(
             }
             item {
                 SkillHubCard(
-                    Icons.AutoMirrored.Filled.MenuBook, tr("Reading Library", "የንባብ ቤተ መጽሐፍት"),
-                    tr("Graded stories, fables, science, history & public-domain classics with WPM tracking.", "የተደረጁ ተረቶች፣ ሳይንስ፣ ታሪክና ክላሲኮች ከWPM መለኪያ ጋር።"),
-                    "${state.readingDone}/${state.readingCount}", onOpenReading
+                    Icons.AutoMirrored.Filled.MenuBook, MaterialTheme.colorScheme.primary,
+                    tr("Reading Library", "የንባብ ቤተ መጽሐፍት"),
+                    tr("Graded stories, science, history & classics with WPM tracking.", "የተደረጁ ተረቶች፣ ሳይንስ፣ ታሪክና ክላሲኮች ከWPM መለኪያ ጋር።"),
+                    done = state.readingDone, total = state.readingCount,
+                    statFallback = null, onClick = onOpenReading
                 )
             }
             item {
                 SkillHubCard(
-                    Icons.Default.Headphones, tr("Listening Studio", "የማዳመጥ ስቱዲዮ"),
-                    tr("Conversations, news, announcements & lectures with speed control, A/B loop, transcript & dictation.", "ውይይቶች፣ ዜናና ንግግሮች ከፍጥነት ቁልፍ፣ A/B loop፣ ግላጭና ዲክቴሽን ጋር።"),
-                    "${state.listeningDone}/${state.listeningCount}", onOpenListening
+                    Icons.Default.Headphones, MaterialTheme.colorScheme.secondary,
+                    tr("Listening Studio", "የማዳመጥ ስቱዲዮ"),
+                    tr("Conversations, news & lectures with speed control, A/B loop & dictation.", "ውይይቶች፣ ዜናና ንግግሮች ከፍጥነት ቁልፍ፣ A/B loop እና ዲክቴሽን ጋር።"),
+                    done = state.listeningDone, total = state.listeningCount,
+                    statFallback = null, onClick = onOpenListening
                 )
             }
             item {
                 SkillHubCard(
-                    Icons.Default.RecordVoiceOver, tr("Speaking & Role-Play", "ንግግር እና ሚና መጫወት"),
-                    tr("Bilingual model dialogues, branching conversation simulator & honest speech checks.", "ድርብ ናሙና ውይይቶች፣ ተሳታፊ ውይይት ማስሊያና የንግግር ልምምድ።"),
-                    "${state.speakingDone}/${state.speakingCount}", onOpenSpeaking
+                    Icons.Default.RecordVoiceOver, MaterialTheme.colorScheme.tertiary,
+                    tr("Speaking & Role-Play", "ንግግር እና ሚና መጫወት"),
+                    tr("Bilingual model dialogues, branching simulator & honest speech checks.", "ድርብ ናሙና ውይይቶች፣ ተሳታፊ ውይይት ማስሊያና የንግግር ልምምድ።"),
+                    done = state.speakingDone, total = state.speakingCount,
+                    statFallback = null, onClick = onOpenSpeaking
                 )
             }
             item {
                 SkillHubCard(
-                    Icons.Default.EditNote, tr("Writing Studio", "የጽሑፍ ስቱዲዮ"),
-                    tr("Sentences to essays, formal/informal letters & emails with rubric feedback and model answers.", "ከዓረፍተ ነገር እስከ ጽሑፍ፣ ደብዳቤዎችና ኢሜይሎች ከምዘናና ናሙና መልሶች ጋር።"),
-                    tr("${state.writingCount} saved", "${state.writingCount} ተቀምጠዋል"), onOpenWriting
+                    Icons.Default.EditNote, MaterialTheme.colorScheme.primary,
+                    tr("Writing Studio", "የጽሑፍ ስቱዲዮ"),
+                    tr("Sentences to essays, letters & emails with rubric feedback and models.", "ከዓረፍተ ነገር እስከ ጽሑፍ፣ ደብዳቤዎችና ኢሜይሎች ከምዘናና ናሙና መልሶች ጋር።"),
+                    done = 0, total = 0,
+                    statFallback = tr("${state.writingCount} saved", "${state.writingCount} ተቀምጠዋል"), onClick = onOpenWriting
                 )
             }
             item {
                 SkillHubCard(
-                    Icons.Default.GraphicEq, tr("Pronunciation Lab", "የአጠራር ላብ"),
-                    tr("Alphabet, IPA vowels & consonants, minimal pairs, stress & intonation in US and GB audio.", "ፊደላት፣ IPA ድምፆች፣ ሚኒማል ፔር እና ማጉላት በUS እና GB ድምፅ።"),
-                    "US · GB", onOpenPronunciation
+                    Icons.Default.GraphicEq, MaterialTheme.colorScheme.secondary,
+                    tr("Pronunciation Lab", "የአጠራር ላብ"),
+                    tr("Alphabet, IPA vowels & consonants, minimal pairs, stress & intonation.", "ፊደላት፣ IPA ድምፆች፣ ሚኒማል ፔር እና ማጉላት።"),
+                    done = 0, total = 0,
+                    statFallback = "US · GB", onClick = onOpenPronunciation
                 )
             }
-            item { SectionHeader(tr("Natural English Bank", "ተፈጥሯዊ እንግሊዝኛ"), "ተፈጥሯዊ እንግሊዝኛ") }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(Modifier.height(4.dp))
+                SectionHeader(tr("Natural English Bank", "ተፈጥሯዊ እንግሊዝኛ"), "ተፈጥሯዊ እንግሊዝኛ")
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     PhraseKind.entries.forEach { kind ->
-                        OutlinedCard(onClick = { onOpenPhrases(kind) }) {
-                            ListItem(
-                                headlineContent = { Text(if (ui.isAmharicUi) kind.titleAm else kind.titleEn, fontWeight = FontWeight.SemiBold) },
-                                supportingContent = if (!ui.isAmharicUi && ui.showAmharic) ({ Text(kind.titleAm) }) else null,
-                                leadingContent = {
-                                    Icon(
-                                        when (kind) {
-                                            PhraseKind.PHRASAL_VERB -> Icons.Default.CallSplit
-                                            PhraseKind.IDIOM -> Icons.Default.FormatQuote
-                                            PhraseKind.PROVERB -> Icons.Default.AutoStories
-                                            PhraseKind.EXPRESSION -> Icons.Default.ChatBubbleOutline
-                                            PhraseKind.COLLOCATION -> Icons.Default.Link
-                                            PhraseKind.CONFUSED_WORDS -> Icons.Default.CompareArrows
-                                        }, null, tint = MaterialTheme.colorScheme.primary
-                                    )
-                                },
-                                trailingContent = { Icon(Icons.Default.ChevronRight, null) }
-                            )
-                        }
+                        AcademyActionRow(
+                            icon = when (kind) {
+                                PhraseKind.PHRASAL_VERB -> Icons.Default.CallSplit
+                                PhraseKind.IDIOM -> Icons.Default.FormatQuote
+                                PhraseKind.PROVERB -> Icons.Default.AutoStories
+                                PhraseKind.EXPRESSION -> Icons.Default.ChatBubbleOutline
+                                PhraseKind.COLLOCATION -> Icons.Default.Link
+                                PhraseKind.CONFUSED_WORDS -> Icons.Default.CompareArrows
+                            },
+                            title = if (ui.isAmharicUi) kind.titleAm else kind.titleEn,
+                            subtitle = if (!ui.isAmharicUi && ui.showAmharic) kind.titleAm else null,
+                            onClick = { onOpenPhrases(kind) }
+                        )
                     }
                 }
             }
@@ -121,20 +137,42 @@ fun SkillsHubScreen(
 }
 
 @Composable
-private fun rememberLevelToggle(initial: Boolean) = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initial) }
+private fun rememberLevelToggle(initial: Boolean) =
+    androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initial) }
 
 @Composable
-private fun SkillHubCard(icon: ImageVector, title: String, body: String, stat: String, onClick: () -> Unit) {
-    ElevatedCard(onClick = onClick) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(stat, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
-                }
-                Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun SkillHubCard(
+    icon: ImageVector,
+    tint: Color,
+    title: String,
+    body: String,
+    done: Int,
+    total: Int,
+    statFallback: String?,
+    onClick: () -> Unit
+) {
+    AcademyCard(onClick = onClick, contentPadding = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconBadge(icon = icon, tint = tint, size = 44.dp, corner = 14.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (total > 0) tr("$done of $total completed", "$done ከ$total ተጠናቅቀዋል") else statFallback.orEmpty(),
+                    style = MaterialTheme.typography.labelMedium, color = tint, fontWeight = FontWeight.SemiBold
+                )
             }
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (total > 0) {
+            Spacer(Modifier.height(10.dp))
+            val fraction = done.toFloat() / total
+            LinearProgressIndicator(
+                progress = { if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f },
+                modifier = Modifier.fillMaxWidth().height(6.dp),
+                color = tint, trackColor = tint.copy(alpha = 0.15f)
+            )
         }
     }
 }

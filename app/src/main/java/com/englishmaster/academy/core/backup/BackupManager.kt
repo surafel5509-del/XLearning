@@ -59,6 +59,8 @@ data class LearnerBackupPayload(
 @Serializable
 data class SerializablePreferences(
     val themeMode: String = "SYSTEM",
+    val themePalette: String = "ROYAL_INDIGO",
+    val dynamicColor: Boolean = false,
     val uiLanguage: String = "ENGLISH",
     val learningMode: String = "BILINGUAL",
     val accent: String = "US",
@@ -386,6 +388,8 @@ class BackupManager(
     private suspend fun applySerializablePreferences(sp: SerializablePreferences) {
         runCatching { com.englishmaster.academy.core.common.ThemeMode.valueOf(sp.themeMode) }.getOrNull()
             ?.let { preferences.setThemeMode(it) }
+        preferences.setThemePalette(com.englishmaster.academy.core.common.AppThemePalette.fromName(sp.themePalette))
+        preferences.setDynamicColor(sp.dynamicColor)
         runCatching { com.englishmaster.academy.core.common.UiLanguage.valueOf(sp.uiLanguage) }.getOrNull()
             ?.let { preferences.setUiLanguage(it) }
         runCatching { com.englishmaster.academy.core.common.LearningMode.valueOf(sp.learningMode) }.getOrNull()
@@ -400,7 +404,8 @@ class BackupManager(
     }
 
     private fun AppPreferences.toSerializable() = SerializablePreferences(
-        themeMode = themeMode.name, uiLanguage = uiLanguage.name, learningMode = learningMode.name, accent = accent.name,
+        themeMode = themeMode.name, themePalette = themePalette.name, dynamicColor = dynamicColor,
+        uiLanguage = uiLanguage.name, learningMode = learningMode.name, accent = accent.name,
         soundEffectsEnabled = soundEffectsEnabled, autoPlayAudio = autoPlayAudio, textScale = textScale,
         ttsSpeechRate = ttsSpeechRate, remindersEnabled = remindersEnabled,
         reminderHour = reminderHour, reminderMinute = reminderMinute, studyDaysMask = studyDaysMask

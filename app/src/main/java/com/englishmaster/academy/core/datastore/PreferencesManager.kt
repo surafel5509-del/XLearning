@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.englishmaster.academy.core.common.Accent
+import com.englishmaster.academy.core.common.AppThemePalette
 import com.englishmaster.academy.core.common.LearningMode
 import com.englishmaster.academy.core.common.ThemeMode
 import com.englishmaster.academy.core.common.UiLanguage
@@ -24,6 +25,8 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 data class AppPreferences(
     val activeProfileId: String? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themePalette: AppThemePalette = AppThemePalette.ROYAL_INDIGO,
+    val dynamicColor: Boolean = false,
     val uiLanguage: UiLanguage = UiLanguage.ENGLISH,
     val learningMode: LearningMode = LearningMode.BILINGUAL,
     val accent: Accent = Accent.US,
@@ -43,6 +46,8 @@ class PreferencesManager(private val context: Context) {
     private object Keys {
         val ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val THEME_PALETTE = stringPreferencesKey("theme_palette")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val UI_LANGUAGE = stringPreferencesKey("ui_language")
         val LEARNING_MODE = stringPreferencesKey("learning_mode")
         val ACCENT = stringPreferencesKey("accent")
@@ -63,6 +68,8 @@ class PreferencesManager(private val context: Context) {
             AppPreferences(
                 activeProfileId = p[Keys.ACTIVE_PROFILE_ID]?.takeIf { it.isNotBlank() },
                 themeMode = p[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+                themePalette = AppThemePalette.fromName(p[Keys.THEME_PALETTE]),
+                dynamicColor = p[Keys.DYNAMIC_COLOR] ?: false,
                 uiLanguage = p[Keys.UI_LANGUAGE]?.let { runCatching { UiLanguage.valueOf(it) }.getOrNull() } ?: UiLanguage.ENGLISH,
                 learningMode = p[Keys.LEARNING_MODE]?.let { runCatching { LearningMode.valueOf(it) }.getOrNull() } ?: LearningMode.BILINGUAL,
                 accent = p[Keys.ACCENT]?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: Accent.US,
@@ -82,6 +89,8 @@ class PreferencesManager(private val context: Context) {
         if (id == null) prefs.remove(Keys.ACTIVE_PROFILE_ID) else prefs[Keys.ACTIVE_PROFILE_ID] = id
     }
     suspend fun setThemeMode(mode: ThemeMode) = update { it[Keys.THEME_MODE] = mode.name }
+    suspend fun setThemePalette(palette: AppThemePalette) = update { it[Keys.THEME_PALETTE] = palette.name }
+    suspend fun setDynamicColor(enabled: Boolean) = update { it[Keys.DYNAMIC_COLOR] = enabled }
     suspend fun setUiLanguage(lang: UiLanguage) = update { it[Keys.UI_LANGUAGE] = lang.name }
     suspend fun setLearningMode(mode: LearningMode) = update { it[Keys.LEARNING_MODE] = mode.name }
     suspend fun setAccent(accent: Accent) = update { it[Keys.ACCENT] = accent.name }

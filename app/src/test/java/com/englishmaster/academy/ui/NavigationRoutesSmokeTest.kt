@@ -8,6 +8,7 @@ import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpSize
@@ -197,11 +198,12 @@ class NavigationRoutesSmokeTest {
                     )
                 }
             }
-            pump()
-            for (tab in listOf("Learn", "Skills", "Practice", "More", "Home")) {
-                compose.onNodeWithText(tab).assertIsDisplayed().performClick()
-                pump()
+            compose.awaitText("Continue learning", wallTimeoutMs = 30_000L)
+            for (route in listOf("learn", "skills", "practice", "more", "home")) {
+                compose.onNodeWithTag("top_nav_$route").assertIsDisplayed().performClick()
+                compose.pumpUi(stepMs = 150L, wallSleepMs = 120L)
             }
+            compose.awaitText("Continue learning", wallTimeoutMs = 30_000L)
             compose.onNodeWithText("Continue learning").assertIsDisplayed()
         } finally {
             container.shutdown()

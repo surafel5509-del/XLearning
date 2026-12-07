@@ -85,6 +85,19 @@ enum class ExamKind(val titleEn: String, val titleAm: String) {
 }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** Selectable brand palettes (all pairs meet WCAG AA for primary/onPrimary and surface/onSurface). */
+enum class AppThemePalette(val labelEn: String, val labelAm: String) {
+    ROYAL_INDIGO("Royal Indigo", "ሮያል ኢንዲጎ"),
+    EMERALD_SCHOLAR("Emerald Scholar", "ኤምራልድ"),
+    OCEAN_BLUE("Ocean Blue", "ሰማያዊ"),
+    TERRACOTTA("Terracotta", "ቴራኮታ");
+
+    companion object {
+        fun fromName(value: String?): AppThemePalette =
+            entries.firstOrNull { it.name == value } ?: ROYAL_INDIGO
+    }
+}
 enum class UiLanguage(val tag: String, val nativeLabel: String) { ENGLISH("en", "English"), AMHARIC("am", "አማርኛ") }
 enum class LearningMode(val labelEn: String) {
     BILINGUAL("Bilingual (English + Amharic)"),

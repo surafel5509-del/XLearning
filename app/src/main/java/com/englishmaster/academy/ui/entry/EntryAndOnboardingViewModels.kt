@@ -2,6 +2,7 @@ package com.englishmaster.academy.ui.entry
 
 import com.englishmaster.academy.core.common.Accent
 import com.englishmaster.academy.core.common.AppResult
+import com.englishmaster.academy.core.common.AppThemePalette
 import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.core.common.LearningMode
 import com.englishmaster.academy.core.common.ThemeMode
@@ -76,6 +77,8 @@ class AppEntryViewModel(container: AppContainer) : AcademyViewModel(container) {
     fun selectProfile(id: String) = launchSafe { container.learnerRepository.switchProfile(id) }
 
     fun setTheme(mode: ThemeMode) = launchSafe { container.preferences.setThemeMode(mode) }
+    fun setThemePalette(palette: AppThemePalette) = launchSafe { container.preferences.setThemePalette(palette) }
+    fun setDynamicColor(enabled: Boolean) = launchSafe { container.preferences.setDynamicColor(enabled) }
     fun setUiLanguage(lang: UiLanguage) = launchSafe { container.preferences.setUiLanguage(lang) }
     fun setLearningMode(mode: LearningMode) = launchSafe { container.preferences.setLearningMode(mode) }
     fun setAccent(accent: Accent) = launchSafe {
@@ -129,6 +132,7 @@ class OnboardingViewModel(container: AppContainer) : AcademyViewModel(container)
 
     fun finishDirect(onDone: (LearnerProfile) -> Unit) {
         val s = _state.value
+        if (s.saving) return
         if (s.displayName.trim().isBlank()) {
             _state.update { it.copy(step = 0, error = "Please enter your name (or a nickname) to continue.") }
             return

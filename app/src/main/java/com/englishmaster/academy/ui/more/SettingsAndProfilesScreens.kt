@@ -4,16 +4,21 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,6 +27,7 @@ import com.englishmaster.academy.core.notifications.ReminderScheduler
 import com.englishmaster.academy.domain.model.LearnerProfile
 import com.englishmaster.academy.ui.components.*
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
+import com.englishmaster.academy.ui.theme.paletteSwatches
 import com.englishmaster.academy.ui.theme.tr
 import java.time.DayOfWeek
 
@@ -72,8 +78,86 @@ fun SettingsScreen(
             item { SectionHeader(tr("Appearance & language", "መልክ እና ቋንቋ"), "መልክ እና ቋንቋ") }
             item {
                 SettingsGroup {
-                    Text(tr("Theme", "ገጽታ"), style = MaterialTheme.typography.labelLarge)
-                    ChipSelectorRow(ThemeMode.entries, p.themeMode, { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } }, { m -> m?.let(vm::setTheme) })
+                    Text(tr("Appearance mode", "የመልክ ሁነታ"), style = MaterialTheme.typography.labelLarge)
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        ThemeMode.entries.forEachIndexed { index, mode ->
+                            val label = when (mode) {
+                                ThemeMode.SYSTEM -> tr("System", "ስርዓት")
+                                ThemeMode.LIGHT -> tr("Light", "ብርሃን")
+                                ThemeMode.DARK -> tr("Dark", "ጨለማ")
+                            }
+                            SegmentedButton(
+                                selected = p.themeMode == mode,
+                                onClick = { vm.setTheme(mode) },
+                                shape = SegmentedButtonDefaults.itemShape(index = index, count = ThemeMode.entries.size),
+                                modifier = Modifier.testTag("theme_mode_${mode.name}"),
+                                icon = {
+                                    Icon(
+                                        when (mode) {
+                                            ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
+                                            ThemeMode.LIGHT -> Icons.Default.LightMode
+                                            ThemeMode.DARK -> Icons.Default.DarkMode
+                                        },
+                                        contentDescription = null, modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            ) { Text(label, maxLines = 1) }
+                        }
+                    }
+                    val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    if (dynamicAvailable) {
+                        SettingSwitch(
+                            tr("Material You dynamic colors", "የAndroid ተለዋዋጭ ቀለሞች"),
+                            p.dynamicColor, vm::setDynamicColor,
+                            modifier = Modifier.testTag("dynamic_color_switch")
+                        )
+                    }
+                    val paletteEnabled = !dynamicAvailable || !p.dynamicColor
+                    Text(
+                        tr("Color theme", "የቀለም ገጽታ"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (paletteEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    AppThemePalette.entries.forEach { palette ->
+                        val selected = p.themePalette == palette && paletteEnabled
+                        Surface(
+                            onClick = { if (paletteEnabled) vm.setThemePalette(palette) },
+                            modifier = Modifier.fillMaxWidth().testTag("palette_${palette.name}"),
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                else MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = androidx.compose.foundation.BorderStroke(
+                                if (selected) 1.6.dp else 1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                            )
+                        ) {
+                            Row(
+                                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    paletteSwatches(palette).forEach { swatch ->
+                                        Box(
+                                            Modifier.size(16.dp).clip(CircleShape).background(swatch)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    if (LocalAcademyUi.current.isAmharicUi) palette.labelAm else palette.labelEn,
+                                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
+                                    color = if (paletteEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (selected) {
+                                    Icon(
+                                        Icons.Default.CheckCircle, contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                     Text(tr("UI language", "የቅንብሮች ቋንቋ"), style = MaterialTheme.typography.labelLarge)
                     ChipSelectorRow(UiLanguage.entries, p.uiLanguage, { it.nativeLabel }, { l -> l?.let(vm::setLanguage) })
                     Text(tr("Explanations mode", "የማብራሪያ ዘዴ"), style = MaterialTheme.typography.labelLarge)
@@ -139,7 +223,7 @@ fun SettingsScreen(
                             )
                         }
                     }
-                    Text(tr("Scheduled locally with WorkManager; survives reboot. Tapping a reminder opens your daily plan.", "በWorkManager ታቅዷል፤ ስልኩ ከተጠበቀ በኋላም ይቀጥላል።"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Scheduled locally with AlarmManager; survives reboot. Tapping a reminder opens your daily plan.", "በስልኩ ላይ ታቅዷል፤ ስልኩ ከተዘጋ ተከፍቶም ይቀጥላል።"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -156,13 +240,25 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
-    Card { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content) }
+    AcademyCard(contentPadding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    }
 }
 
 @Composable
-private fun SettingSwitch(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+private fun SettingSwitch(
+    title: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 44.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
         Text(title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }

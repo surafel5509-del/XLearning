@@ -8,6 +8,8 @@ import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.Lifecycle
@@ -26,6 +28,7 @@ import com.englishmaster.academy.domain.engine.search.GlobalSearchResult
 import com.englishmaster.academy.domain.engine.search.SearchResultType
 import com.englishmaster.academy.domain.model.*
 import com.englishmaster.academy.ui.assistant.*
+import com.englishmaster.academy.ui.components.IconBadge
 import com.englishmaster.academy.ui.curriculum.*
 import com.englishmaster.academy.ui.entry.*
 import com.englishmaster.academy.ui.games.*
@@ -46,7 +49,7 @@ val TOP_DESTINATIONS = listOf(
     TopDestination(Routes.LEARN, "Learn", "ተማር", Icons.Default.School),
     TopDestination(Routes.SKILLS, "Skills", "ክህሎቶች", Icons.Default.RecordVoiceOver),
     TopDestination(Routes.PRACTICE, "Practice", "ልምምድ", Icons.Default.FitnessCenter),
-    TopDestination(Routes.MORE, "More", "ተጨማሪ", Icons.Default.Menu)
+    TopDestination(Routes.MORE, "More", "ተጨማሪ", Icons.Default.Apps)
 )
 
 @Composable
@@ -70,8 +73,9 @@ fun AcademyAppShell(
     }
 
     val navigateTop: (String) -> Unit = { route ->
+        val startId = runCatching { nav.graph.findStartDestination().id }.getOrNull()
         nav.navigate(route) {
-            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            if (startId != null) popUpTo(startId) { saveState = true }
             launchSingleTop = true
             restoreState = true
         }
@@ -152,31 +156,69 @@ fun AcademyAppShell(
     if (useRail) {
         Row(Modifier.fillMaxSize()) {
             if (showTopNav) {
-                NavigationRail {
-                    TOP_DESTINATIONS.forEach { d ->
-                        NavigationRailItem(
-                            selected = currentRoute == d.route,
-                            onClick = { navigateTop(d.route) },
-                            icon = { Icon(d.icon, contentDescription = null) },
-                            label = { Text(tr(d.labelEn, d.labelAm)) }
-                        )
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxHeight()
+                ) {
+                    NavigationRail(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        header = {
+                            IconBadge(
+                                Icons.Default.School, size = 44.dp, corner = 14.dp,
+                                modifier = Modifier.padding(top = 12.dp, bottom = 14.dp)
+                            )
+                        }
+                    ) {
+                        TOP_DESTINATIONS.forEach { d ->
+                            val selected = currentRoute == d.route
+                            NavigationRailItem(
+                                selected = selected,
+                                onClick = { navigateTop(d.route) },
+                                icon = { Icon(d.icon, contentDescription = null) },
+                                label = {
+                                    Text(
+                                        tr(d.labelEn, d.labelAm),
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                colors = academyNavItemColors(),
+                                modifier = Modifier.padding(vertical = 4.dp).testTag("top_nav_${d.route}")
+                            )
+                        }
                     }
                 }
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
             }
             navContent(Modifier.weight(1f))
         }
     } else {
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
                 if (showTopNav) {
-                    NavigationBar {
-                        TOP_DESTINATIONS.forEach { d ->
-                            NavigationBarItem(
-                                selected = currentRoute == d.route,
-                                onClick = { navigateTop(d.route) },
-                                icon = { Icon(d.icon, contentDescription = null) },
-                                label = { Text(tr(d.labelEn, d.labelAm)) }
-                            )
+                    Column {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            tonalElevation = 0.dp
+                        ) {
+                            TOP_DESTINATIONS.forEach { d ->
+                                val selected = currentRoute == d.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateTop(d.route) },
+                                    icon = { Icon(d.icon, contentDescription = null) },
+                                    label = {
+                                        Text(
+                                            tr(d.labelEn, d.labelAm),
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1
+                                        )
+                                    },
+                                    colors = academyNavItemColors(),
+                                    modifier = Modifier.testTag("top_nav_${d.route}")
+                                )
+                            }
                         }
                     }
                 }
@@ -187,6 +229,15 @@ fun AcademyAppShell(
         }
     }
 }
+
+@Composable
+private fun academyNavItemColors(): NavigationBarItemColors = NavigationBarItemDefaults.colors(
+    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    selectedTextColor = MaterialTheme.colorScheme.primary,
+    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+)
 
 @Composable
 private inline fun <reified VM : androidx.lifecycle.ViewModel> containerVm(
