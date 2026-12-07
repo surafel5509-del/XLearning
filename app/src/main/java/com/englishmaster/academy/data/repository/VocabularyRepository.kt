@@ -6,6 +6,7 @@ import com.englishmaster.academy.core.database.AcademyDatabase
 import com.englishmaster.academy.data.mapper.toDomain
 import com.englishmaster.academy.data.seed.SeedJson
 import com.englishmaster.academy.data.seed.TranslatorPackDto
+import com.englishmaster.academy.data.seed.openSeed
 import com.englishmaster.academy.domain.engine.search.DailyChallengeSelector
 import com.englishmaster.academy.domain.engine.search.FtsQuerySanitizer
 import com.englishmaster.academy.domain.engine.search.SearchRanker
@@ -127,7 +128,7 @@ class VocabularyRepository(
     suspend fun translator(): LocalPhraseTranslator = cachedTranslator ?: translatorMutex.withLock {
         cachedTranslator ?: withContext(Dispatchers.IO) {
             val bank = runCatching {
-                GZIPInputStream(appContext.assets.open("seed/translator_pack.json.gz"))
+                GZIPInputStream(appContext.assets.openSeed("seed/translator_pack.json.gz"))
                     .bufferedReader(Charsets.UTF_8).use { it.readText() }
             }.mapCatching { SeedJson.decodeFromString<TranslatorPackDto>(it).phraseBankEnToAm }
                 .getOrDefault(emptyMap())

@@ -29,11 +29,19 @@ class OfflineBundleInstrumentedTest {
     @Test
     fun seed_shards_and_mp3s_are_packaged_uncompressed_for_openFd() {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val seedFiles = ctx.assets.list("seed").orEmpty().filter { it.endsWith(".json.gz") }
+        // AAPT asset merge may strip the trailing ".gz" suffix; openFd must work on the packaged entry name.
+        val seedFiles = ctx.assets.list("seed").orEmpty()
+            .filter { it != "manifest.json" && (it.endsWith(".json.gz") || it.endsWith(".json")) }
         assertThat(seedFiles).isNotEmpty()
-        ctx.assets.openFd("seed/${seedFiles.first()}").use { afd ->
+        val firstShard = seedFiles.first()
+        ctx.assets.openFd("seed/$firstShard").use { afd ->
             assertThat(afd.length > 0L).isTrue()
             assertThat(afd.startOffset >= 0L).isTrue()
+        }
+        ctx.assets.open("seed/$firstShard").use { stream ->
+            val magic = byteArrayOf(stream.read().toByte(), stream.read().toByte())
+            assertThat(magic[0].toInt() and 0xFF).isEqualTo(0x1F)
+            assertThat(magic[1].toInt() and 0xFF).isEqualTo(0x8B)
         }
         val firstVocabMp3 = ctx.assets.list("audio/vocab").orEmpty().firstOrNull { it.endsWith(".mp3") }
         assertThat(firstVocabMp3).isNotNull()

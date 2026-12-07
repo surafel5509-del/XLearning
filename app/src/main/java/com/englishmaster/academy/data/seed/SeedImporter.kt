@@ -78,7 +78,7 @@ class SeedImporter(
                         val entry = shardMap[name] ?: error("Shard $name missing from manifest")
                         // Default access mode reads both compressed and noCompress entries identically on-device
                         // and under Robolectric's synthesized asset table.
-                        val raw = assets.open("seed/$name").use { it.readBytes() }
+                        val raw = assets.openSeed("seed/$name").use { it.readBytes() }
                         val digest = sha256Hex(raw)
                         check(digest.equals(entry.sha256, ignoreCase = true)) { "SHA-256 mismatch for $name" }
                         return raw
@@ -193,7 +193,7 @@ class SeedImporter(
     private inline fun <reified T> decodeShardText(text: String): T = SeedJson.decodeFromString(text)
 
     fun readManifest(): SeedManifestDto {
-        val text = assets.open("seed/manifest.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val text = assets.openSeed("seed/manifest.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
         return SeedJson.decodeFromString(text)
     }
 
@@ -235,7 +235,7 @@ object BundledKnowledgeCache {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             if (grammarGlossary.isEmpty()) {
                 runCatching {
-                    val text = GZIPInputStream(context.assets.open("seed/grammar.json.gz")).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val text = GZIPInputStream(context.assets.openSeed("seed/grammar.json.gz")).bufferedReader(Charsets.UTF_8).use { it.readText() }
                     grammarGlossary = SeedJson.decodeFromString<GrammarShardDto>(text).glossary
                 }
             }

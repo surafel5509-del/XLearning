@@ -55,7 +55,7 @@ jobs:
         run: GRADLE_STEP_LOG=/tmp/gradle-lint.log bash tools/ci_run_gradle.sh :app:lintDebug
       - name: Upload debug APK & reports
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: debug-apk-and-reports
           if-no-files-found: ignore
