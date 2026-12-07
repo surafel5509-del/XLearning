@@ -82,37 +82,35 @@ class SeedImporter(
                         return raw
                     }
 
-                    inline fun <reified T> decodeShard(name: String): T {
-                        val text = GZIPInputStream(verifiedBytes(name).inputStream()).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                        return SeedJson.decodeFromString<T>(text)
-                    }
+                    fun verifiedText(name: String): String =
+                        GZIPInputStream(verifiedBytes(name).inputStream()).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
                     val totalSteps = manifest.shards.size.toFloat().coerceAtLeast(1f)
                     var step = 0
-                    suspend fun tick(label: String) {
+                    fun tick(label: String) {
                         step++
                         onProgress(label, step / totalSteps)
                     }
 
                     onProgress("Verifying curriculum…", 0.02f)
-                    val curriculum = decodeShard<CurriculumShardDto>("curriculum.json.gz"); tick("Curriculum verified")
-                    val lessons = decodeShard<List<LessonDto>>("lessons.json.gz"); tick("Lessons verified")
-                    val grammar = decodeShard<GrammarShardDto>("grammar.json.gz"); tick("Grammar verified")
-                    val readings = decodeShard<List<ReadingPassageDto>>("reading.json.gz"); tick("Reading verified")
-                    val listenings = decodeShard<List<ListeningTrackDto>>("listening.json.gz"); tick("Listening verified")
-                    val speakings = decodeShard<List<SpeakingScenarioDto>>("speaking.json.gz"); tick("Speaking verified")
-                    val pron = decodeShard<List<PronunciationItemDto>>("pronunciation.json.gz"); tick("Pronunciation verified")
-                    val exams = decodeShard<List<ExamDto>>("exams.json.gz"); tick("Exams verified")
+                    val curriculum = decodeShardText<CurriculumShardDto>(verifiedText("curriculum.json.gz")); tick("Curriculum verified")
+                    val lessons = decodeShardText<List<LessonDto>>(verifiedText("lessons.json.gz")); tick("Lessons verified")
+                    val grammar = decodeShardText<GrammarShardDto>(verifiedText("grammar.json.gz")); tick("Grammar verified")
+                    val readings = decodeShardText<List<ReadingPassageDto>>(verifiedText("reading.json.gz")); tick("Reading verified")
+                    val listenings = decodeShardText<List<ListeningTrackDto>>(verifiedText("listening.json.gz")); tick("Listening verified")
+                    val speakings = decodeShardText<List<SpeakingScenarioDto>>(verifiedText("speaking.json.gz")); tick("Speaking verified")
+                    val pron = decodeShardText<List<PronunciationItemDto>>(verifiedText("pronunciation.json.gz")); tick("Pronunciation verified")
+                    val exams = decodeShardText<List<ExamDto>>(verifiedText("exams.json.gz")); tick("Exams verified")
                     // Verify translator pack integrity (read lazily on demand afterwards).
-                    decodeShard<TranslatorPackDto>("translator_pack.json.gz"); tick("Translator pack verified")
+                    decodeShardText<TranslatorPackDto>(verifiedText("translator_pack.json.gz")); tick("Translator pack verified")
 
                     val questionShards = shardMap.keys.filter { it.startsWith("questions_") }.sorted()
                     val phraseShards = shardMap.keys.filter { it.startsWith("phrases_") }.sorted()
                     val vocabShards = shardMap.keys.filter { it.startsWith("vocab_") }.sorted()
 
-                    val questions = questionShards.flatMap { decodeShard<List<QuestionDto>>(it); tick(it) }
-                    val phrases = phraseShards.flatMap { decodeShard<List<PhraseDto>>(it); tick(it) }
-                    val vocab = vocabShards.flatMap { decodeShard<List<VocabWordDto>>(it); tick(it) }
+                    val questions = questionShards.flatMap { name -> decodeShardText<List<QuestionDto>>(verifiedText(name)).also { tick(name) } }
+                    val phrases = phraseShards.flatMap { name -> decodeShardText<List<PhraseDto>>(verifiedText(name)).also { tick(name) } }
+                    val vocab = vocabShards.flatMap { name -> decodeShardText<List<VocabWordDto>>(verifiedText(name)).also { tick(name) } }
 
                     onProgress("Writing local database…", 0.9f)
                     val now = clock.nowMillis()
@@ -189,6 +187,8 @@ class SeedImporter(
                 }
             }
         }
+
+    private inline fun <reified T> decodeShardText(text: String): T = SeedJson.decodeFromString(text)
 
     fun readManifest(): SeedManifestDto {
         val text = assets.open("seed/manifest.json").bufferedReader(Charsets.UTF_8).use { it.readText() }

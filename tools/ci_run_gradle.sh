@@ -40,19 +40,37 @@ def emit(message: str, file: str | None = None, line: int | None = None) -> None
         print(f"::error::{esc(message[:900])}")
 
 
-seen: set[str] = set()
-count = 0
-MAX_ANNOTATIONS = 35
+# GitHub displays at most ~10 error + ~10 warning workflow annotations per step:
+# keep one primary diagnostic per (file, line) as ::error, spill distinct cascades to ::warning.
+by_location: dict[tuple[str | None, int | None], str] = {}
+GENERIC_PREFIXES = ("Cannot infer type", "Unresolved reference. None of the following", "Argument type mismatch", "Overload resolution ambiguity")
 
 
 def add(message: str, file: str | None = None, line: int | None = None) -> None:
-    global count
-    key = f"{file}:{line}:{message[:160]}"
-    if count >= MAX_ANNOTATIONS or key in seen:
+    message = message.strip()
+    if not message:
         return
-    seen.add(key)
-    emit(message, file, line)
-    count += 1
+    key = (file, line if file else None)
+    prev = by_location.get(key)
+    if prev is None or (prev.startswith(GENERIC_PREFIXES) and not message.startswith(GENERIC_PREFIXES)):
+        by_location[key] = message
+
+
+def flush() -> int:
+    err_budget = 9 if any(k[0] is None for k in by_location) else 10
+    warn_budget = 10
+    n_err = 0
+    for (file, line), msg in by_location.items():
+        if file is not None and n_err < err_budget:
+            emit(msg, file, line)
+            n_err += 1
+        elif file is not None and warn_budget > 0:
+            loc = f" file={prop(file)}" + (f",line={line}" if line else "")
+            print(f"::warning{loc}::(additional diagnostic) {esc(msg[:900])}")
+            warn_budget -= 1
+        elif file is None:
+            emit(msg)
+    return n_err
 
 
 workspace = (Path.cwd() / "").as_posix()
@@ -105,14 +123,17 @@ if what:
         add("Gradle: " + " | ".join(lines[:12])[:850])
         if len(lines) > 12:
             add("Gradle (cont.): " + " | ".join(lines[12:])[:850])
-for task in re.findall(r"^> Task (\S+) FAILED$", text, flags=re.M):
-    add(f"Task failed: {task}")
+if not any(k[0] is not None for k in by_location):
+    tasks = re.findall(r"^> Task (\S+) FAILED$", text, flags=re.M)
+    if tasks:
+        add("Task failed: " + ", ".join(dict.fromkeys(tasks)))
 
-if count == 0:
+if not by_location:
     tail = [l for l in text.splitlines() if l.strip()][-12:]
     add("Gradle step failed (no parsed diagnostic): " + " | ".join(tail)[:850])
 
-print(f"[ci_run_gradle] emitted {count} error annotation(s); see step log for full output.")
+emitted = flush()
+print(f"[ci_run_gradle] parsed {len(by_location)} unique location(s); emitted {emitted} primary error annotation(s).")
 PY
 
 exit "$status"

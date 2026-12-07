@@ -85,8 +85,11 @@ class VocabularyRepository(
         if (results.size < limit && q.any { it.code in 0x1200..0x137F }) {
             // FTS4 unicode61 tokenizer does not segment Ethiopic consistently across Android versions;
             // scan curated/frequent entries with LIKE via a bounded prefix browse.
-            runCatching { dao.searchVocabularyFts(FtsQuerySanitizer.toSingleTermQuery(q) ?: return@runCatching, limit, 0) }
-                .onSuccess { addAll(it.map { e -> e.toDomain() }) }
+            val singleTerm = FtsQuerySanitizer.toSingleTermQuery(q)
+            if (singleTerm != null) {
+                runCatching { dao.searchVocabularyFts(singleTerm, limit, 0) }
+                    .onSuccess { addAll(it.map { e -> e.toDomain() }) }
+            }
         }
         return results.entries.sortedWith(compareByDescending<Map.Entry<Long, Pair<VocabWord, Int>>> { it.value.second }
             .thenBy { it.value.first.frequencyRank })
