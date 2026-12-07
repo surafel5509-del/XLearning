@@ -114,7 +114,71 @@ class PackagedSeedIntegrationTest {
         val forced = container.seedImporter.ensureImported(force = true)
         assertThat(forced).isInstanceOf(AppResult.Success::class.java)
         val coffee = container.vocabularyRepository.searchWords("coffee", limit = 3).firstOrNull()
-        assertThat(coffee).isNotNull()
+        assertThat(coffee?.word).isEqualTo("coffee")
         assertThat(SeedImporter.MANIFEST_PACK).isNotEmpty()
+    }
+
+    @Test
+    fun `explicit srs enrollment and named decks schedule isolate and guard ownership`() = runTest {
+        assertThat(container.seedImporter.ensureImported(force = true)).isInstanceOf(AppResult.Success::class.java)
+        val p1 = container.learnerRepository.createProfile("A1 Learner", CefrLevel.A1, dailyGoalMinutes = 15)
+        val p2 = container.learnerRepository.createProfile("Other Learner", CefrLevel.B1, dailyGoalMinutes = 15)
+
+        val highWord = container.vocabularyRepository.getRandomWords(listOf(CefrLevel.C1), limit = 1).first()
+        val favWord = container.vocabularyRepository.getRandomWords(listOf(CefrLevel.A2), limit = 1).first()
+        assertThat(highWord.level).isEqualTo(CefrLevel.C1)
+
+        // Favoriting alone must NOT enroll a word into due SRS.
+        container.studyRepository.toggleFavorite(p1.id, favWord.id)
+        assertThat(container.studyRepository.observeDueCount(p1.id).first()).isEqualTo(0)
+
+        // Explicit "Add to SRS" from dictionary must become due immediately even above current level & maxNew = 0.
+        container.studyRepository.addWordToSrs(p1.id, highWord.id)
+        assertThat(container.studyRepository.observeDueCount(p1.id).first()).isEqualTo(1)
+        val dueOnly = container.studyRepository.buildStudySession(p1.id, listOf(CefrLevel.A1), maxReviews = 10, maxNew = 0)
+        assertThat(dueOnly.map { it.key }).contains("w_${highWord.id}")
+
+        // Deck A floods > maxReviews older custom cards; Deck B holds 1 custom + 1 dictionary word added twice.
+        val deckA = container.studyRepository.createDeck(p1.id, "Bulk Deck")
+        val deckB = container.studyRepository.createDeck(p1.id, "Focus Deck")
+        repeat(45) { i ->
+            val id = container.studyRepository.saveCustomCard(p1.id, deckA.id, "bulk-$i", "meaning-$i")
+            assertThat(id).isGreaterThan(0L)
+        }
+        val customB = container.studyRepository.saveCustomCard(p1.id, deckB.id, "serendipity", "pleasant discovery")
+        val linked1 = container.studyRepository.addWordToDeck(p1.id, deckB.id, favWord)
+        val linked2 = container.studyRepository.addWordToDeck(p1.id, deckB.id, favWord)
+        assertThat(linked1).isGreaterThan(0L)
+        assertThat(linked2).isEqualTo(linked1)
+        assertThat(container.studyRepository.observeCustomCards(p1.id, deckB.id).first()).hasSize(2)
+
+        val deckBQueue = container.studyRepository.buildStudySession(
+            p1.id, listOf(CefrLevel.A1), maxReviews = 40, maxNew = 0, deckId = deckB.id
+        )
+        assertThat(deckBQueue.map { it.key }).containsExactly("c_$customB", "c_$linked1")
+        assertThat(deckBQueue.map { it.wordId }).doesNotContain(highWord.id)
+
+        // Cross-profile callers cannot append into, overwrite, or delete p1's deck cards.
+        assertThat(container.studyRepository.saveCustomCard(p2.id, deckB.id, "intruder", "no")).isEqualTo(0L)
+        assertThat(
+            container.studyRepository.saveCustomCard(p2.id, deckB.id, "hijack", "no", id = customB)
+        ).isEqualTo(0L)
+        container.studyRepository.deleteCustomCard(p2.id, customB)
+        assertThat(db.studyDao().getCustomCard(customB)!!.frontText).isEqualTo("serendipity")
+
+        // Rating a dictionary-linked deck card must advance custom_flashcards (not only vocab_progress).
+        val linkedItem = deckBQueue.first { it.customCardId == linked1 }
+        container.studyRepository.reviewCard(p1.id, linkedItem, SrsRating.GOOD)
+        val scheduled = db.studyDao().getCustomCard(linked1)!!
+        assertThat(scheduled.srsState).isNotEqualTo("NEW")
+        assertThat(scheduled.srsDueAt).isGreaterThan(RobolectricTestSupport.BASE_MILLIS)
+
+        val afterReview = container.studyRepository.buildStudySession(
+            p1.id, listOf(CefrLevel.A1), maxReviews = 40, maxNew = 0, deckId = deckB.id
+        )
+        assertThat(afterReview.map { it.key }).containsExactly("c_$customB")
+
+        container.studyRepository.deleteCustomCard(p1.id, customB)
+        assertThat(db.studyDao().getCustomCard(customB)).isNull()
     }
 }

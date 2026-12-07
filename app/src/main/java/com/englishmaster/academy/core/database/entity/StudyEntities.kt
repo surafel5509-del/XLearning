@@ -34,6 +34,7 @@ data class VocabProgressEntity(
     val srsLapses: Int = 0,
     val srsDueAt: Long = 0L,
     val srsState: String = "NEW",
+    val srsEnrolled: Boolean = false,
     val lastReviewedAt: Long? = null
 )
 

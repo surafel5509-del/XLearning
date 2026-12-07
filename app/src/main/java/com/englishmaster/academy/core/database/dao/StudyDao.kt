@@ -37,7 +37,7 @@ interface StudyDao {
     @Query(
         """
         SELECT * FROM vocab_progress
-        WHERE profileId = :profileId AND srsState != 'NEW' AND srsDueAt <= :nowMillis
+        WHERE profileId = :profileId AND (srsState != 'NEW' OR srsEnrolled = 1) AND srsDueAt <= :nowMillis
         ORDER BY srsDueAt ASC LIMIT :limit
         """
     )
@@ -46,7 +46,7 @@ interface StudyDao {
     @Query(
         """
         SELECT COUNT(*) FROM vocab_progress
-        WHERE profileId = :profileId AND srsState != 'NEW' AND srsDueAt <= :nowMillis
+        WHERE profileId = :profileId AND (srsState != 'NEW' OR srsEnrolled = 1) AND srsDueAt <= :nowMillis
         """
     )
     fun observeDueReviewCount(profileId: String, nowMillis: Long): Flow<Int>
@@ -80,6 +80,9 @@ interface StudyDao {
     @Query("SELECT * FROM flashcard_decks WHERE profileId = :profileId ORDER BY createdAt DESC")
     fun observeDecks(profileId: String): Flow<List<FlashcardDeckEntity>>
 
+    @Query("SELECT * FROM flashcard_decks WHERE id = :deckId AND profileId = :profileId")
+    suspend fun getOwnedDeck(deckId: String, profileId: String): FlashcardDeckEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertDeck(deck: FlashcardDeckEntity)
 
@@ -98,11 +101,20 @@ interface StudyDao {
     @Query("SELECT * FROM custom_flashcards WHERE profileId = :profileId AND srsDueAt <= :nowMillis ORDER BY srsDueAt ASC LIMIT :limit")
     suspend fun getDueCustomCards(profileId: String, nowMillis: Long, limit: Int): List<CustomFlashcardEntity>
 
+    @Query(
+        """
+        SELECT * FROM custom_flashcards
+        WHERE profileId = :profileId AND deckId = :deckId AND srsDueAt <= :nowMillis
+        ORDER BY srsDueAt ASC LIMIT :limit
+        """
+    )
+    suspend fun getDueCustomCardsForDeck(profileId: String, deckId: String, nowMillis: Long, limit: Int): List<CustomFlashcardEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCustomCard(card: CustomFlashcardEntity): Long
 
-    @Query("DELETE FROM custom_flashcards WHERE id = :id")
-    suspend fun deleteCustomCard(id: Long)
+    @Query("DELETE FROM custom_flashcards WHERE id = :id AND profileId = :profileId")
+    suspend fun deleteCustomCard(id: Long, profileId: String)
 
     @Query("DELETE FROM custom_flashcards WHERE deckId = :deckId")
     suspend fun deleteCardsInDeck(deckId: String)

@@ -58,13 +58,13 @@ def add(message: str, file: str | None = None, line: int | None = None) -> None:
 workspace = (Path.cwd() / "").as_posix()
 
 # Kotlin 2.x / KSP / kapt diagnostics: "e: file:///.../File.kt:12:34 message" or "e: /.../File.kt:12:34 message"
-diag = re.compile(r"^e:\s+(?:file://)?(/[^\s:]+?):(\d+)(?::\d+)?\s+(.*)$")
+diag = re.compile(r"^e:\s+(?:file://)?(/[^\s:]+?):(\d+)(?::\d+)?:?\s+(.*)$")
 for raw in text.splitlines():
     m = diag.match(raw.strip())
     if m:
         path, line, msg = m.group(1), int(m.group(2)), m.group(3)
         if path.startswith(workspace):
-            path = path[len(workspace):]
+            path = path[len(workspace):].lstrip("/")
         add(msg, path, line)
 
 # JUnit XML failures (unit tests / Robolectric)
@@ -94,11 +94,17 @@ if lint_xml.exists():
     except ET.ParseError:
         pass
 
-# Gradle "What went wrong" block + failed tasks
-what = re.search(r"\* What went wrong:\n((?:.+\n){1,18})", text)
+# Gradle "What went wrong" block (may contain blank lines, e.g. Kotlin DSL script compilation errors)
+what = re.search(
+    r"\* What went wrong:\n(.*?)(?=^\* (?:Try:|Get more help)|^BUILD FAILED|\Z)",
+    text, flags=re.S | re.M
+)
 if what:
-    block = " / ".join(l.strip() for l in what.group(1).splitlines() if l.strip() and not l.strip().startswith("* Try:"))
-    add(f"Gradle: {block[:700]}")
+    lines = [l.rstrip() for l in what.group(1).splitlines() if l.strip()][:28]
+    if lines:
+        add("Gradle: " + " | ".join(lines[:12])[:850])
+        if len(lines) > 12:
+            add("Gradle (cont.): " + " | ".join(lines[12:])[:850])
 for task in re.findall(r"^> Task (\S+) FAILED$", text, flags=re.M):
     add(f"Task failed: {task}")
 

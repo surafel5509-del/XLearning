@@ -79,6 +79,12 @@ class StudyRepository(
         deckId: String? = null
     ): List<FlashcardItem> {
         val now = clock.nowMillis()
+        if (deckId != null) {
+            // Named-deck sessions study only that deck's cards; dictionary words added to a deck live as custom cards.
+            val deckCards = studyDao.getDueCustomCardsForDeck(profileId, deckId, now, maxReviews).map { it.toFlashcard() }
+            return SpacedRepetitionEngine.buildQueue(deckCards, emptyList(), maxReviews, maxNew = 0)
+        }
+
         val dueProgress = studyDao.getDueReviews(profileId, now, maxReviews)
         val dueWords = if (dueProgress.isEmpty()) emptyMap() else
             lexiconDao.getWordsByIds(dueProgress.map { it.wordId }).associateBy { it.id }
@@ -91,17 +97,15 @@ class StudyRepository(
             .filter { it.translationAm.isNotBlank() || it.definitionEn.isNotBlank() }
             .map { w -> wordToFlashcard(w.toDomain(), null) }
 
-        val customDue = studyDao.getDueCustomCards(profileId, now, maxReviews)
-            .filter { deckId == null || it.deckId == deckId }
-            .map { it.toFlashcard() }
+        val customDue = studyDao.getDueCustomCards(profileId, now, maxReviews).map { it.toFlashcard() }
 
         return SpacedRepetitionEngine.buildQueue(dueVocab + customDue, newWords, maxReviews, maxNew)
     }
 
     suspend fun addWordToSrs(profileId: String, wordId: Long) {
         val prev = studyDao.getVocabProgress(profileId, wordId)
-        if (prev == null) {
-            studyDao.upsertVocabProgress(baseProgress(profileId, wordId, null))
+        if (prev == null || (prev.srsState == "NEW" && !prev.srsEnrolled)) {
+            studyDao.upsertVocabProgress(baseProgress(profileId, wordId, prev).copy(srsEnrolled = true))
         }
     }
 
@@ -109,7 +113,11 @@ class StudyRepository(
         val now = clock.nowMillis()
         val items = wordIds.take(limit).map { wid ->
             val prev = studyDao.getVocabProgress(profileId, wid)
-            baseProgress(profileId, wid, prev).copy(timesSeen = (prev?.timesSeen ?: 0) + 1, lastReviewedAt = prev?.lastReviewedAt ?: now)
+            baseProgress(profileId, wid, prev).copy(
+                timesSeen = (prev?.timesSeen ?: 0) + 1,
+                srsEnrolled = true,
+                lastReviewedAt = prev?.lastReviewedAt ?: now
+            )
         }
         if (items.isNotEmpty()) studyDao.upsertVocabProgressBatch(items)
     }
@@ -117,8 +125,24 @@ class StudyRepository(
     suspend fun reviewCard(profileId: String, card: FlashcardItem, rating: SrsRating, sessionElapsedSeconds: Int = 15): SrsFields =
         db.withTransaction {
             val now = clock.nowMillis()
-            val next = SpacedRepetitionEngine.review(card.srs, rating, now, cardSeed = card.wordId ?: card.customCardId ?: 0L)
+            val next = SpacedRepetitionEngine.review(
+                card.srs, rating, now,
+                cardSeed = card.customCardId?.let { -it } ?: card.wordId ?: 0L
+            )
             val correct = rating != SrsRating.AGAIN
+            if (card.customCardId != null) {
+                val prev = studyDao.getCustomCard(card.customCardId)
+                if (prev != null && prev.profileId == profileId) {
+                    studyDao.upsertCustomCard(
+                        prev.copy(
+                            srsEaseFactor = next.easeFactor, srsIntervalDays = next.intervalDays,
+                            srsRepetitions = next.repetitions, srsLapses = next.lapses,
+                            srsDueAt = next.dueAtMillis, srsState = next.state.name, lastReviewedAt = now
+                        )
+                    )
+                }
+            }
+            // Mirror dictionary-linked deck study onto vocab_progress as well (mastery & stats stay consistent).
             if (card.wordId != null) {
                 val prev = studyDao.getVocabProgress(profileId, card.wordId)
                 val base = baseProgress(profileId, card.wordId, prev)
@@ -130,20 +154,10 @@ class StudyRepository(
                         timesWrong = base.timesWrong + if (!correct) 1 else 0,
                         srsEaseFactor = next.easeFactor, srsIntervalDays = next.intervalDays,
                         srsRepetitions = next.repetitions, srsLapses = next.lapses,
-                        srsDueAt = next.dueAtMillis, srsState = next.state.name, lastReviewedAt = now
+                        srsDueAt = next.dueAtMillis, srsState = next.state.name,
+                        srsEnrolled = true, lastReviewedAt = now
                     )
                 )
-            } else if (card.customCardId != null) {
-                val prev = studyDao.getCustomCard(card.customCardId)
-                if (prev != null) {
-                    studyDao.upsertCustomCard(
-                        prev.copy(
-                            srsEaseFactor = next.easeFactor, srsIntervalDays = next.intervalDays,
-                            srsRepetitions = next.repetitions, srsLapses = next.lapses,
-                            srsDueAt = next.dueAtMillis, srsState = next.state.name, lastReviewedAt = now
-                        )
-                    )
-                }
             }
             next
         }
@@ -162,7 +176,8 @@ class StudyRepository(
                 timesWrong = base.timesWrong + if (!correct) 1 else 0,
                 srsEaseFactor = next.easeFactor, srsIntervalDays = next.intervalDays,
                 srsRepetitions = next.repetitions, srsLapses = next.lapses,
-                srsDueAt = next.dueAtMillis, srsState = next.state.name, lastReviewedAt = clock.nowMillis()
+                srsDueAt = next.dueAtMillis, srsState = next.state.name,
+                srsEnrolled = true, lastReviewedAt = clock.nowMillis()
             )
         )
     }
@@ -195,10 +210,15 @@ class StudyRepository(
         profileId: String, deckId: String, front: String, backEn: String, backAm: String = "",
         example: String = "", wordId: Long? = null, id: Long = 0
     ): Long {
-        val prev = if (id > 0) studyDao.getCustomCard(id) else null
+        val ownedById = if (id > 0) studyDao.getCustomCard(id)?.takeIf { it.profileId == profileId } else null
+        val existingWordCard = if (ownedById == null && wordId != null) {
+            studyDao.getAllCustomCards(profileId).firstOrNull { it.deckId == deckId && it.wordId == wordId }
+        } else null
+        val prev = ownedById ?: existingWordCard
+        val deck = studyDao.getOwnedDeck(deckId, profileId) ?: return 0L
         return studyDao.upsertCustomCard(
             CustomFlashcardEntity(
-                id = id, profileId = profileId, deckId = deckId, wordId = wordId,
+                id = prev?.id ?: 0L, profileId = profileId, deckId = deck.id, wordId = wordId,
                 frontText = front.trim(), backText = backEn.trim(), backAm = backAm.trim(), example = example.trim(),
                 srsEaseFactor = prev?.srsEaseFactor ?: 2.5f, srsIntervalDays = prev?.srsIntervalDays ?: 0,
                 srsRepetitions = prev?.srsRepetitions ?: 0, srsLapses = prev?.srsLapses ?: 0,
@@ -211,7 +231,7 @@ class StudyRepository(
     suspend fun addWordToDeck(profileId: String, deckId: String, word: VocabWord): Long =
         saveCustomCard(profileId, deckId, word.word, word.definitionEn, word.translationAm, word.exampleEn, word.id)
 
-    suspend fun deleteCustomCard(id: Long) = studyDao.deleteCustomCard(id)
+    suspend fun deleteCustomCard(profileId: String, id: Long) = studyDao.deleteCustomCard(id, profileId)
 
     // ---------------- Mistake Detection Notebook ----------------
     fun observeMistakes(profileId: String): Flow<List<MistakeRecord>> =

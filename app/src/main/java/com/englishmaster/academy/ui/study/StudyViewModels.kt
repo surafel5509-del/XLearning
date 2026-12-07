@@ -95,7 +95,6 @@ class SrsSessionViewModel(container: AppContainer, private val deckId: String?, 
         val card = s.queue.getOrNull(s.index) ?: return
         val pid = profileId ?: return
         if (!s.flipped) return
-        val elapsed = ((container.clock.nowMillis() - startedAt) / 1000L).toInt()
         launchSafe {
             container.studyRepository.reviewCard(pid, card, rating, sessionElapsedSeconds = 15)
             val nextIndex = s.index + 1
@@ -188,7 +187,10 @@ class DecksViewModel(container: AppContainer) : AcademyViewModel(container) {
         }
     }
 
-    fun deleteCard(id: Long) = launchSafe { container.studyRepository.deleteCustomCard(id) }
+    fun deleteCard(id: Long) {
+        val pid = profileId ?: return
+        launchSafe { container.studyRepository.deleteCustomCard(pid, id) }
+    }
 
     fun setWordSearch(q: String) {
         _state.update { it.copy(wordSearch = q) }
