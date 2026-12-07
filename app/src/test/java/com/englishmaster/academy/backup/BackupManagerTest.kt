@@ -14,6 +14,7 @@ import com.englishmaster.academy.core.database.entity.*
 import com.englishmaster.academy.di.AppContainer
 import com.englishmaster.academy.domain.model.PersonalNote
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -133,7 +134,7 @@ class BackupManagerTest {
 
         repeat(2) {
             val r = mgr.restoreFromText(exported, BackupImportMode.MERGE)
-            assertThat(r).isInstanceOf(AppResult.Success::class.java)
+            assertWithMessage("same-profile MERGE restore outcome: %s", r).that(r).isInstanceOf(AppResult.Success::class.java)
         }
         assertThat(db.notebookDao().observeNotes(hannaId).first()).hasSize(1)
         assertThat(db.learnerDao().getAllActivities(hannaId)).hasSize(1)

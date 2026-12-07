@@ -295,39 +295,43 @@ class BackupManager(
             val validProfileIds = p.profiles.map { it.id }.toSet()
             val active = p.activeProfileId?.takeIf { it in validProfileIds } ?: p.profiles.firstOrNull()?.id
 
+            // Snapshot existing auto-increment IDs BEFORE opening the write transaction: collecting Room
+            // invalidation Flows inside withTransaction can hop dispatchers outside the transaction context.
+            // In MERGE mode colliding cross-profile IDs are re-inserted as id = 0 so SQLite allocates fresh IDs.
+            val usedAutoIds = mutableSetOf<Long>()
+            val ownedAutoIds = mutableSetOf<Pair<String, Long>>()
+            if (mode == BackupImportMode.MERGE) {
+                val lDao = db.learnerDao()
+                val sDao = db.studyDao()
+                val nDao = db.notebookDao()
+                fun register(pid: String, id: Long) {
+                    if (id > 0L) { usedAutoIds.add(id); ownedAutoIds.add(pid to id) }
+                }
+                for (prof in lDao.getProfiles()) {
+                    val pid = prof.id
+                    lDao.observeExamAttempts(pid).first().forEach { register(pid, it.id) }
+                    lDao.getAllActivities(pid).forEach { register(pid, it.id) }
+                    lDao.observeGameSessions(pid, 5000).first().forEach { register(pid, it.id) }
+                    lDao.observeTutorMessages(pid, 5000).first().forEach { register(pid, it.id) }
+                    sDao.getAllCustomCards(pid).forEach { register(pid, it.id) }
+                    sDao.observeMistakes(pid).first().forEach { register(pid, it.id) }
+                    nDao.getWritingEntries(pid).forEach { register(pid, it.id) }
+                    nDao.observeNotes(pid).first().forEach { register(pid, it.id) }
+                }
+            }
+            val seenIncoming = mutableSetOf<Pair<String, Long>>()
+
+            // Same-profile rows keep their ID (idempotent re-import); cross-profile or duplicate IDs get fresh IDs.
+            fun remap(pid: String, id: Long): Long {
+                if (id <= 0L || !seenIncoming.add(pid to id)) return 0L
+                if ((pid to id) in ownedAutoIds) return id
+                return if (usedAutoIds.add(id)) id else 0L
+            }
+
             db.withTransaction {
                 val lDao = db.learnerDao()
                 val sDao = db.studyDao()
                 val nDao = db.notebookDao()
-                // In MERGE mode auto-increment IDs from another device can collide with local rows
-                // belonging to other profiles. Re-insert colliding IDs with id = 0 so SQLite allocates
-                // fresh IDs instead of overwriting another learner's history via REPLACE.
-                val usedAutoIds = mutableSetOf<Long>()
-                val ownedAutoIds = mutableSetOf<Pair<String, Long>>()
-                if (mode == BackupImportMode.MERGE) {
-                    fun register(pid: String, id: Long) {
-                        if (id > 0L) { usedAutoIds.add(id); ownedAutoIds.add(pid to id) }
-                    }
-                    for (prof in lDao.getProfiles()) {
-                        val pid = prof.id
-                        lDao.observeExamAttempts(pid).first().forEach { register(pid, it.id) }
-                        lDao.getAllActivities(pid).forEach { register(pid, it.id) }
-                        lDao.observeGameSessions(pid, 5000).first().forEach { register(pid, it.id) }
-                        lDao.observeTutorMessages(pid, 5000).first().forEach { register(pid, it.id) }
-                        sDao.getAllCustomCards(pid).forEach { register(pid, it.id) }
-                        sDao.observeMistakes(pid).first().forEach { register(pid, it.id) }
-                        nDao.getWritingEntries(pid).forEach { register(pid, it.id) }
-                        nDao.observeNotes(pid).first().forEach { register(pid, it.id) }
-                    }
-                }
-                val seenIncoming = mutableSetOf<Pair<String, Long>>()
-
-                // Same-profile rows keep their ID (idempotent re-import); cross-profile or duplicate IDs get fresh IDs.
-                fun remap(pid: String, id: Long): Long {
-                    if (id <= 0L || !seenIncoming.add(pid to id)) return 0L
-                    if ((pid to id) in ownedAutoIds) return id
-                    return if (usedAutoIds.add(id)) id else 0L
-                }
 
                 if (mode == BackupImportMode.REPLACE_ALL) {
                     for (existing in lDao.getProfiles()) {

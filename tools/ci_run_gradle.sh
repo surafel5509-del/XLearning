@@ -93,9 +93,15 @@ for xml in sorted(Path("app/build/test-results").rglob("TEST-*.xml")):
         continue
     for case in root.iter("testcase"):
         for fail in list(case.findall("failure")) + list(case.findall("error")):
-            head = (fail.get("message") or (fail.text or "").strip().splitlines() or ["test failed"])[0]
-            first_line = (fail.text or "").strip().splitlines()
-            where = next((l.strip() for l in first_line if "com.englishmaster.academy" in l), "")
+            body_lines = [l.strip() for l in (fail.text or "").splitlines() if l.strip()]
+            attr = (fail.get("message") or "").strip()
+            # Truth/JUnit XML often puts only a fragment in message=; prefer informative body lines.
+            detail_parts = []
+            for cand in ([attr] if len(attr) > 4 else []) + body_lines[:6]:
+                if cand not in detail_parts and not cand.startswith(("at ", "java.", "org.", "com.google.common.truth")):
+                    detail_parts.append(cand)
+            head = " | ".join(detail_parts)[:560] or "test failed"
+            where = next((l for l in body_lines if l.startswith("at com.englishmaster.academy")), "")
             add(f"{case.get('classname')} > {case.get('name')}: {head}" + (f" [{where}]" if where else ""))
 
 # Android Lint XML (if lint wrote a report before failing)
