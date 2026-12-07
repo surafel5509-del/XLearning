@@ -86,6 +86,9 @@ android {
             isReturnDefaultValues = true
             all { test ->
                 test.maxHeapSize = "2g"
+                test.testLogging {
+                    events("passed", "failed", "skipped")
+                }
             }
         }
         animationsDisabled = true

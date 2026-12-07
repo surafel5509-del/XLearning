@@ -1,7 +1,6 @@
 package com.englishmaster.academy.ui
 
 import android.os.Looper
-import android.os.SystemClock
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -10,19 +9,25 @@ import androidx.compose.ui.test.printToString
 import org.robolectric.Shadows.shadowOf
 
 /**
- * Robolectric's Compose test clock is virtual: `waitUntil` can burn 30,000 virtual ms in a few real ms while
- * Room/DataStore work is still running on real IO executors. Poll against wall-clock elapsed time while pumping
- * both the paused main looper and the Compose clock, and include a semantics dump if the deadline expires.
+ * Robolectric's Compose test clock AND `SystemClock` are virtual under `@LooperMode(PAUSED)`: `waitUntil`,
+ * `SystemClock.elapsedRealtime()` and `SystemClock.sleep()` burn virtual time without yielding to real IO threads.
+ * Measure deadlines with `System.nanoTime()`, yield with `Thread.sleep`, and step frames in bounded increments
+ * with `autoAdvance = false` so indeterminate progress indicators never keep `waitForIdle()` spinning forever.
  */
 fun ComposeContentTestRule.pumpUi(stepMs: Long = 100L, wallSleepMs: Long = 40L) {
-    // Bounded frame stepping only: waitForIdle() is unbounded under Robolectric when indeterminate progress
-    // indicators animate or window-inset traversals keep Choreographer busy.
     mainClock.autoAdvance = false
     shadowOf(Looper.getMainLooper()).idle()
-    runCatching { mainClock.advanceTimeBy(stepMs) }
+    // Never swallow frame/composition exceptions: surface the real crash immediately instead of timing out later.
+    mainClock.advanceTimeBy(stepMs)
     shadowOf(Looper.getMainLooper()).idle()
-    if (wallSleepMs > 0) SystemClock.sleep(wallSleepMs)
+    if (wallSleepMs > 0) Thread.sleep(wallSleepMs)
 }
+
+private fun wallNowMs(): Long = System.nanoTime() / 1_000_000L
+
+private fun ComposeContentTestRule.semanticsDump(): String =
+    runCatching { onRoot().printToString(maxDepth = 8).take(3_000) }
+        .getOrElse { "semantics unavailable: ${it.message}" }
 
 fun ComposeContentTestRule.awaitText(text: String, wallTimeoutMs: Long = 30_000L, substring: Boolean = false) {
     awaitMatcher(hasText(text, substring = substring), wallTimeoutMs, "text '$text'")
@@ -33,13 +38,19 @@ fun ComposeContentTestRule.awaitMatcher(
     wallTimeoutMs: Long = 30_000L,
     description: String = matcher.toString()
 ) {
-    val deadline = SystemClock.elapsedRealtime() + wallTimeoutMs
-    while (SystemClock.elapsedRealtime() < deadline) {
-        pumpUi()
+    val start = wallNowMs()
+    val deadline = start + wallTimeoutMs
+    while (wallNowMs() < deadline) {
+        try {
+            pumpUi()
+        } catch (t: Throwable) {
+            throw AssertionError("Frame/composition failed while waiting for $description: ${t.message}", t)
+        }
         val matches = runCatching { onAllNodes(matcher).fetchSemanticsNodes() }.getOrDefault(emptyList())
         if (matches.isNotEmpty()) return
     }
-    val tree = runCatching { onRoot().printToString(maxDepth = 8).take(4_000) }
-        .getOrElse { "semantics unavailable: ${it.message}" }
-    throw AssertionError("Timed out after ${wallTimeoutMs}ms (wall clock) waiting for $description.\nSemantics tree:\n$tree")
+    throw AssertionError(
+        "Timed out after ${wallNowMs() - start}ms (real wall clock) waiting for $description.\n" +
+            "Semantics tree:\n${semanticsDump()}"
+    )
 }

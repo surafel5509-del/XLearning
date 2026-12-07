@@ -114,13 +114,18 @@ for xml in sorted(Path("app/build/test-results").rglob("TEST-*.xml")):
     for case in root.iter("testcase"):
         for fail in list(case.findall("failure")) + list(case.findall("error")):
             body_lines = [l.strip() for l in (fail.text or "").splitlines() if l.strip()]
-            attr = (fail.get("message") or "").strip()
-            # Truth/JUnit XML often puts only a fragment in message=; prefer informative body lines.
-            detail_parts = []
-            for cand in ([attr] if len(attr) > 4 else []) + body_lines[:6]:
-                if cand not in detail_parts and not cand.startswith(("at ", "java.", "org.", "com.google.common.truth")):
-                    detail_parts.append(cand)
-            head = " | ".join(detail_parts)[:560] or "test failed"
+            attr_lines = [l.strip() for l in (fail.get("message") or "").splitlines() if l.strip()]
+            def is_noise(line: str) -> bool:
+                return line.startswith((
+                    "at ", "java.", "org.", "com.google.common.truth", "kotlin.",
+                    "Semantics tree:", "Printing with ", "Node #", "|-", "`-", "Caused by: java.",
+                )) or set(line) <= set("|-`'# .()")
+            # Prefer the headline exception/timeout message over multi-line semantics dumps and stack frames.
+            candidates = [l for l in attr_lines + body_lines if not is_noise(l)]
+            dump_hint = next((l for l in attr_lines + body_lines if l.startswith(("Node #", "|-Node"))), "")
+            if not candidates and dump_hint:
+                candidates = [attr_lines[0] if attr_lines else "test failed", dump_hint]
+            head = " | ".join(dict.fromkeys(candidates))[:600] or "test failed"
             where = next((l for l in body_lines if l.startswith("at com.englishmaster.academy")), "")
             add(f"{case.get('classname')} > {case.get('name')}: {head}" + (f" [{where}]" if where else ""))
 

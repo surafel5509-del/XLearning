@@ -48,12 +48,16 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
       - name: Assemble debug APK (compile + KSP Room + resources)
+        timeout-minutes: 15
         run: GRADLE_STEP_LOG=/tmp/gradle-assemble.log bash tools/ci_run_gradle.sh :app:assembleDebug
       - name: Unit tests (JUnit + Robolectric)
+        timeout-minutes: 12
         run: GRADLE_STEP_LOG=/tmp/gradle-test.log bash tools/ci_run_gradle.sh :app:testDebugUnitTest
       - name: Android Lint
+        timeout-minutes: 12
         run: GRADLE_STEP_LOG=/tmp/gradle-lint.log bash tools/ci_run_gradle.sh :app:lintDebug
       - name: Release build (R8 + resource shrinking, unsigned)
+        timeout-minutes: 15
         run: GRADLE_STEP_LOG=/tmp/gradle-release.log bash tools/ci_run_gradle.sh :app:assembleRelease
       - name: Upload APKs, Room schema & reports
         if: always()
