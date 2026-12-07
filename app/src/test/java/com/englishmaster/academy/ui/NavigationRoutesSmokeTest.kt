@@ -7,10 +7,13 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -46,7 +49,7 @@ import org.robolectric.annotation.LooperMode
  * Any exception thrown during ViewModel creation or Compose composition fails the test with the route name.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
+@Config(sdk = [34], qualifiers = "w390dp-h844dp", application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class NavigationRoutesSmokeTest {
@@ -194,12 +197,17 @@ class NavigationRoutesSmokeTest {
                     )
                 }
             }
-            compose.awaitText("Continue learning", wallTimeoutMs = 30_000L)
+            compose.awaitMatcher(hasTestTag("home_root_list"), wallTimeoutMs = 30_000L, description = "wide Home dashboard")
+            compose.onNodeWithText("Hello, Tablet Learner!").assertIsDisplayed()
+            compose.onNodeWithTag("home_root_list").performScrollToNode(hasText("Continue learning"))
+            compose.onNodeWithText("Continue learning").assertIsDisplayed()
             for (route in listOf("learn", "skills", "practice", "more", "home")) {
                 compose.onNodeWithTag("top_nav_$route").assertIsDisplayed().performClick()
                 compose.pumpUi(stepMs = 150L, wallSleepMs = 120L)
             }
-            compose.awaitText("Continue learning", wallTimeoutMs = 30_000L)
+            compose.awaitMatcher(hasTestTag("home_root_list"), wallTimeoutMs = 30_000L, description = "wide Home after rail round-trip")
+            compose.onNodeWithText("Hello, Tablet Learner!").assertIsDisplayed()
+            compose.onNodeWithTag("home_root_list").performScrollToNode(hasText("Continue learning"))
             compose.onNodeWithText("Continue learning").assertIsDisplayed()
         } finally {
             container.shutdown()

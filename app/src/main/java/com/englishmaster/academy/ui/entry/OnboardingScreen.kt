@@ -482,7 +482,8 @@ fun PlacementScreen(
     fromSettings: Boolean,
     onFinished: () -> Unit,
     onBack: () -> Unit,
-    onApplyOnboarding: ((PlacementResult) -> Unit)? = null
+    onApplyOnboarding: ((PlacementResult) -> Unit)? = null,
+    onboardingApplying: Boolean = false
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val q = state.currentQuestion
@@ -558,12 +559,16 @@ fun PlacementScreen(
                             }
                         }
                     }
-                    Button(
+                    AcademyPrimaryButton(
+                        text = tr("Start at ${r.recommendedLevel.shortLabel}", "በ${r.recommendedLevel.shortLabel} ጀምር"),
+                        icon = Icons.Default.ArrowForward,
                         onClick = {
                             if (onApplyOnboarding != null) onApplyOnboarding(r) else vm.applyResultToProfile(onFinished)
                         },
+                        enabled = !onboardingApplying && !(state.submitting && onApplyOnboarding == null),
+                        loading = onboardingApplying || (state.submitting && onApplyOnboarding == null),
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(tr("Start at ${r.recommendedLevel.shortLabel}", "በ${r.recommendedLevel.shortLabel} ጀምር")) }
+                    )
                     if (!state.saved && onApplyOnboarding == null) {
                         TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(tr("Back to onboarding", "ወደ ምዝገባ ተመለስ")) }
                     }

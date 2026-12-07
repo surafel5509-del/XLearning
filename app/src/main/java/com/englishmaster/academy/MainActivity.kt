@@ -128,15 +128,17 @@ class MainActivity : ComponentActivity() {
             key = "onboarding_placement",
             factory = remember(container) { academyFactory(container) { c -> PlacementViewModel(c) } }
         )
+        val onboardingState by onboardingVm.state.collectAsStateWithLifecycle()
 
         if (takingPlacement) {
-            BackHandler { takingPlacement = false }
+            BackHandler { if (!onboardingState.saving) takingPlacement = false }
             PlacementScreen(
                 vm = placementVm,
                 activeProfileId = null,
                 fromSettings = false,
                 onFinished = { takingPlacement = false },
                 onBack = { takingPlacement = false },
+                onboardingApplying = onboardingState.saving,
                 onApplyOnboarding = { result ->
                     onboardingVm.finishWithPlacement(result, placementVm.state.value) {
                         takingPlacement = false

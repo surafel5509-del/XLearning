@@ -2,6 +2,7 @@ package com.englishmaster.academy.ui
 
 import android.os.Looper
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsProperties
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
@@ -26,11 +27,49 @@ fun ComposeContentTestRule.pumpUi(stepMs: Long = 100L, wallSleepMs: Long = 40L) 
 private fun wallNowMs(): Long = System.nanoTime() / 1_000_000L
 
 private fun ComposeContentTestRule.semanticsDump(): String =
-    runCatching { onRoot().printToString(maxDepth = 8).take(3_000) }
+    runCatching { onRoot().printToString(maxDepth = 8).take(2_500) }
         .getOrElse { "semantics unavailable: ${it.message}" }
+
+private fun ComposeContentTestRule.visibleTextSummary(): String = runCatching {
+    val texts = onAllNodes(hasText("", substring = true), useUnmergedTree = true)
+        .fetchSemanticsNodes(atLeastOneRootRequired = false)
+        .flatMap { it.config.getOrNull(SemanticsProperties.Text)?.map { t -> t.text }.orEmpty() }
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .take(14)
+    if (texts.isEmpty()) "(none)" else texts.joinToString(" | ") { it.take(40) }
+}.getOrElse { "(unavailable: ${it.message})" }
 
 fun ComposeContentTestRule.awaitText(text: String, wallTimeoutMs: Long = 30_000L, substring: Boolean = false) {
     awaitMatcher(hasText(text, substring = substring), wallTimeoutMs, "text '$text'")
+}
+
+fun ComposeContentTestRule.awaitCondition(
+    description: String,
+    wallTimeoutMs: Long = 10_000L,
+    condition: () -> Boolean
+) {
+    val start = wallNowMs()
+    val deadline = start + wallTimeoutMs
+    var lastError: String? = null
+    while (wallNowMs() < deadline) {
+        try {
+            pumpUi()
+        } catch (t: Throwable) {
+            throw AssertionError("Frame/composition failed while waiting for $description: ${t.message}", t)
+        }
+        val ok = runCatching { condition() }.fold(onSuccess = { it }, onFailure = {
+            lastError = it.message
+            false
+        })
+        if (ok) return
+    }
+    throw AssertionError(
+        "Timed out after ${wallNowMs() - start}ms (real wall clock) waiting for $description" +
+            (lastError?.let { " (last check: $it)" } ?: "") +
+            "; visible texts: ${visibleTextSummary()}"
+    )
 }
 
 fun ComposeContentTestRule.awaitMatcher(
@@ -46,11 +85,13 @@ fun ComposeContentTestRule.awaitMatcher(
         } catch (t: Throwable) {
             throw AssertionError("Frame/composition failed while waiting for $description: ${t.message}", t)
         }
-        val matches = runCatching { onAllNodes(matcher).fetchSemanticsNodes() }.getOrDefault(emptyList())
+        val matches = runCatching {
+            onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false)
+        }.getOrDefault(emptyList())
         if (matches.isNotEmpty()) return
     }
     throw AssertionError(
-        "Timed out after ${wallNowMs() - start}ms (real wall clock) waiting for $description.\n" +
-            "Semantics tree:\n${semanticsDump()}"
+        "Timed out after ${wallNowMs() - start}ms (real wall clock) waiting for $description; " +
+            "visible texts: ${visibleTextSummary()}\nSemantics tree:\n${semanticsDump()}"
     )
 }

@@ -4,14 +4,20 @@ package com.englishmaster.academy.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import com.englishmaster.academy.EnglishMasterApp
 import com.englishmaster.academy.MainActivity
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,10 +28,11 @@ import org.robolectric.annotation.LooperMode
 
 /**
  * End-to-end JVM/Robolectric regression for the reported crash:
- * fresh install -> onboarding -> tap "Start learning" -> Home dashboard + all top-level tabs.
+ * fresh install -> onboarding -> double-tap "Start learning" -> Home dashboard + all top-level tabs,
+ * asserting exactly one learner profile is created.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w390dp-h844dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class MainActivityStartLearningTest {
@@ -36,7 +43,7 @@ class MainActivityStartLearningTest {
     @Test
     fun startLearningEntersDashboardAndEveryTopTabWithoutCrashing() {
         compose.mainClock.autoAdvance = false
-        // Cold launch imports the 25 bundled shards into the real app database first (wall-clock IO).
+        // Cold launch imports the 25 bundled shards into the real app database first (real wall-clock IO).
         compose.awaitMatcher(hasSetTextAction(), wallTimeoutMs = 120_000L, description = "onboarding name field")
         compose.onAllNodesWithText("Your name or nickname")[0].performTextInput("Selam")
         compose.pumpUi()
@@ -47,17 +54,31 @@ class MainActivityStartLearningTest {
         }
 
         compose.onNodeWithText("Start learning").assertIsDisplayed().performClick()
-        compose.awaitText("Continue learning", wallTimeoutMs = 45_000L)
+        // Rapid second tap before a frame runs must be ignored by OnboardingViewModel's saving guard.
+        if (compose.onAllNodesWithText("Start learning").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()) {
+            compose.onNodeWithText("Start learning").performClick()
+        }
 
+        compose.awaitMatcher(hasTestTag("home_root_list"), wallTimeoutMs = 45_000L, description = "Home dashboard")
         compose.onNodeWithText("Hello, Selam!").assertIsDisplayed()
+        compose.onNodeWithTag("home_root_list")
+            .performScrollToNode(hasText("Continue learning"))
         compose.onNodeWithText("Continue learning").assertIsDisplayed()
-        assertThat(compose.onAllNodesWithText("No active learner profile").fetchSemanticsNodes()).isEmpty()
+        assertThat(compose.onAllNodesWithText("No active learner profile").fetchSemanticsNodes(atLeastOneRootRequired = false))
+            .isEmpty()
+
+        val app = ApplicationProvider.getApplicationContext<EnglishMasterApp>()
+        compose.awaitCondition("single persisted Selam profile", wallTimeoutMs = 10_000L) {
+            runBlocking { app.container.learnerRepository.getProfiles().count { it.displayName == "Selam" } == 1 }
+        }
 
         for (route in listOf("learn", "skills", "practice", "more", "home")) {
             compose.onNodeWithTag("top_nav_$route").assertIsDisplayed().performClick()
             compose.pumpUi(stepMs = 150L, wallSleepMs = 120L)
         }
-        compose.awaitText("Continue learning", wallTimeoutMs = 30_000L)
+        compose.awaitMatcher(hasTestTag("home_root_list"), wallTimeoutMs = 30_000L, description = "Home after tab round-trip")
+        compose.onNodeWithText("Hello, Selam!").assertIsDisplayed()
+        compose.onNodeWithTag("home_root_list").performScrollToNode(hasText("Continue learning"))
         compose.onNodeWithText("Continue learning").assertIsDisplayed()
     }
 }

@@ -37,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
+@Config(sdk = [34], qualifiers = "w390dp-h844dp", application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class ThemeDesignSystemTest {
@@ -142,15 +142,19 @@ class ThemeDesignSystemTest {
             compose.mainClock.autoAdvance = false
             compose.awaitText("Appearance mode", wallTimeoutMs = 10_000L)
 
+            val royalDark = academyColorScheme(AppThemePalette.ROYAL_INDIGO, dark = true)
             compose.onNodeWithTag("theme_mode_DARK").performScrollTo().assertIsDisplayed().performClick()
-            compose.pumpUi(stepMs = 120L, wallSleepMs = 100L)
-            compose.onNodeWithTag("palette_EMERALD_SCHOLAR").performScrollTo().assertIsDisplayed().performClick()
-            compose.pumpUi(stepMs = 150L, wallSleepMs = 250L)
+            compose.awaitCondition("dark theme applied", wallTimeoutMs = 8_000L) {
+                observedSurface == royalDark.surface && observedPrimary == royalDark.primary
+            }
 
             val expected = academyColorScheme(AppThemePalette.EMERALD_SCHOLAR, dark = true)
-            compose.runOnIdle {
-                assertThat(observedPrimary).isEqualTo(expected.primary)
-                assertThat(observedSurface).isEqualTo(expected.surface)
+            compose.onNodeWithTag("palette_EMERALD_SCHOLAR").performScrollTo().assertIsDisplayed().performClick()
+            compose.awaitCondition(
+                "Emerald dark palette applied (was primary=$observedPrimary surface=$observedSurface)",
+                wallTimeoutMs = 8_000L
+            ) {
+                observedPrimary == expected.primary && observedSurface == expected.surface
             }
             val saved = runBlocking { container.preferences.preferences.first() }
             assertThat(saved.themeMode).isEqualTo(ThemeMode.DARK)

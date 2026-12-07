@@ -153,7 +153,12 @@ class OnboardingViewModel(container: AppContainer) : AcademyViewModel(container)
 
     fun finishWithPlacement(result: PlacementResult, placement: PlacementUiState, onDone: (LearnerProfile) -> Unit) {
         val s = _state.value
-        launchSafe(onError = { t -> notifyUser(t.message ?: "Could not save placement") }) {
+        if (s.saving) return
+        _state.update { it.copy(saving = true, error = null) }
+        launchSafe(onError = { t ->
+            _state.update { st -> st.copy(saving = false, error = t.message ?: "Could not save placement") }
+            notifyUser(t.message ?: "Could not save placement")
+        }) {
             val profile = container.learnerRepository.createProfile(
                 displayName = s.displayName.ifBlank { "Learner" },
                 level = result.recommendedLevel,
@@ -172,6 +177,7 @@ class OnboardingViewModel(container: AppContainer) : AcademyViewModel(container)
                 container.studyRepository.recordMistakes(profile.id, placement.loaded.questions, placement.answers, "PLACEMENT")
             }
             container.learnerRepository.evaluateAchievements(profile.id)
+            _state.update { it.copy(saving = false, createdProfile = profile) }
             onDone(profile)
         }
     }
@@ -219,6 +225,7 @@ class PlacementViewModel(container: AppContainer) : AcademyViewModel(container) 
 
     fun submit(profileId: String?, onSaved: () -> Unit) {
         val s = _state.value
+        if (s.submitting) return
         val loaded = s.loaded ?: return
         _state.update { it.copy(submitting = true) }
         launchSafe(onError = { t -> _state.update { st -> st.copy(submitting = false, error = t.message) } }) {
@@ -242,7 +249,9 @@ class PlacementViewModel(container: AppContainer) : AcademyViewModel(container) 
         val s = _state.value
         val res = s.result ?: return
         if (s.saved) { onDone(); return }
-        launchSafe {
+        if (s.submitting) return
+        _state.update { it.copy(submitting = true, error = null) }
+        launchSafe(onError = { t -> _state.update { st -> st.copy(submitting = false, error = t.message) } }) {
             val profile = container.learnerRepository.getActiveProfile()
                 ?: container.learnerRepository.createProfile(
                     displayName = "Learner", level = res.recommendedLevel, placementScore = res.overallPercent
@@ -255,7 +264,7 @@ class PlacementViewModel(container: AppContainer) : AcademyViewModel(container) 
             }
             container.studyRepository.recordMistakes(profile.id, s.loaded?.questions.orEmpty(), s.answers, "PLACEMENT")
             container.learnerRepository.evaluateAchievements(profile.id)
-            _state.update { it.copy(saved = true) }
+            _state.update { it.copy(submitting = false, saved = true) }
             onDone()
         }
     }
