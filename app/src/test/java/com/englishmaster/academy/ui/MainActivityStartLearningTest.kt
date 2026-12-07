@@ -33,7 +33,7 @@ class MainActivityStartLearningTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
-    @Test
+    @Test(timeout = 240_000L)
     fun startLearningEntersDashboardAndEveryTopTabWithoutCrashing() {
         compose.mainClock.autoAdvance = false
         // Cold launch imports the 25 bundled shards into the real app database first (wall-clock IO).

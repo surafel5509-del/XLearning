@@ -68,10 +68,18 @@ class MainActivity : ComponentActivity() {
             }
             val view = LocalView.current
             if (!view.isInEditMode) {
-                SideEffect {
+                // Run only when effectiveDark changes and only mutate flags that differ: unconditional writes
+                // redispatch window insets and can keep Choreographer/Recomposer perpetually non-idle.
+                DisposableEffect(effectiveDark, view) {
                     val controller = WindowCompat.getInsetsController(window, view)
-                    controller.isAppearanceLightStatusBars = !effectiveDark
-                    controller.isAppearanceLightNavigationBars = !effectiveDark
+                    val lightBars = !effectiveDark
+                    if (controller.isAppearanceLightStatusBars != lightBars) {
+                        controller.isAppearanceLightStatusBars = lightBars
+                    }
+                    if (controller.isAppearanceLightNavigationBars != lightBars) {
+                        controller.isAppearanceLightNavigationBars = lightBars
+                    }
+                    onDispose { }
                 }
             }
 

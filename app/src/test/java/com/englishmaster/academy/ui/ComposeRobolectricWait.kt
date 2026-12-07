@@ -15,17 +15,11 @@ import org.robolectric.Shadows.shadowOf
  * both the paused main looper and the Compose clock, and include a semantics dump if the deadline expires.
  */
 fun ComposeContentTestRule.pumpUi(stepMs: Long = 100L, wallSleepMs: Long = 40L) {
-    shadowOf(Looper.getMainLooper()).idle()
-    // Never call waitForIdle() with autoAdvance=true while an indeterminate progress indicator is visible:
-    // Compose would auto-advance animation frames forever instead of yielding to real Room/DataStore IO.
-    val wasAuto = mainClock.autoAdvance
+    // Bounded frame stepping only: waitForIdle() is unbounded under Robolectric when indeterminate progress
+    // indicators animate or window-inset traversals keep Choreographer busy.
     mainClock.autoAdvance = false
-    try {
-        mainClock.advanceTimeBy(stepMs)
-        runCatching { waitForIdle() }
-    } finally {
-        mainClock.autoAdvance = wasAuto
-    }
+    shadowOf(Looper.getMainLooper()).idle()
+    runCatching { mainClock.advanceTimeBy(stepMs) }
     shadowOf(Looper.getMainLooper()).idle()
     if (wallSleepMs > 0) SystemClock.sleep(wallSleepMs)
 }

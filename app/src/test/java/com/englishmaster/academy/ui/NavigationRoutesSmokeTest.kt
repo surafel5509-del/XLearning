@@ -59,7 +59,7 @@ class NavigationRoutesSmokeTest {
         repeat(3) { compose.pumpUi(stepMs = 200L, wallSleepMs = 30L) }
     }
 
-    @Test
+    @Test(timeout = 180_000L)
     fun everyTopLevelAndDetailRouteComposesWithRealSeedAndViewModels() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val db = RobolectricTestSupport.inMemoryDb(app)
@@ -169,7 +169,7 @@ class NavigationRoutesSmokeTest {
     }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
-    @Test
+    @Test(timeout = 120_000L)
     fun wideWindowNavigationRailSwitchesTopDestinations() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val db = RobolectricTestSupport.inMemoryDb(app)

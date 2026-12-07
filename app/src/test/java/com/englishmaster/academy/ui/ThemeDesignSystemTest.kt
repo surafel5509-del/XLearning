@@ -84,7 +84,7 @@ class ThemeDesignSystemTest {
         assertAa("$label successContainer", b.onSuccessContainer, b.successContainer)
     }
 
-    @Test
+    @Test(timeout = 30_000L)
     fun everyPaletteMeetsWcagAaInLightAndDark() {
         AppThemePalette.entries.forEach { palette ->
             checkScheme("${palette.name} LIGHT", academyColorScheme(palette, dark = false))
@@ -94,7 +94,7 @@ class ThemeDesignSystemTest {
         }
     }
 
-    @Test
+    @Test(timeout = 60_000L)
     fun everyCefrBadgeIsReadableOnLightAndDarkSurfaces() {
         val samples = mutableListOf<Triple<String, Color, Color>>()
         compose.setContent {
@@ -114,7 +114,7 @@ class ThemeDesignSystemTest {
         }
     }
 
-    @Test
+    @Test(timeout = 90_000L)
     fun settingsScreenAppliesDarkModeAndEmeraldPaletteLiveAndPersists() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val db = RobolectricTestSupport.inMemoryDb(app)
@@ -139,6 +139,7 @@ class ThemeDesignSystemTest {
                     )
                 }
             }
+            compose.mainClock.autoAdvance = false
             compose.awaitText("Appearance mode", wallTimeoutMs = 10_000L)
 
             compose.onNodeWithTag("theme_mode_DARK").performScrollTo().assertIsDisplayed().performClick()
