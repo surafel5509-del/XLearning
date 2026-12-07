@@ -35,6 +35,7 @@ class MainActivityStartLearningTest {
 
     @Test
     fun startLearningEntersDashboardAndEveryTopTabWithoutCrashing() {
+        compose.mainClock.autoAdvance = false
         // Cold launch imports the 25 bundled shards into the real app database first (wall-clock IO).
         compose.awaitMatcher(hasSetTextAction(), wallTimeoutMs = 120_000L, description = "onboarding name field")
         compose.onAllNodesWithText("Your name or nickname")[0].performTextInput("Selam")

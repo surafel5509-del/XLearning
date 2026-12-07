@@ -16,8 +16,16 @@ import org.robolectric.Shadows.shadowOf
  */
 fun ComposeContentTestRule.pumpUi(stepMs: Long = 100L, wallSleepMs: Long = 40L) {
     shadowOf(Looper.getMainLooper()).idle()
-    mainClock.advanceTimeBy(stepMs)
-    runCatching { waitForIdle() }
+    // Never call waitForIdle() with autoAdvance=true while an indeterminate progress indicator is visible:
+    // Compose would auto-advance animation frames forever instead of yielding to real Room/DataStore IO.
+    val wasAuto = mainClock.autoAdvance
+    mainClock.autoAdvance = false
+    try {
+        mainClock.advanceTimeBy(stepMs)
+        runCatching { waitForIdle() }
+    } finally {
+        mainClock.autoAdvance = wasAuto
+    }
     shadowOf(Looper.getMainLooper()).idle()
     if (wallSleepMs > 0) SystemClock.sleep(wallSleepMs)
 }
