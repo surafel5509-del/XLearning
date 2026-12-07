@@ -19,7 +19,6 @@ import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.core.common.SrsRating
 import com.englishmaster.academy.domain.model.FlashcardItem
 import com.englishmaster.academy.ui.components.*
-import com.englishmaster.academy.ui.lexicon.SourceBadge
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.tr
 

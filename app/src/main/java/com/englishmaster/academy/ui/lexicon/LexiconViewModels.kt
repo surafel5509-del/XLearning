@@ -1,6 +1,6 @@
-package com.englishmaster.academy.ui.lexicon
-
 @file:OptIn(kotlinx.coroutines.FlowPreview::class)
+
+package com.englishmaster.academy.ui.lexicon
 
 import androidx.lifecycle.viewModelScope
 import com.englishmaster.academy.core.common.*

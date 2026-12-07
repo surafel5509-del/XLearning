@@ -581,7 +581,7 @@ private fun QuizGameBoard(s: GamePlayState, vm: GamePlayViewModel, modifier: Mod
                 )
             }
         } else {
-            item { EmptyStateCard(tr("No questions ready", "ጥያቄ የለም"), tr("Return to the arcade and try another level.", "ተመልሰው ሌላ ደረጃ ይሞክሩ።"), actionLabel = null, onAction = null }
+            item { EmptyStateCard(tr("No questions ready", "ጥያቄ የለም"), tr("Return to the arcade and try another level.", "ተመልሰው ሌላ ደረጃ ይሞክሩ።"), actionLabel = null, onAction = null) }
         }
     }
 }
