@@ -1,8 +1,9 @@
 package com.englishmaster.academy.ui
 
 import android.os.Looper
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsProperties
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
@@ -31,14 +32,17 @@ private fun ComposeContentTestRule.semanticsDump(): String =
         .getOrElse { "semantics unavailable: ${it.message}" }
 
 private fun ComposeContentTestRule.visibleTextSummary(): String = runCatching {
-    val texts = onAllNodes(hasText("", substring = true), useUnmergedTree = true)
+    val texts = mutableListOf<String>()
+    val nodes = onAllNodes(hasText("", substring = true), useUnmergedTree = true)
         .fetchSemanticsNodes(atLeastOneRootRequired = false)
-        .flatMap { it.config.getOrNull(SemanticsProperties.Text)?.map { t -> t.text }.orEmpty() }
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .distinct()
-        .take(14)
-    if (texts.isEmpty()) "(none)" else texts.joinToString(" | ") { it.take(40) }
+    for (node in nodes) {
+        val chunks = node.config.getOrNull(SemanticsProperties.Text) ?: continue
+        for (chunk in chunks) {
+            val trimmed = chunk.text.trim()
+            if (trimmed.isNotEmpty() && trimmed !in texts) texts += trimmed
+        }
+    }
+    if (texts.isEmpty()) "(none)" else texts.take(14).joinToString(" | ") { it.take(40) }
 }.getOrElse { "(unavailable: ${it.message})" }
 
 fun ComposeContentTestRule.awaitText(text: String, wallTimeoutMs: Long = 30_000L, substring: Boolean = false) {
