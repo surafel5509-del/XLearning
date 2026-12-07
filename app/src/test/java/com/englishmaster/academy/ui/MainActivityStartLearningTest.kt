@@ -1,9 +1,10 @@
+@file:OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+
 package com.englishmaster.academy.ui
 
 import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -57,10 +58,11 @@ class MainActivityStartLearningTest {
         }
 
         compose.onNodeWithText("Start learning").assertIsDisplayed().performClick()
-        compose.waitUntilAtLeastOneExists(
-            hasText("Continue learning") or hasText("No active learner profile"),
-            timeoutMillis = 30_000
-        )
+        compose.waitUntil(timeoutMillis = 30_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.onAllNodesWithText("Continue learning").fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodesWithText("No active learner profile").fetchSemanticsNodes().isNotEmpty()
+        }
         pump()
 
         compose.onNodeWithText("Hello, Selam!").assertIsDisplayed()
