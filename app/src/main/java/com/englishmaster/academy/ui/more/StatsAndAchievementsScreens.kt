@@ -252,7 +252,7 @@ fun AchievementsScreen(vm: StatsViewModel, onBack: () -> Unit) {
                 Card(colors = CardDefaults.cardColors(containerColor = if (unlocked) tint.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(if (unlocked) Icons.Default.EmojiEvents else Icons.Default.LockOutline, null, tint = if (unlocked) tint else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(if (unlocked) Icons.Default.EmojiEvents else Icons.Default.Lock, null, tint = if (unlocked) tint else MaterialTheme.colorScheme.onSurfaceVariant)
                             Column(Modifier.weight(1f)) {
                                 BilingualBlock(a.titleEn, a.titleAm, enStyle = MaterialTheme.typography.titleSmall, enWeight = FontWeight.Bold)
                                 Text("${a.category} · ${a.tier} · +${a.xpReward} XP", style = MaterialTheme.typography.labelSmall, color = tint)

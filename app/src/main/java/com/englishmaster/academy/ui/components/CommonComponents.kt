@@ -57,8 +57,8 @@ fun CefrChip(level: CefrLevel, modifier: Modifier = Modifier, showTitle: Boolean
 fun InfoPill(
     icon: ImageVector,
     text: String,
-    modifier: Modifier = Modifier,
-    tint: Color = MaterialTheme.colorScheme.primary
+    tint: Color = MaterialTheme.colorScheme.primary,
+    modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier

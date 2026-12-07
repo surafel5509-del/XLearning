@@ -31,6 +31,7 @@ fun BackupScreen(
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
+    val shareBackupTitle = tr("Share backup", "ምትኬ አጋራ")
     val snackbarHost = remember { SnackbarHostState() }
     var confirmMode by remember { mutableStateOf<BackupImportMode?>(null) }
     LaunchedEffect(Unit) { vm.messages.collect { snackbarHost.showSnackbar(it) } }
@@ -90,7 +91,7 @@ fun BackupScreen(
                     OutlinedButton(
                         onClick = {
                             vm.buildShareIntent { intent ->
-                                runCatching { ctx.startActivity(Intent.createChooser(intent, tr("Share backup", "ምትኬ አጋራ"))) }
+                                runCatching { ctx.startActivity(Intent.createChooser(intent, shareBackupTitle)) }
                             }
                         }, enabled = !s.busy && s.profileCount > 0, modifier = Modifier.fillMaxWidth()
                     ) {

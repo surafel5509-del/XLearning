@@ -189,9 +189,9 @@ fun AcademyAppShell(
 }
 
 @Composable
-private fun <VM : androidx.lifecycle.ViewModel> containerVm(
+private inline fun <reified VM : androidx.lifecycle.ViewModel> containerVm(
     key: String? = null,
-    create: (AppContainer) -> VM
+    noinline create: (AppContainer) -> VM
 ): VM {
     val factory = remember(create) { academyFactory(create) }
     return if (key == null) viewModel(factory = factory) else viewModel(key = key, factory = factory)

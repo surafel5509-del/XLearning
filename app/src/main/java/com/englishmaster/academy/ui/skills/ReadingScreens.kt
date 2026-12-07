@@ -260,13 +260,13 @@ private fun ClickableParagraph(text: String, highlightWords: Set<String>, onWord
                 val start = length
                 append(part)
                 if (isWord) {
-                    addStyle(SpanStyle(color = bodyColor, fontSize = style.fontSize, lineHeight = style.lineHeight), start, length)
+                    addStyle(SpanStyle(color = bodyColor, fontSize = style.fontSize), start, length)
                     if (part.lowercase() in lowerSet) {
                         addStyle(SpanStyle(color = primary, textDecoration = TextDecoration.Underline, fontWeight = FontWeight.SemiBold), start, length)
                     }
                     addStringAnnotation(tag = "word", annotation = part, start = start, end = length)
                 } else {
-                    addStyle(SpanStyle(color = bodyColor, fontSize = style.fontSize, lineHeight = style.lineHeight), start, length)
+                    addStyle(SpanStyle(color = bodyColor, fontSize = style.fontSize), start, length)
                 }
             }
         }

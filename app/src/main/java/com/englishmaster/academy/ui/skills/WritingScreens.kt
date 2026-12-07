@@ -45,7 +45,7 @@ fun WritingStudioScreen(
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
                 Text(tr("Choose a writing task", "የጽሑፍ ተግባር ይምረጡ"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
                 Spacer(Modifier.height(8.dp))
-                ChipSelectorRow(WritingGenre.entries, state.genre, { if (ui.isAmharicUi) it.titleAm else it.titleEn }, vm::setGenre)
+                ChipSelectorRow(WritingGenre.entries, state.genre, { if (ui.isAmharicUi) it.titleAm else it.titleEn }, { g -> g?.let(vm::setGenre) })
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
                         OutlinedCard(onClick = { vm.selectTask(null); taskPicker = false }) {

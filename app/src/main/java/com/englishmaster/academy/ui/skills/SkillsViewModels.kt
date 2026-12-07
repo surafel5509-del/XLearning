@@ -404,7 +404,7 @@ class ListeningDetailViewModel(container: AppContainer, private val trackId: Str
         if (s.answers.size < s.questions.size) { notifyUser("Answer all comprehension questions first."); return }
         launchSafe {
             val correct = s.questions.count { it.isCorrect(s.answers[it.id]) }
-            val out = container.learnerRepository.completeListening(pid, t, correct, s.questions.size, s.dictationChecked && s.dictationMatches())
+            val out = container.learnerRepository.completeListening(pid, t, correct, s.questions.size, s.dictationChecked && dictationMatches())
             _state.update { it.copy(outcome = out) }
         }
     }

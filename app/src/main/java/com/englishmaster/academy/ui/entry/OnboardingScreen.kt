@@ -89,7 +89,7 @@ fun OnboardingScreen(
                         Button(
                             onClick = {
                                 if (state.step == 0 && state.displayName.isBlank()) {
-                                    vm.update { it.copy(error = tr("Enter your name or nickname first.", "መጀመሪያ ስምዎን ወይም ልዝብ ስም ያስገቡ።")) }
+                                    vm.update { it.copy(error = ui.t("Enter your name or nickname first.", "መጀመሪያ ስምዎን ወይም ልዝብ ስም ያስገቡ።")) }
                                 } else vm.next()
                             },
                             modifier = Modifier.weight(1f)
