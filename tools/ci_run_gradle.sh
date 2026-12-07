@@ -4,11 +4,25 @@
 set -uo pipefail
 
 LOG="${GRADLE_STEP_LOG:-/tmp/gradle-step.log}"
-./gradlew --no-daemon --stacktrace --console=plain "$@" 2>&1 | tee "$LOG"
-status=${PIPESTATUS[0]}
-if [ "$status" -eq 0 ]; then
-    exit 0
-fi
+NETWORK_RE='Could not (download|GET|HEAD|resolve all files for configuration)|Read timed out|Connect timed out|Connection reset|Premature end of Content-Length|Received status code 50[0-9]|Unable to resolve host'
+status=1
+for attempt in 1 2 3; do
+    ./gradlew --no-daemon --stacktrace --console=plain \
+        -Dorg.gradle.internal.http.connectionTimeout=60000 \
+        -Dorg.gradle.internal.http.socketTimeout=120000 \
+        "$@" 2>&1 | tee "$LOG"
+    status=${PIPESTATUS[0]}
+    if [ "$status" -eq 0 ]; then
+        exit 0
+    fi
+    # Retry ONLY transient repository/transport failures, never compiler errors or test/lint failures.
+    if [ "$attempt" -lt 3 ] && grep -Eq "$NETWORK_RE" "$LOG" && ! grep -Eq '^e: ' "$LOG"; then
+        echo "::notice::Transient Gradle repository/network failure on attempt $attempt; retrying in 10s..."
+        sleep 10
+        continue
+    fi
+    break
+done
 
 python3 - "$LOG" <<'PY'
 import html
@@ -131,6 +145,9 @@ what = re.search(
 )
 if what:
     lines = [l.rstrip() for l in what.group(1).splitlines() if l.strip()][:28]
+    causes = [l.strip() for l in text.splitlines() if re.search(r"Caused by:|timed out|Connection reset|status code \d+|PKIX|SSL", l)]
+    if causes:
+        lines += ["root causes: " + " ; ".join(dict.fromkeys(causes))[:400]]
     if lines:
         add("Gradle: " + " | ".join(lines[:12])[:850])
         if len(lines) > 12:

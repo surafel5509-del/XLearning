@@ -39,8 +39,10 @@ app/src/main/java/com/englishmaster/academy/
 1. `AppEntryViewModel.startImport()` runs **off the main thread** (`launchSafe` → `SeedImporter.ensureImported`).
 2. `SeedImporter` reads `assets/seed/manifest.json`, compares `MANIFEST_PACK` version + canonical manifest SHA-256
    in `seed_metadata`, and short-circuits when up to date (`countVocabulary > 0 && countQuestions > 0`).
-3. On first install (or `force`), every `.json.gz` shard's **raw compressed bytes** are SHA-256 verified against the
-   manifest before gunzip/serialization with `kotlinx.serialization`.
+3. On first install (or `force`), every shard's bytes are integrity-verified against `seed/manifest.json`
+   (`seedVersion = 2`): untouched gzip streams match raw `sha256`; streams rewritten by AAPT (`.gz` suffix stripped
+   and decompressed, or recompressed) are accepted **only** if decoded canonical JSON matches `jsonSha256` +
+   `jsonBytes` before `kotlinx.serialization` runs.
 4. Content tables + FTS4 rows are cleared and inserted **inside one `db.withTransaction`**, so a failed import never
    leaves half-loaded content. Learner profile/progress tables are untouched.
 5. FTS4 tables (`vocabulary_fts`, `phrases_fts`, `grammar_fts`, `reading_fts`) use external-content IDs pointing at
