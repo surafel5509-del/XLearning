@@ -48,8 +48,10 @@ app/src/main/java/com/englishmaster/academy/
 6. `translator_pack.json.gz` (896 phrase pairs) is integrity-checked during import and decoded lazily by
    `VocabularyRepository.translator()` behind a `Mutex`. `BundledKnowledgeCache` lazily loads the 30-term grammar
    glossary and per-word CEFR lookup map for writing/tutor analysis.
-7. MP3s and `.json.gz` files are listed in `packaging.resources.noCompress` so `AssetManager.openFd()` works for
-   `MediaPlayer.setDataSource(fd, offset, length)`.
+7. MP3s and `.json.gz` files are listed in `androidResources.noCompress` (AGP 8.x DSL) so `AssetManager.openFd()`
+   works for `MediaPlayer.setDataSource(fd, offset, length)`. AAPT asset merging may expose `.json.gz` shards under
+   a stripped `.json` entry name; `AssetManager.openSeed(...)` resolves either spelling while `SeedImporter` still
+   verifies raw bytes against the manifest's SHA-256 before gunzip.
 
 ## 3. Dependency injection & lifecycle
 
@@ -80,7 +82,7 @@ app/src/main/java/com/englishmaster/academy/
 
 | Engine | Responsibility | Key guarantees |
 |---|---|---|
-| `SpacedRepetitionEngine` | SM-2-derived scheduling | 1m/10m learning steps, ease clamp `[1.3, 2.8]`, lapse relearning, deterministic ±8% fuzz ≥3d, mastery at ≥45d (non-HARD, ≤2 lapses), interleaved review/new queue |
+| `SpacedRepetitionEngine` (+ `StudyRepository`) | SM-2-derived scheduling | Explicit `srsEnrolled` separates dictionary/lesson Add-to-SRS from favorite/note rows; deck-scoped SQL & linked-card mirroring | 1m/10m learning steps, ease clamp `[1.3, 2.8]`, lapse relearning, deterministic ±8% fuzz ≥3d, mastery at ≥45d (non-HARD, ≤2 lapses), interleaved review/new queue |
 | `XpCalculator` / `StreakCalculator` | Ranks, anti-farming XP, streaks | First-completion bonus vs 25% repeat XP; active yesterday keeps streak (`streakAtRisk`), gaps reset current streak while preserving longest |
 | `WeaknessAnalyzer` / `StudyPlannerEngine` / `ProgressAggregator` | Diagnostics & daily plan | Severity from unresolved ratio + skill penalty + occurrences; plan fits daily minute budget (±2m) and targets SRS, next lesson, weakness, skills; `MANUAL` task toggles preserved on regeneration |
 | `PlacementScorer` | Multi-level CEFR placement | Highest level with ≥60% level accuracy **and** ≥50% cumulative accuracy up to that level (blocks lucky advanced guesses); confidence 25–96%; EN/AM rationale |
@@ -99,9 +101,11 @@ app/src/main/java/com/englishmaster/academy/
 - `BackupManager` exports all 18 learner-owned tables (profiles + 17 child tables) + preferences as `BackupEnvelope`:
   - Canonical payload JSON → SHA-256 `payloadSha256`; format & version checked before any write.
   - `inspectUri` / `importFromUri` stream with a **64 MB cap** before materializing text.
-  - **MERGE:** child rows filtered by valid `profileId`s and `deckId`s; auto-increment IDs colliding with **another**
-    profile's rows are remapped to `0L` so `OnConflictStrategy.REPLACE` cannot overwrite another learner's history,
-    while same-profile re-import stays idempotent.
+  - **MERGE:** child rows filtered by valid `profileId`s and `deckId`s; each of the 8 auto-increment tables has an
+    independent `AutoIdSpace` (`used` / `owned` / `seenIncoming`, snapshotted **before** `withTransaction` so Room
+    Flow collection never hops outside the transaction context). Same-profile re-imports keep their IDs (idempotent);
+    same-table IDs colliding with **another** profile's rows remap to `0L` so `REPLACE` allocates fresh IDs instead
+    of overwriting another learner's history.
   - **REPLACE_ALL:** writes a rolling internal safety snapshot (`files/backups/auto_pre_restore_*.json`, keeps 2)
     before wiping existing profiles, then restores in one transaction.
   - Sharing writes `cache/exports/` (keeps 3) and exposes a `FileProvider` URI using `${context.packageName}.fileprovider`
