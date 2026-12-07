@@ -42,7 +42,7 @@ def emit(message: str, file: str | None = None, line: int | None = None) -> None
 
 # GitHub displays at most ~10 error + ~10 warning workflow annotations per step:
 # keep one primary diagnostic per (file, line) as ::error, spill distinct cascades to ::warning.
-by_location: dict[tuple[str | None, int | None], str] = {}
+by_location: dict[tuple[str | None, object], tuple[str | None, int | None, str]] = {}
 GENERIC_PREFIXES = ("Cannot infer type", "Unresolved reference. None of the following", "Argument type mismatch", "Overload resolution ambiguity")
 
 
@@ -50,26 +50,32 @@ def add(message: str, file: str | None = None, line: int | None = None) -> None:
     message = message.strip()
     if not message:
         return
-    key = (file, line if file else None)
+    # Distinct non-file messages (e.g. multiple JUnit test failures) must never overwrite each other.
+    key: tuple[str | None, object] = (file, line if file else message[:220])
     prev = by_location.get(key)
-    if prev is None or (prev.startswith(GENERIC_PREFIXES) and not message.startswith(GENERIC_PREFIXES)):
-        by_location[key] = message
+    if prev is None or (prev[2].startswith(GENERIC_PREFIXES) and not message.startswith(GENERIC_PREFIXES)):
+        by_location[key] = (file, line, message)
 
 
 def flush() -> int:
-    err_budget = 9 if any(k[0] is None for k in by_location) else 10
-    warn_budget = 10
+    items = list(by_location.values())
+    # File-pinned compiler/lint diagnostics get primary error slots; test failures & summaries use remaining slots.
+    file_items = [it for it in items if it[0] is not None]
+    other_items = [it for it in items if it[0] is None]
+    ordered = file_items + other_items
     n_err = 0
-    for (file, line), msg in by_location.items():
-        if file is not None and n_err < err_budget:
-            emit(msg, file, line)
+    warn_budget = 10
+    for file, line, msg in ordered:
+        if n_err < 10:
+            if file:
+                emit(msg, file, line)
+            else:
+                emit(msg)
             n_err += 1
-        elif file is not None and warn_budget > 0:
-            loc = f" file={prop(file)}" + (f",line={line}" if line else "")
+        elif warn_budget > 0:
+            loc = f" file={prop(file)}" + (f",line={line}" if line else "") if file else ""
             print(f"::warning{loc}::(additional diagnostic) {esc(msg[:900])}")
             warn_budget -= 1
-        elif file is None:
-            emit(msg)
     return n_err
 
 
@@ -129,7 +135,7 @@ if what:
         add("Gradle: " + " | ".join(lines[:12])[:850])
         if len(lines) > 12:
             add("Gradle (cont.): " + " | ".join(lines[12:])[:850])
-if not any(k[0] is not None for k in by_location):
+if not any(v[0] is not None for v in by_location.values()):
     tasks = re.findall(r"^> Task (\S+) FAILED$", text, flags=re.M)
     if tasks:
         add("Task failed: " + ", ".join(dict.fromkeys(tasks)))

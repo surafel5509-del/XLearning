@@ -11,6 +11,7 @@ import com.englishmaster.academy.di.AppContainer
 import com.englishmaster.academy.domain.engine.search.SearchResultType
 import com.englishmaster.academy.domain.engine.tutor.TutorContext
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -44,7 +45,8 @@ class PackagedSeedIntegrationTest {
     fun `bundled seed imports once verifies counts and serves search srs games placement and tutor`() = runTest {
         val labels = mutableListOf<String>()
         val imported = container.seedImporter.ensureImported(force = true) { label, _ -> labels += label }
-        assertThat(imported).isInstanceOf(AppResult.Success::class.java)
+        assertWithMessage("seed import (seed entries=%s): %s", bundledSeedEntries(), imported)
+            .that(imported).isInstanceOf(AppResult.Success::class.java)
         assertThat((imported as AppResult.Success).data.ready).isTrue()
         assertThat(labels).isNotEmpty()
         assertThat(container.seedImporter.isUpToDate()).isTrue()
@@ -118,9 +120,16 @@ class PackagedSeedIntegrationTest {
         assertThat(SeedImporter.MANIFEST_PACK).isNotEmpty()
     }
 
+    private fun bundledSeedEntries(): String = runCatching {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        app.assets.list("seed")?.sorted()?.joinToString(",") ?: "<null>"
+    }.getOrElse { "list failed: ${it.message}" }
+
     @Test
     fun `explicit srs enrollment and named decks schedule isolate and guard ownership`() = runTest {
-        assertThat(container.seedImporter.ensureImported(force = true)).isInstanceOf(AppResult.Success::class.java)
+        val imported = container.seedImporter.ensureImported(force = true)
+        assertWithMessage("seed import (seed entries=%s): %s", bundledSeedEntries(), imported)
+            .that(imported).isInstanceOf(AppResult.Success::class.java)
         val p1 = container.learnerRepository.createProfile("A1 Learner", CefrLevel.A1, dailyGoalMinutes = 15)
         val p2 = container.learnerRepository.createProfile("Other Learner", CefrLevel.B1, dailyGoalMinutes = 15)
 

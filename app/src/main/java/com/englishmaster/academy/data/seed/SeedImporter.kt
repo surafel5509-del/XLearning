@@ -76,7 +76,9 @@ class SeedImporter(
                     val shardMap = manifest.shards.associateBy { it.file }
                     fun verifiedBytes(name: String): ByteArray {
                         val entry = shardMap[name] ?: error("Shard $name missing from manifest")
-                        val raw = assets.open("seed/$name", AssetManager.ACCESS_STREAMING).use { it.readBytes() }
+                        // Default access mode reads both compressed and noCompress entries identically on-device
+                        // and under Robolectric's synthesized asset table.
+                        val raw = assets.open("seed/$name").use { it.readBytes() }
                         val digest = sha256Hex(raw)
                         check(digest.equals(entry.sha256, ignoreCase = true)) { "SHA-256 mismatch for $name" }
                         return raw
