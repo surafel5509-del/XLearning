@@ -120,7 +120,7 @@ abstract class AcademyDatabase : RoomDatabase() {
                     DATABASE_NAME
                 )
                     .addMigrations(*ALL_MIGRATIONS)
-                    .setJournalMode(JournalMode.WAL)
+                    .setJournalMode(RoomDatabase.JournalMode.WAL)
                     .build()
                     .also { instance = it }
             }

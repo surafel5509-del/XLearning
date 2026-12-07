@@ -287,7 +287,7 @@ fun SpeakingScenarioEntity.toDomain() = SpeakingScenario(
     pronunciationFocus = SeedCodecs.parseStrings(pronunciationFocusJson)
 )
 
-fun SpeakingScenarioEntity.branchingEnvelope(): BranchingEnvelope =
+private fun SpeakingScenarioEntity.branchingEnvelope(): BranchingEnvelope =
     SeedCodecs.decode(branchingJson, BranchingEnvelope("start", emptyList()))
 
 fun SpeakingScenarioEntity.turnAudio(turnIndex: Int, accent: String): String? {

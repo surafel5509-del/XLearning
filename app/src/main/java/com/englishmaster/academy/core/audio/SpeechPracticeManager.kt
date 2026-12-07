@@ -51,7 +51,7 @@ class SpeechPracticeManager(private val context: Context) {
             PackageManager.PERMISSION_GRANTED
 
     fun hasMicrophoneHardware(): Boolean =
-        context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUDIO_MICROPHONE)
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
 
     fun detectCapability(): SpeechCapability {
         if (!hasMicrophoneHardware()) return SpeechCapability.SELF_RECORDING_ONLY
