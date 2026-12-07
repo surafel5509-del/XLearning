@@ -4,8 +4,7 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToString
 import org.robolectric.Shadows.shadowOf
@@ -15,7 +14,7 @@ import org.robolectric.Shadows.shadowOf
  * Room/DataStore work is still running on real IO executors. Poll against wall-clock elapsed time while pumping
  * both the paused main looper and the Compose clock, and include a semantics dump if the deadline expires.
  */
-fun ComposeTestRule.pumpUi(stepMs: Long = 100L, wallSleepMs: Long = 40L) {
+fun ComposeContentTestRule.pumpUi(stepMs: Long = 100L, wallSleepMs: Long = 40L) {
     shadowOf(Looper.getMainLooper()).idle()
     mainClock.advanceTimeBy(stepMs)
     runCatching { waitForIdle() }
@@ -23,11 +22,11 @@ fun ComposeTestRule.pumpUi(stepMs: Long = 100L, wallSleepMs: Long = 40L) {
     if (wallSleepMs > 0) SystemClock.sleep(wallSleepMs)
 }
 
-fun ComposeTestRule.awaitText(text: String, wallTimeoutMs: Long = 30_000L, substring: Boolean = false) {
+fun ComposeContentTestRule.awaitText(text: String, wallTimeoutMs: Long = 30_000L, substring: Boolean = false) {
     awaitMatcher(hasText(text, substring = substring), wallTimeoutMs, "text '$text'")
 }
 
-fun ComposeTestRule.awaitMatcher(
+fun ComposeContentTestRule.awaitMatcher(
     matcher: SemanticsMatcher,
     wallTimeoutMs: Long = 30_000L,
     description: String = matcher.toString()
