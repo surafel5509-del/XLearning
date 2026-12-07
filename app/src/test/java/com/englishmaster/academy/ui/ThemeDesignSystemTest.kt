@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import com.englishmaster.academy.RobolectricTestSupport
@@ -140,8 +141,9 @@ class ThemeDesignSystemTest {
             }
             compose.awaitText("Appearance mode", wallTimeoutMs = 10_000L)
 
-            compose.onNodeWithTag("theme_mode_DARK").assertIsDisplayed().performClick()
-            compose.onNodeWithTag("palette_EMERALD_SCHOLAR").assertIsDisplayed().performClick()
+            compose.onNodeWithTag("theme_mode_DARK").performScrollTo().assertIsDisplayed().performClick()
+            compose.pumpUi(stepMs = 120L, wallSleepMs = 100L)
+            compose.onNodeWithTag("palette_EMERALD_SCHOLAR").performScrollTo().assertIsDisplayed().performClick()
             compose.pumpUi(stepMs = 150L, wallSleepMs = 250L)
 
             val expected = academyColorScheme(AppThemePalette.EMERALD_SCHOLAR, dark = true)
