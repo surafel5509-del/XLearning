@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.core.common.ContentTrack
 import com.englishmaster.academy.domain.model.ContentBlock
 import com.englishmaster.academy.domain.model.Lesson

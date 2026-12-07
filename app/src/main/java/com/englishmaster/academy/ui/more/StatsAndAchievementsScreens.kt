@@ -40,9 +40,9 @@ fun StatsScreen(
     val ui = LocalAcademyUi.current
     val brand = academyBrand
     val p = s.profile
-    val isMaxRank = (dash?.rank?.levelNumber ?: 1) >= 100
     val dash = s.dashboard
     val st = s.stats
+    val isMaxRank = (dash?.rank?.levelNumber ?: 1) >= 100
     val snackbarHost = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbarHost.showSnackbar(it) } }
 

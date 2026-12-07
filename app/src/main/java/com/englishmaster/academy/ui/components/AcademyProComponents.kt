@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -217,8 +216,12 @@ fun ProgressRing(
     val strokePx = with(LocalDensity.current) { strokeWidth.toPx() }
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val canvasSize = this.size
             val inset = strokePx / 2f
-            val arcSize = Size(size.width - strokePx, size.height - strokePx)
+            val arcSize = androidx.compose.ui.geometry.Size(
+                width = (canvasSize.width - strokePx).coerceAtLeast(0f),
+                height = (canvasSize.height - strokePx).coerceAtLeast(0f)
+            )
             val topLeft = Offset(inset, inset)
             drawArc(
                 color = trackColor,
