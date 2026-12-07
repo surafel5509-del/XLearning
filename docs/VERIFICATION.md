@@ -11,18 +11,22 @@ Each Gradle step runs through `tools/ci_run_gradle.sh`, which retries **only** t
 (3 attempts, 60s connect / 120s socket timeout) and surfaces Kotlin/KSP, JUnit XML, Android Lint XML, and Gradle
 root-cause diagnostics as escaped GitHub check-run annotations.
 
-Run [`47856986440`](https://github.com/surafel5509-del/XLearning/actions/runs/47856986440) (`03513b8`) — **PASS**:
+Run [`47858984057`](https://github.com/surafel5509-del/XLearning/actions/runs/47858984057) (`b3e749b`) — **ALL GREEN**
+(`static-and-assets` 9s; `gradle-build-test-lint` 11m16s; **0 check-run annotations**):
 | Step | Result | Scope |
 |---|---|---|
-| `static-and-assets` | **PASS (10s)** | `tools/static_audit.py` + `tools/verify_packaged_assets.py` |
-| `:app:assembleDebug` | **PASS** | Manifest merger, AAPT2 resources, KSP Room v1 (36 entities + DAOs + schema export `app/schemas/`), Kotlin 2.1.10 + Compose compiler across all `src/main` sources, D8/R8 dexing & APK packaging (`noCompress` MP3/gz) |
-| `:app:testDebugUnitTest` | **PASS (45 tests)** | 37 pure-JVM domain tests + 6 `BackupManagerTest` + 2 `PackagedSeedIntegrationTest` (Robolectric SDK 34, in-memory Room, real bundled assets) |
+| `static-and-assets` | **PASS (9s)** | `tools/static_audit.py` + `tools/verify_packaged_assets.py` |
+| `:app:assembleDebug` | **PASS** | Manifest merger, AAPT2 resources, KSP Room v1 (36 entities + DAOs + schema export `app/schemas/`), Kotlin 2.1.10 + Compose compiler across all `src/main` sources, D8 dexing & APK packaging (`noCompress` MP3/gz) |
+| `:app:testDebugUnitTest` | **PASS (45 tests)** | 37 pure-JVM domain tests + 6 `BackupManagerTest` + 2 `PackagedSeedIntegrationTest` (Robolectric SDK 34, in-memory Room, real bundled assets: full seed import/idempotency, counts, FTS search, translator, tutor + `TutorRefDto` chat persistence, study plan `PlanTaskDto` round-trip, SRS enrollment, deck scoping & cross-profile delete guards, speaking twins, placement, games) |
 | `:app:lintDebug` | **PASS (0 errors)** | `abortOnError = true`, `warningsAsErrors = false`; non-fatal lint warnings remain reported in `lint-results-debug.*` |
-| `:app:assembleRelease` | Added after `47856986440` | Unsigned release build (R8 full-mode + resource shrinking) runs after lint in subsequent CI runs |
+| `:app:assembleRelease` | **PASS** | Unsigned release build with R8 full-mode + `shrinkResources` (includes `kotlinx.serialization` DTO/entity keep rules) |
 
-Artifacts uploaded per run (`apks-schemas-and-reports`, 14-day retention): `app-debug.apk`
-(~60 MB uncompressed payload; 62.45 MB zipped artifact including test/lint reports on `47856986440`), release APK,
-R8 `missing_rules.txt` (if any), JUnit XML/HTML, `lint-results-debug.*`, `app/schemas/`, and `/tmp/gradle-*.log`.
+(Intermediate run [`47856986440`](https://github.com/surafel5509-del/XLearning/actions/runs/47856986440) / `03513b8`
+already passed static, `assembleDebug`, all 45 tests, and `lintDebug` in 5m18s before `assembleRelease` was added.)
+
+Artifacts uploaded per run (`apks-schemas-and-reports`, 14-day retention; **106,523,844 bytes** zipped on `47858984057`):
+`app-debug.apk`, unsigned `app-release-unsigned.apk`, R8 `missing_rules.txt` (if any), JUnit XML/HTML,
+`lint-results-debug.*`, exported `app/schemas/`, and `/tmp/gradle-*.log`.
 
 ### Real defects caught & fixed by executable tests/CI (not hypothetical)
 - **Gradle / AGP configuration:**
@@ -46,14 +50,16 @@ R8 `missing_rules.txt` (if any), JUnit XML/HTML, `lint-results-debug.*`, `app/sc
   - `GameEngine.checkSpelling` now normalizes trailing `.!?` / whitespace and rejects blank answers.
   - `SpeakingScenarioEntity.turnAudio` resolves verified `_us.mp3` ↔ `_gb.mp3` twins when shards list only `US` in `audioPathsByAccent`.
   - `BackupManager` MERGE shared one `(profileId, id)` set across all 8 independent SQLite auto-increment tables, so `activities.id = 1` caused `notes.id = 1` to be treated as a duplicate and re-inserted (`id=2,3,...`) on every re-import → per-table `AutoIdSpace`, snapshotted **before** `db.withTransaction` (avoids collecting Room Flows inside a write transaction). `inspectUri` / `importFromUri` share a bounded 64 MB streaming reader; active profile ID clears on empty restore.
-  - SRS: explicit `addWordToSrs` / lesson words created `NEW` rows excluded from both `getDueReviews` (`!= 'NEW'`) and `getNewWordsForSrs` (`p.wordId IS NULL`) → added `VocabProgressEntity.srsEnrolled` so explicit enrollments are immediately due (even above current level) while favorites/notes do not enroll. Named-deck sessions now use deck-scoped SQL `LIMIT` and exclude unrelated global due vocab; `saveCustomCard` enforces deck/card profile ownership and dedups `(deckId, wordId)`; `reviewCard` schedules `custom_flashcards` first and mirrors dictionary-linked deck study onto `vocab_progress`.
+  - SRS: explicit `addWordToSrs` / lesson words created `NEW` rows excluded from both `getDueReviews` (`!= 'NEW'`) and `getNewWordsForSrs` (`p.wordId IS NULL`) → added `VocabProgressEntity.srsEnrolled` (`@ColumnInfo(defaultValue = "0")` in pre-release Room v1) so explicit enrollments are immediately due (even above current level) while favorites/notes do not enroll. Named-deck sessions now use deck-scoped SQL `LIMIT` and exclude unrelated global due vocab; `saveCustomCard` enforces deck/card profile ownership and dedups `(deckId, wordId)`; `deleteDeck` checks `getOwnedDeck` and scopes card deletion by `(deckId, profileId)`; `SrsSessionViewModel.rate` uses an `AtomicBoolean` in-flight guard against double-tap double-writes; `reviewCard` schedules `custom_flashcards` first and mirrors dictionary-linked deck study onto `vocab_progress`.
 - **Manifest / Lint:** removed optional `android.software.leanback` TV feature declaration (no TV UI / `LEANBACK_LAUNCHER`).
 
 ## 2. Executed in the Arena sandbox (offline / allowlisted hosts only)
 
 The sandbox has no `ANDROID_HOME` / `android.jar` / `~/.gradle` and blocks `dl.google.com`, `maven.google.com`,
-`repo.maven.apache.org`, `repo1.maven.org`, `services.gradle.org`, and `results-receiver.actions.githubusercontent.com`,
-so Gradle itself runs in CI above; these checks ran locally in `/home/user/XLearning`:
+`repo.maven.apache.org`, `repo1.maven.org`, `services.gradle.org`, `results-receiver.actions.githubusercontent.com`
+(Actions log streaming), and `*.blob.core.windows.net` (Actions artifact zip download), so Gradle itself runs in CI above
+and APKs/reports are downloaded from the GitHub Actions web UI or an unrestricted network; these checks ran locally in
+`/home/user/XLearning`:
 
 ### 2.1 Packaged seed + audio + SQLite verification — **PASS**
 ```bash
