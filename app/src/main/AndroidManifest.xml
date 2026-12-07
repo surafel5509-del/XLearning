@@ -15,9 +15,6 @@
     <uses-feature
         android:name="android.hardware.microphone"
         android:required="false" />
-    <uses-feature
-        android:name="android.software.leanback"
-        android:required="false" />
 
     <!-- Android 11+ package visibility for on-device TTS and SpeechRecognition engines -->
     <queries>

@@ -60,12 +60,12 @@ by_location: dict[tuple[str | None, object], tuple[str | None, int | None, str]]
 GENERIC_PREFIXES = ("Cannot infer type", "Unresolved reference. None of the following", "Argument type mismatch", "Overload resolution ambiguity")
 
 
-def add(message: str, file: str | None = None, line: int | None = None) -> None:
+def add(message: str, file: str | None = None, line: int | None = None, tag: str = "") -> None:
     message = message.strip()
     if not message:
         return
-    # Distinct non-file messages (e.g. multiple JUnit test failures) must never overwrite each other.
-    key: tuple[str | None, object] = (file, line if file else message[:220])
+    # Distinct non-file messages (or distinct lint IDs on the same line) must never overwrite each other.
+    key: tuple[str | None, object] = (file, (line, tag) if file else message[:220])
     prev = by_location.get(key)
     if prev is None or (prev[2].startswith(GENERIC_PREFIXES) and not message.startswith(GENERIC_PREFIXES)):
         by_location[key] = (file, line, message)
@@ -125,16 +125,32 @@ for xml in sorted(Path("app/build/test-results").rglob("TEST-*.xml")):
             add(f"{case.get('classname')} > {case.get('name')}: {head}" + (f" [{where}]" if where else ""))
 
 # Android Lint XML (if lint wrote a report before failing)
-lint_xml = Path("app/build/reports/lint-results-debug.xml")
-if lint_xml.exists():
+for lint_xml in [
+    Path("app/build/reports/lint-results-debug.xml"),
+    Path("app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.xml"),
+]:
+    if not lint_xml.exists():
+        continue
     try:
-        for issue in ET.parse(lint_xml).getroot().iter("issue"):
+        from collections import Counter
+        root = ET.parse(lint_xml).getroot()
+        issues = list(root.iter("issue"))
+        for issue in issues:
             if issue.get("severity") not in ("Error", "Fatal"):
                 continue
             loc = issue.find("location")
+            fpath = loc.get("file") if loc is not None else None
+            if fpath and fpath.startswith(workspace):
+                fpath = fpath[len(workspace):].lstrip("/")
             add(f"Lint {issue.get('id')}: {issue.get('message')}",
-                loc.get("file") if loc is not None else None,
-                int(loc.get("line", "1")) if loc is not None else None)
+                fpath,
+                int(loc.get("line", "1")) if loc is not None else None,
+                tag=issue.get("id") or "")
+        warn_counts = Counter(i.get("id") for i in issues if i.get("severity") not in ("Error", "Fatal"))
+        if warn_counts:
+            summary = ", ".join(f"{k}:{v}" for k, v in warn_counts.most_common(18))
+            print(f"::notice::Lint non-fatal findings ({sum(warn_counts.values())}): {esc(summary)}")
+        break
     except ET.ParseError:
         pass
 
