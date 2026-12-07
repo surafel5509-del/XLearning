@@ -2,9 +2,11 @@
 
 **100% offline English learning Android app for Ethiopian learners — Pre-A1 → C2, with Amharic support.**
 
-Native Kotlin + Jetpack Compose (Material 3), Room + FTS4, DataStore, WorkManager/AlarmManager, and a reproducible
+Native Kotlin + Jetpack Compose (Material 3), Room + FTS4, DataStore, `AlarmManager` reminders, and a reproducible
 Python content + Piper TTS audio pipeline. The app **does not declare `android.permission.INTERNET`**: lessons,
 dictionary, grammar, skills, exams, games, SRS, translator, MASTER Tutor, analytics, and backups all work on-device.
+
+Current version: **`1.1.0` (`versionCode = 2`)** — Start-learning crash fix + professional design-system upgrade.
 
 ## Shipped offline bundle (`offline-seed-piper-audio-build-1256ffcf`)
 
@@ -24,8 +26,14 @@ dictionary, grammar, skills, exams, games, SRS, translator, MASTER Tutor, analyt
 
 ## Features
 
-- **Adaptive UI:** `NavigationBar` on phones, `NavigationRail` on medium/expanded windows; light/dark theme, adjustable
-  text scale, English or Amharic UI chrome, and `BILINGUAL` / `ENGLISH_ONLY` learning modes.
+- **Professional design system (v1.1.0):** four curated palettes — **Royal Indigo**, **Emerald Scholar**, **Ocean
+  Blue**, and **Terracotta** — each in Light/Dark/System modes, plus optional **Android 12+ dynamic color**; WCAG-AA
+  checked schemes, hero gradients & CEFR badge contrast; scaled Material 3 typography; consistent cards, icon badges,
+  chips, empty/error states, bottom action bars, refined quiz options/results, 4-step onboarding with live seed-import
+  progress, a daily-focus Home hero, and edge-to-edge status/navigation bar icon contrast. Palette & dynamic-color
+  choices back up and restore cleanly (including older v1 backups).
+- **Adaptive UI:** `NavigationBar` on phones, `NavigationRail` on medium/expanded windows; adjustable text scale
+  (0.85–1.4×), English or Amharic UI chrome, and `BILINGUAL` / `ENGLISH_ONLY` learning modes.
 - **Onboarding & placement:** multi-profile setup, goals, interests, accent, and prerequisite-gated CEFR placement.
 - **Home & daily planner:** deterministic Word of the Day, daily challenge, XP rank, streak (`streakAtRisk`), due SRS
   count, next lesson, weakness insights, and a budget-aware daily study plan whose task completions survive regeneration.
@@ -40,7 +48,7 @@ dictionary, grammar, skills, exams, games, SRS, translator, MASTER Tutor, analyt
 - **Offline assistants:** EN↔AM `LocalPhraseTranslator` (exact phrase bank + labeled word-by-word gloss, never claiming
   neural MT) and rule-based `MasterTutorEngine` grounded in the bundled knowledge base with deep-link `TutorRef`s.
 - **Stats, achievements & settings:** 7/30/90-day activity charts, skill accuracy, monthly totals, 40 achievements,
-  multi-profile manager, WorkManager/alarm study reminders (deep-linking into the daily challenge), TTS test/settings.
+  multi-profile manager, `AlarmManager` study reminders (deep-linking into the daily challenge), TTS test/settings.
 - **User-owned backup:** SHA-256-verified JSON export/import via SAF & `FileProvider` share, streaming 64 MB guard,
   orphan filtering, **idempotent same-profile MERGE** + cross-profile auto-ID collision remap, and pre-`REPLACE_ALL`
   rolling safety snapshots.
@@ -52,20 +60,34 @@ dependency resolution (`google()` + `mavenCentral()`).
 
 ```bash
 ./gradlew :app:assembleDebug                 # app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest             # JUnit4 domain tests + Robolectric BackupManager & full seed import tests
+./gradlew :app:testDebugUnitTest             # 51 tests: domain + Robolectric backup/seed/Compose navigation/theme
 ./gradlew :app:lintDebug
+./gradlew :app:assembleRelease               # unsigned R8 + shrinkResources APK (sign with your release keystore)
 ./gradlew :app:connectedDebugAndroidTest     # emulator/device: offline manifest, openFd packaging, end-to-end import
 ```
 
 Or open the repository root in **Android Studio Ladybug or newer** and run `app` (min SDK 26 / Android 8.0+).
 
-> **Build & test status:** the Arena authoring sandbox has no Android SDK and blocks Google/Maven downloads, so all
-> SDK-dependent verification runs on [GitHub Actions](.github/workflows/android.yml): static/asset verification,
-> `:app:assembleDebug` (KSP Room + Compose compile + APK packaging), `:app:testDebugUnitTest` (**45 tests**: 37 pure-JVM
-> domain + 6 `BackupManagerTest` + 2 full-seed `PackagedSeedIntegrationTest` Robolectric/Room tests), `:app:lintDebug`
-> (`abortOnError = true`, 0 errors), and `:app:assembleRelease` (R8 + resource shrinking).
-> `:app:connectedDebugAndroidTest` still requires an emulator or physical device. Full evidence, issues fixed along the
-> way, and reproduction commands: [docs/VERIFICATION.md](docs/VERIFICATION.md).
+> **Build & test status (`1.1.0`, `versionCode = 2`):** the Arena authoring sandbox has no Android SDK and blocks
+> Google/Maven downloads, so all SDK-dependent verification runs on [GitHub Actions](.github/workflows/android.yml).
+> Run [`47897565588`](https://github.com/surafel5509-del/XLearning/actions/runs/47897565588) (`5a27106`) is **ALL GREEN**
+> with **0 check-run annotations**: static/asset verification (14s), `:app:assembleDebug` (4m51s),
+> `:app:testDebugUnitTest` (**51/51 tests in 1m30s**: 37 pure-JVM domain + 6 `BackupManagerTest` + 2 full-seed
+> `PackagedSeedIntegrationTest` + 1 real-`MainActivity` cold-import → onboarding → double-tap **Start learning** →
+> Home & all top tabs test + 2 all-routes / wide-`NavigationRail` smoke tests + 3 palette/contrast/live-Settings theme
+> tests), `:app:lintDebug` (`abortOnError = true`, **0 errors**, 2m19s), and `:app:assembleRelease` (R8 + resource
+> shrinking, 3m53s). `:app:connectedDebugAndroidTest` still requires an emulator or physical device. Full evidence,
+> issues fixed along the way, and reproduction commands: [docs/VERIFICATION.md](docs/VERIFICATION.md).
+
+### Install the verified CI APK
+
+1. Open [Actions run `47897565588`](https://github.com/surafel5509-del/XLearning/actions/runs/47897565588) →
+   **Artifacts** → download **`apks-schemas-and-reports`** (106,629,537 bytes zipped, 14-day retention) and unzip it.
+2. Install **`app-debug.apk`** (already debug-signed): copy it to your Android 8.0+ phone and tap it (allow install
+   from your file manager/browser when prompted), or run `adb install -r app-debug.apk`.
+   `versionCode = 2` upgrades an earlier `1.0.0-debug` install in place. If you previously installed a release-signed
+   build (without `.debug` in its application ID), Android requires uninstalling that build before installing the
+   debug APK (or signing `app-release-unsigned.apk` with the same release key instead).
 
 ## Offline checks (no Android SDK required)
 

@@ -11,24 +11,92 @@ Each Gradle step runs through `tools/ci_run_gradle.sh`, which retries **only** t
 (3 attempts, 60s connect / 120s socket timeout) and surfaces Kotlin/KSP, JUnit XML, Android Lint XML, and Gradle
 root-cause diagnostics as escaped GitHub check-run annotations.
 
-Run [`47858984057`](https://github.com/surafel5509-del/XLearning/actions/runs/47858984057) (`b3e749b`) — **ALL GREEN**
-(`static-and-assets` 9s; `gradle-build-test-lint` 11m16s; **0 check-run annotations**):
+### Latest: v1.1.0 (versionCode 2) — Start-learning crash fix + professional UI/theme upgrade
+
+Run [`47897565588`](https://github.com/surafel5509-del/XLearning/actions/runs/47897565588) (`5a27106`, branch
+`arena/0a2fd069-xlearning`, 2026-12-07 19:02–19:15 UTC) — **ALL GREEN**
+(`static-and-assets` 14s / check-run `146904148582`; `gradle-build-test-lint` 12m53s / check-run `146904148899`;
+**0 check-run annotations on both jobs**). Each Gradle step also has a hard Actions `timeout-minutes` bound
+(15 / 12 / 12 / 15 min) inside the 45-minute job timeout.
+
 | Step | Result | Scope |
 |---|---|---|
-| `static-and-assets` | **PASS (9s)** | `tools/static_audit.py` + `tools/verify_packaged_assets.py` |
-| `:app:assembleDebug` | **PASS** | Manifest merger, AAPT2 resources, KSP Room v1 (36 entities + DAOs + schema export `app/schemas/`), Kotlin 2.1.10 + Compose compiler across all `src/main` sources, D8 dexing & APK packaging (`noCompress` MP3/gz) |
-| `:app:testDebugUnitTest` | **PASS (45 tests)** | 37 pure-JVM domain tests + 6 `BackupManagerTest` + 2 `PackagedSeedIntegrationTest` (Robolectric SDK 34, in-memory Room, real bundled assets: full seed import/idempotency, counts, FTS search, translator, tutor + `TutorRefDto` chat persistence, study plan `PlanTaskDto` round-trip, SRS enrollment, deck scoping & cross-profile delete guards, speaking twins, placement, games) |
-| `:app:lintDebug` | **PASS (0 errors)** | `abortOnError = true`, `warningsAsErrors = false`; non-fatal lint warnings remain reported in `lint-results-debug.*` |
-| `:app:assembleRelease` | **PASS** | Unsigned release build with R8 full-mode + `shrinkResources` (includes `kotlinx.serialization` DTO/entity keep rules) |
+| `static-and-assets` | **PASS (14s)** | `tools/static_audit.py` + `tools/verify_packaged_assets.py` |
+| `:app:assembleDebug` | **PASS (4m51s)** | Manifest merger, AAPT2 resources (incl. refreshed launcher/splash vectors & day/night/v27 themes), KSP Room v1 (36 entities + DAOs + schema export `app/schemas/`), Kotlin 2.1.10 + Compose compiler across all `src/main` sources, D8 dexing & APK packaging (`noCompress` MP3/gz), `versionName=1.1.0-debug`, `versionCode=2` |
+| `:app:testDebugUnitTest` | **PASS (1m30s, 51/51 tests)** | 37 pure-JVM domain tests + 6 `BackupManagerTest` + 2 `PackagedSeedIntegrationTest` + **6 new Compose/Robolectric regression & design-system tests** (breakdown below) |
+| `:app:lintDebug` | **PASS (2m19s, 0 errors)** | `abortOnError = true`, `warningsAsErrors = false`; non-fatal lint warnings remain reported in `lint-results-debug.*` |
+| `:app:assembleRelease` | **PASS (3m53s)** | Unsigned release build (`1.1.0`, `versionCode=2`) with R8 full-mode + `shrinkResources` (includes `kotlinx.serialization` DTO/entity keep rules) |
+| Upload artifacts | **PASS (5s)** | Artifact `apks-schemas-and-reports` (ID `16094444261`) uploaded at `2026-12-07T19:14:46Z` |
 
-(Intermediate run [`47856986440`](https://github.com/surafel5509-del/XLearning/actions/runs/47856986440) / `03513b8`
-already passed static, `assembleDebug`, all 45 tests, and `lintDebug` in 5m18s before `assembleRelease` was added.)
+**New Compose + Navigation + theme tests (all passing on `47897565588`, Robolectric SDK 34 + `NATIVE` graphics + `PAUSED` looper):**
+- `MainActivityStartLearningTest` (1): launches the **real `MainActivity` + `EnglishMasterApp`** on a fresh app data
+  directory at `w390dp-h844dp`, waits for real cold import of all 25 bundled shards, completes all 4 onboarding steps
+  as `"Selam"`, taps **Start learning** twice back-to-back, asserts `home_root_list` + `"Hello, Selam!"` appear (no
+  `"No active learner profile"` fallback), scrolls to `"Continue learning"`, verifies **exactly one** persisted
+  `"Selam"` profile in Room, then clicks `top_nav_learn`, `top_nav_skills`, `top_nav_practice`, `top_nav_more`, and
+  `top_nav_home` and re-verifies Home.
+- `NavigationRoutesSmokeTest` (2): mounts `AcademyNavGraph` with real `AppContainer` factories, real in-memory Room,
+  and the real bundled seed across **every registered top-level & detail route** (levels, tracks, lessons, dictionary,
+  words, grammar, phrase kinds, pronunciation, reading/listening/speaking/writing, translator, tutor, exams, 3 quiz
+  modes, placement-from-settings, all `GameType`s, flashcards, decks, 4 notebook tabs, search, stats, achievements,
+  settings, profiles, backup, about) asserting `nav.currentDestination` after each navigation; plus mounts
+  `AcademyAppShell` at `DpSize(960.dp, 720.dp)` and round-trips all 5 `NavigationRail` destinations back to Home.
+- `ThemeDesignSystemTest` (3): WCAG AA contrast checks across all 4 `AppThemePalette`s × light/dark `ColorScheme` and
+  `AcademyBrandColors`; all `CefrLevel` badge colors ≥ 4.5:1 against light & dark `surface` in one composition; and a
+  live `SettingsScreen` test that switches `theme_mode_DARK` then `palette_EMERALD_SCHOLAR`, awaits the applied
+  `MaterialTheme.colorScheme` (`#A5B4FC` Royal Indigo dark → `#5EEAD4` Emerald dark), and verifies DataStore persisted
+  `ThemeMode.DARK` + `AppThemePalette.EMERALD_SCHOLAR`.
 
-Artifacts uploaded per run (`apks-schemas-and-reports`, 14-day retention; **106,523,844 bytes** zipped on `47858984057`):
-`app-debug.apk`, unsigned `app-release-unsigned.apk`, R8 `missing_rules.txt` (if any), JUnit XML/HTML,
-`lint-results-debug.*`, exported `app/schemas/`, and `/tmp/gradle-*.log`.
+**APKs & reports (`47897565588`):** open the run page → **Artifacts** → `apks-schemas-and-reports`
+([API zip URL](https://api.github.com/repos/surafel5509-del/XLearning/actions/artifacts/16094444261/zip)):
+- Zipped size: **106,629,537 bytes**; digest: `sha256:910f5847ae4edcf3cd642a4edbccc96c6458b70cbadd5b6589be9afc5280dc47`;
+  retention 14 days (expires `2026-12-21T19:14:41Z`).
+- Contains `app-debug.apk` (immediately installable, signed with the Android debug key; package
+  `com.englishmaster.academy.debug`), `app-release-unsigned.apk` (R8-shrunk; requires your release keystore before
+  install), R8 `missing_rules.txt` (if any), JUnit XML/HTML, `lint-results-debug.*`, exported `app/schemas/`, and
+  `/tmp/gradle-*.log`.
+- Install/upgrade a debug build on a device: `adb install -r app-debug.apk` (or tap the APK and allow install from
+  that source). `versionCode = 2` upgrades an earlier `1.0.0-debug (1)` install in place; release and debug IDs differ
+  by `.debug`, so switching between a self-signed release and the CI debug APK requires uninstalling the other first.
+
+### Earlier baseline: v1.0.0
+
+Run [`47858984057`](https://github.com/surafel5509-del/XLearning/actions/runs/47858984057) (`b3e749b`) — **ALL GREEN**
+(`static-and-assets` 9s; `gradle-build-test-lint` 11m16s; 0 annotations): `assembleDebug`, 45/45 tests (37 domain + 6
+`BackupManagerTest` + 2 `PackagedSeedIntegrationTest`), `lintDebug` 0 errors, R8 `assembleRelease`; artifact
+`apks-schemas-and-reports` 106,523,844 bytes. Intermediate run
+[`47856986440`](https://github.com/surafel5509-del/XLearning/actions/runs/47856986440) (`03513b8`) passed static,
+`assembleDebug`, 45 tests, and `lintDebug` before `assembleRelease` was added.
 
 ### Real defects caught & fixed by executable tests/CI (not hypothetical)
+- **Start-learning crash & onboarding/shell hardening (`5b78235`…`5a27106`):**
+  - Tapping **Start learning** left `OnboardingFlow` and mounted `AcademyAppShell` → `NavHost(startDestination = home)`;
+    the first destination ViewModel factory previously read `AcademyViewModelKeys.CONTAINER` from
+    `defaultViewModelCreationExtras`. Navigation Compose hosts destinations in `NavBackStackEntry`, which does **not**
+    inherit `MainActivity`'s extras → `IllegalStateException("AppContainer missing from CreationExtras")` closed the
+    app. All Activity factories and all `containerVm` sites in `AcademyNavHost` now capture `AppContainer` explicitly.
+  - `AcademyViewModel.launchSafe` wrapped `runCatching`-style handling around suspending work and could turn
+    `CancellationException` into an error/snackbar instead of cancelling cleanly → rethrows `CancellationException`.
+  - `AppEntryViewModel` self-heals stale `activeProfileId` via `resolveActive`; `takingPlacement` uses
+    `rememberSaveable`; `OnboardingViewModel.finishDirect` / `finishWithPlacement` and `PlacementViewModel.submit` /
+    `applyResultToProfile` guard in-flight saves against double taps; `LinearMeter` clamps `NaN`/infinite fractions;
+    Room destructive fallback is debug-only.
+  - `MainActivity` initially updated `WindowInsetsControllerCompat` bar flags in an unconditional `SideEffect`;
+    unconditional writes can re-dispatch window insets on every recomposition → moved to
+    `DisposableEffect(effectiveDark, view)` writing only flags whose value differs.
+- **Compose/Robolectric test-harness pitfalls fixed during CI verification:**
+  - Under `@LooperMode(PAUSED)`, `SystemClock.elapsedRealtime()` / `SystemClock.sleep()` and Compose `waitUntil` use
+    virtual time, burning a nominal 30–120s budget while real `Dispatchers.IO` seed import was still running →
+    `ComposeRobolectricWait.kt` measures real deadlines with `System.nanoTime()` and yields with `Thread.sleep()`.
+  - `waitForIdle()` with `mainClock.autoAdvance = true` while indeterminate progress indicators animate never becomes
+    idle; JUnit `@Test(timeout = …)` also moves Robolectric work onto a worker thread → bounded frame stepping with
+    `autoAdvance = false` (never swallowing frame exceptions) plus workflow step `timeout-minutes`.
+  - Robolectric's default `320×470 px` window leaves lower `LazyColumn` items uncomposed → phone qualifiers
+    (`w390dp-h844dp`), `home_root_list` + `performScrollToNode`, `performScrollTo()` for Settings `LazyColumn`
+    controls, `top_nav_<route>` tags (avoiding nav-label vs content ambiguity), and wall-clock `awaitCondition` for
+    asynchronous DataStore → `AcademyTheme` updates instead of fixed sleeps.
+  - Compile checks also caught Material 3's separate `NavigationRailItemColors` vs `NavigationBarItemColors`,
+    `Color.luminance` / `SemanticsProperties` import packages, and single-`setContent`-per-rule constraints.
 - **Gradle / AGP configuration:**
   - `versionName = libs.versions.versionName.get().toInt()` crashed configuration on `"1.0.0"` → `.get()`.
   - `noCompress` was placed under `packaging.resources` (unresolved in AGP 8.7.3) → moved to `androidResources { noCompress += setOf("mp3", "gz") }`.
@@ -85,7 +153,9 @@ tools/run_jvm_tests.sh
 # [jvm-tests] classes=6 passed=37 failed=0 elapsedMs=~300
 ```
 Compiles `core/common`, `domain` (zero `kotlinx.serialization` / Android imports), and `app/src/test/.../domain/*Test.kt`
-with standalone Kotlin 2.1.10 (`tools/content_pipeline/cache/tools/kotlinc`) on JDK 17 (`jdk4py`).
+with standalone Kotlin 2.1.10 (`tools/content_pipeline/cache/tools/kotlinc`, gitignored cache present in the earlier
+sandbox session) on JDK 17 (`jdk4py`). Domain sources were unchanged by the v1.1.0 UI/crash work; the same 37 tests
+also passed under real Gradle JUnit4 + Truth in run `47897565588` above.
 Suites: `SpacedRepetitionEngineTest` (7), `AnalyticsEngineTest` (6), `PlacementAndReadabilityTest` (7),
 `GameEngineTest` (6), `SearchUtilsTest` (3), `TranslatorWritingTutorTest` (8).
 `tools/jvm_harness/` is a sandbox-only minimal `@Test` + `Truth` runner; CI runs the same sources against real JUnit4 + Truth.
@@ -93,11 +163,14 @@ Suites: `SpacedRepetitionEngineTest` (7), `AnalyticsEngineTest` (6), `PlacementA
 ### 2.3 Static cross-check & resource/catalog audits — **PASS**
 ```bash
 python3 tools/static_audit.py
-# [static_audit] files=103 enums=34 ctors=298 issues=0   (main + test + androidTest)
+# [static_audit] files=108 enums=35 ctors=300 issues=0   (main + test + androidTest, re-run at 5a27106)
 ```
-Also verified locally: all XML parses with 0 unresolved `@type/name` refs; `values` / `values-am` strings match 6/6;
-all 132 `Icons.Default.*` references exist in Material Icons/Symbols codepoints; every `libs.*` alias resolves in
-`gradle/libs.versions.toml`; `gradle/wrapper/gradle-wrapper.jar` present (Gradle 8.11.1).
+Also verified locally: all XML parses (re-checked after v1.1.0 `colors.xml`, day/night/v27 `themes.xml`,
+`ic_launcher_foreground.xml` & `ic_splash_logo.xml` edits); `values` / `values-am` strings match 6/6;
+all `Icons.Default.*` references (incl. `Apps`, `DarkMode`, `LightMode`, `BrightnessAuto`, `Palette`, etc.) exist in
+Material Icons codepoints; every `libs.*` alias resolves in `gradle/libs.versions.toml` (`versionCode="2"`,
+`versionName="1.1.0"`); `gradle/wrapper/gradle-wrapper.jar` present (Gradle 8.11.1). AAPT2 + Kotlin + Lint + R8 all
+passed on `47897565588`.
 
 ## 3. Still NOT executed (require emulator / device / signing)
 

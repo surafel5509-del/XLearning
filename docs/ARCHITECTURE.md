@@ -8,12 +8,12 @@ profile-scoped local state**, deterministic domain engines, and zero runtime net
 ```
 app/src/main/java/com/englishmaster/academy/
 ├── EnglishMasterApp.kt          Application: creates AppContainer, reminder channel, DataStore→Alarm sync
-├── MainActivity.kt              Splash gate, CreationExtras DI, entry/onboarding gate, reminder deep-link
+├── MainActivity.kt              Splash gate, explicit-container factories, system-bar sync, onboarding gate, deep-link
 ├── di/AppContainer.kt           Manual dependency graph (no Hilt/reflection); injectable Clock/Dispatchers/DB
 ├── core/
 │   ├── common/                  CefrLevel, Skill, enums, AppResult, ClockProvider, DispatcherProvider
 │   ├── database/                AcademyDatabase (Room v1, WAL, 36 entities: 18 content/seed incl. FTS4 + 18 learner), DAOs, entities, FTS4 tables
-│   ├── datastore/               PreferencesManager (DataStore Preferences: theme, UI lang, mode, accent, reminders)
+│   ├── datastore/               PreferencesManager (DataStore: mode, palette, dynamic color, UI lang, learning mode, accent, reminders)
 │   ├── audio/                   AudioPlaybackController, TtsManager, SpeechPracticeManager, AcademySpeaker
 │   ├── backup/                  BackupManager (canonical JSON + SHA-256, MERGE id remap, REPLACE_ALL snapshot)
 │   └── notifications/           ReminderScheduler, ReminderReceiver, BootCompletedReceiver
@@ -26,9 +26,9 @@ app/src/main/java/com/englishmaster/academy/
 │   ├── mapper/                  EntityMappers + SeedCodecs (accent-aware speaking audio resolution)
 │   └── repository/              Content, Vocabulary, Learner, Study, Writing, Search, Assessment, Analytics, Game
 └── ui/                          Jetpack Compose Material 3 + adaptive WindowSizeClass navigation
-    ├── theme/                   Light/dark color schemes, textScale typography, LocalAcademyUi (EN/AM + bilingual)
-    ├── util/                    AcademyViewModel, academyFactory, CreationExtras keys, formatters
-    ├── components/              Top bar, chips, meters, question cards, quiz result cards, snackbar helper
+    ├── theme/                   AcademyPalettes (4 palettes × light/dark + brand tokens), AcademyTheme (S+ dynamic color, textScale type, CEFR badge contrast), LocalAcademyUi
+    ├── util/                    AcademyViewModel (cancellation-safe launchSafe), explicit academyFactory(container), formatters
+    ├── components/              Top bar, AcademyCard, IconBadge, AvatarInitials, bottom action bar, chips, meters, quiz & result cards
     ├── navigation/              Routes.kt + AcademyNavHost.kt (NavigationBar on compact, NavigationRail ≥ medium)
     ├── entry/                   Seed gate, onboarding, CEFR placement
     ├── home/, curriculum/, lexicon/, skills/, assistant/, practice/, games/, study/, more/
@@ -58,11 +58,20 @@ app/src/main/java/com/englishmaster/academy/
 ## 3. Dependency injection & lifecycle
 
 - `EnglishMasterApp` owns one `AppContainer`.
-- `MainActivity.defaultViewModelCreationExtras` publishes `AcademyViewModelKeys.CONTAINER`.
-- Every ViewModel extends `AcademyViewModel` and is created with `academyFactory { c -> SomeViewModel(c, arg) }`.
-- `AcademyViewModel` lazily creates an `AcademySpeaker` per screen, tracks `accent` + `ttsSpeechRate` from DataStore,
-  exposes `messages: SharedFlow<String>` (rendered via `rememberAcademySnackbar` or screen `SnackbarHost`), and stops
-  audio in `onCleared()` **without** main-thread `runBlocking`.
+- **Navigation Compose never inherits Activity `defaultViewModelCreationExtras`:** each `composable` destination is
+  hosted by a `NavBackStackEntry` `ViewModelStoreOwner` with its own extras. Relying on a custom `CONTAINER` extra
+  there crashed the first dashboard ViewModel immediately after onboarding's **Start learning** tapped through to
+  `AcademyAppShell`. Every Activity ViewModel and all `containerVm` call sites in `AcademyNavHost` now capture
+  `AppContainer` explicitly: `academyFactory(container) { c -> SomeViewModel(c, arg) }`.
+- `MainActivity` keeps `takingPlacement` in `rememberSaveable`; `OnboardingViewModel.finishDirect` /
+  `finishWithPlacement` and `PlacementViewModel.submit` / `applyResultToProfile` guard in-flight saves so rapid
+  double-taps cannot create duplicate profiles or duplicate placement attempts.
+- `AppEntryViewModel` self-heals a stale `activeProfileId` via `resolveActive`; `launchSafe` rethrows
+  `CancellationException` instead of swallowing coroutine cancellation into error/snackbar state; `LinearMeter`
+  clamps non-finite progress; Room's destructive fallback is limited to `BuildConfig.DEBUG`.
+- Every ViewModel extends `AcademyViewModel`, which lazily creates an `AcademySpeaker` per screen, tracks `accent` +
+  `ttsSpeechRate` from DataStore, exposes `messages: SharedFlow<String>` (rendered via `rememberAcademySnackbar` or
+  screen `SnackbarHost`), and stops audio in `onCleared()` **without** main-thread `runBlocking`.
 - TTS / SpeechRecognizer instances live in `AppContainer` behind `lazy` delegates (created only when first used) and
   are shut down via `container.shutdown()` in tests.
 
@@ -130,5 +139,14 @@ app/src/main/java/com/englishmaster/academy/
   signal → `AcademyAppShell` opens `Routes.quiz("daily")` once a profile is active.
 - `AcademyAppShell` shows a 5-destination `NavigationBar` on `WindowWidthSizeClass.Compact` and a `NavigationRail`
   on `Medium`/`Expanded`, only while on top-level hub routes; detail screens manage their own `Scaffold` + back stack.
-- `AcademyTheme` honors `ThemeMode`, `UiLanguage` (English / Amharic chrome), `LearningMode`
-  (`BILINGUAL` vs `ENGLISH_ONLY` learning translations), and user `textScale` (0.85–1.4×).
+  Bar and rail items use their respective Material 3 item color types, hairline dividers, single-top guarded top
+  navigation, and stable `top_nav_<route>` semantics tags; Home's `LazyColumn` exposes `home_root_list`.
+- `AcademyTheme` honors `ThemeMode` (`SYSTEM` / `LIGHT` / `DARK`), `AppThemePalette` (`ROYAL_INDIGO`,
+  `EMERALD_SCHOLAR`, `OCEAN_BLUE`, `TERRACOTTA`), optional Android 12+ wallpaper `dynamicColor`, `UiLanguage`
+  (English / Amharic chrome), `LearningMode` (`BILINGUAL` vs `ENGLISH_ONLY`), and user `textScale` (0.85–1.4×).
+  `AcademyBrandColors` supplies palette-matched hero gradients, `onHero` / `onHeroMuted`, highlight & success tokens;
+  `CefrLevel.badgeContentColor()` keeps CEFR chips ≥ 4.5:1 on light/dark surfaces (tested alongside WCAG AA scheme
+  pairs in `ThemeDesignSystemTest`). Palette & dynamic-color preferences also round-trip through `BackupManager`
+  with defaults compatible with older v1 backups.
+- `MainActivity` syncs light/dark status- and navigation-bar icon appearance from effective `ThemeMode` inside a
+  `DisposableEffect(effectiveDark, view)` that writes only changed flags, avoiding window-inset re-dispatch loops.
