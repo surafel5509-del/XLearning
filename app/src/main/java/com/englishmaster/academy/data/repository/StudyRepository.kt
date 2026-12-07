@@ -202,7 +202,8 @@ class StudyRepository(
     }
 
     suspend fun deleteDeck(profileId: String, deckId: String) = db.withTransaction {
-        studyDao.deleteCardsInDeck(deckId)
+        if (studyDao.getOwnedDeck(deckId, profileId) == null) return@withTransaction
+        studyDao.deleteCardsInDeck(deckId, profileId)
         studyDao.deleteDeck(deckId, profileId)
     }
 

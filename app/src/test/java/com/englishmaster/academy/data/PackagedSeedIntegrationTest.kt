@@ -190,6 +190,11 @@ class PackagedSeedIntegrationTest {
         ).isEqualTo(0L)
         container.studyRepository.deleteCustomCard(p2.id, customB)
         assertThat(db.studyDao().getCustomCard(customB)!!.frontText).isEqualTo("serendipity")
+        container.studyRepository.deleteDeck(p2.id, deckB.id)
+        assertThat(container.studyRepository.observeCustomCards(p1.id, deckB.id).first()).hasSize(2)
+        container.studyRepository.deleteDeck(p1.id, deckA.id)
+        assertThat(container.studyRepository.observeDecks(p1.id).first().map { it.id }).containsExactly(deckB.id)
+        assertThat(container.studyRepository.observeCustomCards(p1.id, deckA.id).first()).isEmpty()
 
         // Rating a dictionary-linked deck card must advance custom_flashcards (not only vocab_progress).
         val linkedItem = deckBQueue.first { it.customCardId == linked1 }

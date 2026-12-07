@@ -90,29 +90,37 @@ class SrsSessionViewModel(container: AppContainer, private val deckId: String?, 
         playTextOrAsset(c.audioUs, c.audioGb, c.front)
     }
 
+    private val ratingInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
+
     fun rate(rating: SrsRating) {
         val s = _state.value
+        if (!s.flipped || s.finished) return
         val card = s.queue.getOrNull(s.index) ?: return
         val pid = profileId ?: return
-        if (!s.flipped) return
+        // Guard against rapid double-taps before reviewCard() advances the queue (prevents double XP/SRS writes).
+        if (!ratingInFlight.compareAndSet(false, true)) return
         launchSafe {
-            container.studyRepository.reviewCard(pid, card, rating, sessionElapsedSeconds = 15)
-            val nextIndex = s.index + 1
-            val done = nextIndex >= s.queue.size
-            val reviewedCount = s.reviewed + 1
-            val again = s.againCount + if (rating == SrsRating.AGAIN) 1 else 0
-            if (done) {
-                val xp = (reviewedCount * 2 - again).coerceIn(2, 50)
-                val totalSecs = ((container.clock.nowMillis() - startedAt) / 1000L).toInt().coerceAtLeast(30)
-                container.learnerRepository.recordActivity(
-                    pid, "SRS_REVIEW", Skill.VOCABULARY, s.deck?.id ?: "srs-${container.clock.today()}",
-                    s.deck?.let { "SRS · ${it.name}" } ?: "Flashcard Review", xp, totalSecs,
-                    reviewedCount - again, reviewedCount
-                )
-                container.learnerRepository.evaluateAchievements(pid)
-                _state.update { it.copy(finished = true, reviewed = reviewedCount, againCount = again, xpEarned = xp, elapsedSeconds = totalSecs) }
-            } else {
-                _state.update { it.copy(index = nextIndex, flipped = false, reviewed = reviewedCount, againCount = again) }
+            try {
+                container.studyRepository.reviewCard(pid, card, rating, sessionElapsedSeconds = 15)
+                val nextIndex = s.index + 1
+                val done = nextIndex >= s.queue.size
+                val reviewedCount = s.reviewed + 1
+                val again = s.againCount + if (rating == SrsRating.AGAIN) 1 else 0
+                if (done) {
+                    val xp = (reviewedCount * 2 - again).coerceIn(2, 50)
+                    val totalSecs = ((container.clock.nowMillis() - startedAt) / 1000L).toInt().coerceAtLeast(30)
+                    container.learnerRepository.recordActivity(
+                        pid, "SRS_REVIEW", Skill.VOCABULARY, s.deck?.id ?: "srs-${container.clock.today()}",
+                        s.deck?.let { "SRS · ${it.name}" } ?: "Flashcard Review", xp, totalSecs,
+                        reviewedCount - again, reviewedCount
+                    )
+                    container.learnerRepository.evaluateAchievements(pid)
+                    _state.update { it.copy(finished = true, reviewed = reviewedCount, againCount = again, xpEarned = xp, elapsedSeconds = totalSecs) }
+                } else {
+                    _state.update { it.copy(index = nextIndex, flipped = false, reviewed = reviewedCount, againCount = again) }
+                }
+            } finally {
+                ratingInFlight.set(false)
             }
         }
     }

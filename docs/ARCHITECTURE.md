@@ -112,6 +112,14 @@ app/src/main/java/com/englishmaster/academy/
     before wiping existing profiles, then restores in one transaction.
   - Sharing writes `cache/exports/` (keeps 3) and exposes a `FileProvider` URI using `${context.packageName}.fileprovider`
     (compatible with `.debug` `applicationIdSuffix`).
+- JSON Room columns on domain value objects (`study_plans.tasksJson`, `tutor_messages.refsJson`) persist through
+  `@Serializable` `PlanTaskDto` / `TutorRefDto` in `data/repository/PersistenceDtos.kt` (enums by stable `name`),
+  keeping `domain/` free of `kotlinx.serialization` and covered by R8 `data.repository.**` serializer keep rules.
+- Deck deletion verifies `getOwnedDeck(deckId, profileId)` first and deletes cards scoped by `(deckId, profileId)`;
+  `SrsSessionViewModel.rate` guards in-flight ratings with `AtomicBoolean` so rapid double-taps cannot double-write.
+- **Room schema versioning:** `AcademyDatabase` is **v1 (pre-release)**; `vocab_progress.srsEnrolled` ships in v1 with
+  `@ColumnInfo(defaultValue = "0")`. No shipped v1 database exists yet, so no `Migration(1, 2)` is added. After first
+  public release, commit exported `app/schemas/<n>.json` and add an explicit `Migration` for every subsequent change.
 - Cloud backup & device-transfer extraction are disabled (`allowBackup="false"` + `data_extraction_rules.xml`).
 
 ## 7. Reminders & adaptive UI

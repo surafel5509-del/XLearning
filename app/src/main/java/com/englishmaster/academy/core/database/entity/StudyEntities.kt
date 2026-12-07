@@ -2,6 +2,7 @@ package com.englishmaster.academy.core.database.entity
 
 import kotlinx.serialization.Serializable
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -34,6 +35,8 @@ data class VocabProgressEntity(
     val srsLapses: Int = 0,
     val srsDueAt: Long = 0L,
     val srsState: String = "NEW",
+    // Pre-release schema v1 column; explicit SQL default keeps raw inserts and future migrations safe.
+    @ColumnInfo(defaultValue = "0")
     val srsEnrolled: Boolean = false,
     val lastReviewedAt: Long? = null
 )

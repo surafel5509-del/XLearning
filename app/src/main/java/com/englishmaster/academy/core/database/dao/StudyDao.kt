@@ -116,8 +116,8 @@ interface StudyDao {
     @Query("DELETE FROM custom_flashcards WHERE id = :id AND profileId = :profileId")
     suspend fun deleteCustomCard(id: Long, profileId: String)
 
-    @Query("DELETE FROM custom_flashcards WHERE deckId = :deckId")
-    suspend fun deleteCardsInDeck(deckId: String)
+    @Query("DELETE FROM custom_flashcards WHERE deckId = :deckId AND profileId = :profileId")
+    suspend fun deleteCardsInDeck(deckId: String, profileId: String)
 
     // ---- Mistake Detection Notebook ----
     @Insert(onConflict = OnConflictStrategy.REPLACE)
