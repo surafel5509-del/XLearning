@@ -91,7 +91,9 @@ enum class AppThemePalette(val labelEn: String, val labelAm: String) {
     ROYAL_INDIGO("Royal Indigo", "ሮያል ኢንዲጎ"),
     EMERALD_SCHOLAR("Emerald Scholar", "ኤምራልድ"),
     OCEAN_BLUE("Ocean Blue", "ሰማያዊ"),
-    TERRACOTTA("Terracotta", "ቴራኮታ");
+    TERRACOTTA("Terracotta", "ቴራኮታ"),
+    VIOLET_NOVA("Violet Nova", "ቫዮሌት ኖቫ"),
+    CRIMSON_ROSE("Crimson Rose", "ክሪምሰን ሮዝ");
 
     companion object {
         fun fromName(value: String?): AppThemePalette =

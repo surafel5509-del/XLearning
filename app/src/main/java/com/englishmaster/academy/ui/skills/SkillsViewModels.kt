@@ -26,13 +26,22 @@ import kotlinx.coroutines.launch
 
 data class SkillsHubState(
     val level: CefrLevel? = null,
+    val allLevels: Boolean = false,
     val activeLevel: CefrLevel = CefrLevel.A1,
     val readingCount: Int = 0, val readingDone: Int = 0,
     val listeningCount: Int = 0, val listeningDone: Int = 0,
     val speakingCount: Int = 0, val speakingDone: Int = 0,
     val writingCount: Int = 0,
+    val skillSummaries: Map<Skill, com.englishmaster.academy.domain.engine.analytics.SkillSummary> = emptyMap(),
+    val nextReading: ReadingPassage? = null,
+    val nextListening: ListeningTrack? = null,
+    val nextSpeaking: SpeakingScenario? = null,
     val loading: Boolean = true
-)
+) {
+    val totalItems: Int get() = readingCount + listeningCount + speakingCount
+    val totalDone: Int get() = readingDone + listeningDone + speakingDone
+    val completionFraction: Float get() = if (totalItems > 0) totalDone.toFloat() / totalItems else 0f
+}
 
 class SkillsHubViewModel(container: AppContainer) : AcademyViewModel(container) {
     private val _state = MutableStateFlow(SkillsHubState())
@@ -40,23 +49,35 @@ class SkillsHubViewModel(container: AppContainer) : AcademyViewModel(container) 
 
     init { refresh(null) }
 
-    fun refresh(levelFilter: CefrLevel?) = launchSafe {
+    fun refresh(levelFilter: CefrLevel?, allLevels: Boolean = false) = launchSafe {
         val profile = container.learnerRepository.getActiveProfile()
         val lv = levelFilter ?: profile?.currentLevel ?: CefrLevel.A1
-        val readings = container.contentRepository.observeReadings(levelFilter ?: profile?.currentLevel).first()
-        val listenings = container.contentRepository.observeListenings(levelFilter ?: profile?.currentLevel).first()
-        val speakings = container.contentRepository.observeSpeakings(levelFilter ?: profile?.currentLevel).first()
+        val effective = if (allLevels) null else (levelFilter ?: profile?.currentLevel)
+        val readings = container.contentRepository.observeReadings(effective).first()
+        val listenings = container.contentRepository.observeListenings(effective).first()
+        val speakings = container.contentRepository.observeSpeakings(effective).first()
         val rp = if (profile != null) container.learnerRepository.observeAllReadingProgress(profile.id).first() else emptyMap()
         val lp = if (profile != null) container.learnerRepository.observeAllListeningProgress(profile.id).first() else emptyMap()
         val sp = if (profile != null) container.learnerRepository.observeAllSpeakingProgress(profile.id).first() else emptyMap()
         val wc = if (profile != null) container.db.notebookDao().countWritingSubmissions(profile.id) else 0
+        val summaries = if (profile != null) {
+            container.learnerRepository.getSkillStats(profile.id).associate { s ->
+                Skill.fromName(s.skill) to com.englishmaster.academy.domain.engine.analytics.SkillSummary(
+                    Skill.fromName(s.skill), s.correct, s.total, s.sessions
+                )
+            }
+        } else emptyMap()
         _state.update {
             it.copy(
-                loading = false, level = levelFilter, activeLevel = lv,
+                loading = false, level = levelFilter, allLevels = allLevels, activeLevel = lv,
                 readingCount = readings.size, readingDone = readings.count { r -> rp[r.id]?.completed == true },
                 listeningCount = listenings.size, listeningDone = listenings.count { l -> lp[l.id]?.completed == true },
                 speakingCount = speakings.size, speakingDone = speakings.count { s -> sp[s.id]?.let { p -> p.completedDialogue || p.completedSimulator } == true },
-                writingCount = wc
+                writingCount = wc,
+                skillSummaries = summaries,
+                nextReading = readings.firstOrNull { r -> rp[r.id]?.completed != true } ?: readings.firstOrNull(),
+                nextListening = listenings.firstOrNull { l -> lp[l.id]?.completed != true } ?: listenings.firstOrNull(),
+                nextSpeaking = speakings.firstOrNull { s -> sp[s.id]?.let { p -> p.completedDialogue || p.completedSimulator } != true } ?: speakings.firstOrNull()
             )
         }
     }

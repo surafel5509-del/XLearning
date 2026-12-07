@@ -82,6 +82,8 @@ class ThemeDesignSystemTest {
         assertAa("$label heroEnd muted", b.onHeroMuted, b.heroEnd)
         assertAa("$label hero highlight bar", b.heroHighlight, b.heroEnd, min = 3.0)
         assertAa("$label successContainer", b.onSuccessContainer, b.successContainer)
+        assertAa("$label warningContainer", b.onWarningContainer, b.warningContainer)
+        assertAa("$label infoContainer", b.onInfoContainer, b.infoContainer)
     }
 
     @Test
@@ -115,7 +117,7 @@ class ThemeDesignSystemTest {
     }
 
     @Test
-    fun settingsScreenAppliesDarkModeAndEmeraldPaletteLiveAndPersists() {
+    fun settingsScreenAppliesThemeModesAndNewPalettesLiveAndPersists() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val db = RobolectricTestSupport.inMemoryDb(app)
         val container = RobolectricTestSupport.container(app, db)
@@ -156,9 +158,25 @@ class ThemeDesignSystemTest {
             ) {
                 observedPrimary == expected.primary && observedSurface == expected.surface
             }
+            for (palette in listOf(AppThemePalette.VIOLET_NOVA, AppThemePalette.CRIMSON_ROSE)) {
+                val target = academyColorScheme(palette, dark = true)
+                compose.onNodeWithTag("palette_${palette.name}").performScrollTo().assertIsDisplayed().performClick()
+                compose.awaitCondition(
+                    "${palette.name} dark palette applied (was primary=$observedPrimary)",
+                    wallTimeoutMs = 8_000L
+                ) { observedPrimary == target.primary && observedSurface == target.surface }
+            }
+
+            val crimsonLight = academyColorScheme(AppThemePalette.CRIMSON_ROSE, dark = false)
+            compose.onNodeWithTag("theme_mode_LIGHT").performScrollTo().assertIsDisplayed().performClick()
+            compose.awaitCondition(
+                "Crimson Rose light mode applied (was primary=$observedPrimary surface=$observedSurface)",
+                wallTimeoutMs = 8_000L
+            ) { observedPrimary == crimsonLight.primary && observedSurface == crimsonLight.surface }
+
             val saved = runBlocking { container.preferences.preferences.first() }
-            assertThat(saved.themeMode).isEqualTo(ThemeMode.DARK)
-            assertThat(saved.themePalette).isEqualTo(AppThemePalette.EMERALD_SCHOLAR)
+            assertThat(saved.themeMode).isEqualTo(ThemeMode.LIGHT)
+            assertThat(saved.themePalette).isEqualTo(AppThemePalette.CRIMSON_ROSE)
         } finally {
             container.shutdown()
             db.close()

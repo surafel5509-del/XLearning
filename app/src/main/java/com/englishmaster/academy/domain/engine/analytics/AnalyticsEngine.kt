@@ -106,6 +106,8 @@ object XpCalculator {
 }
 
 object StreakCalculator {
+    const val MIN_DAILY_XP = 10
+
     /**
      * A day counts toward the streak when the learner met `minDailyXp` (default: any meaningful study >= 10 XP).
      * Yesterday keeps the streak alive; today extends it.
@@ -331,7 +333,7 @@ object ProgressAggregator {
         return inMonth.sumOf { it.totalXp } to inMonth.sumOf { it.totalSeconds }
     }
 
-    fun activeDatesFromActivities(entries: List<ActivityEntry>, minDailyXp: Int = 10): Set<LocalDate> =
+    fun activeDatesFromActivities(entries: List<ActivityEntry>, minDailyXp: Int = StreakCalculator.MIN_DAILY_XP): Set<LocalDate> =
         entries.groupBy { it.date }
             .filterValues { list -> list.sumOf { it.xpEarned } >= minDailyXp }
             .keys

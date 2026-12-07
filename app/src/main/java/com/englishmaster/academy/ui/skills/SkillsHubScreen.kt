@@ -1,7 +1,9 @@
 package com.englishmaster.academy.ui.skills
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
@@ -19,10 +21,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.core.common.PhraseKind
+import com.englishmaster.academy.core.common.Skill
+import com.englishmaster.academy.domain.engine.analytics.SkillSummary
 import com.englishmaster.academy.ui.components.*
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
+import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.tr
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SkillsHubScreen(
     vm: SkillsHubViewModel,
@@ -31,11 +37,14 @@ fun SkillsHubScreen(
     onOpenSpeaking: () -> Unit,
     onOpenWriting: () -> Unit,
     onOpenPhrases: (PhraseKind) -> Unit,
-    onOpenPronunciation: () -> Unit
+    onOpenPronunciation: () -> Unit,
+    onOpenReadingItem: (String) -> Unit = {},
+    onOpenListeningItem: (String) -> Unit = {},
+    onOpenSpeakingItem: (String) -> Unit = {}
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
-    var showAll by rememberLevelToggle(state.level != null)
+    val brand = academyBrand
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -47,88 +56,188 @@ fun SkillsHubScreen(
             )
         }
     ) { padding ->
+        val scopeLabel = if (state.allLevels) tr("All CEFR levels", "ሁሉም ደረጃዎች") else state.activeLevel.shortLabel
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item {
+            item(key = "skills_hero") {
+                AcademyHeroCard {
+                    OverlineLabel(tr("SKILL STUDIO", "የክህሎት ስቱዲዮ"), color = brand.onHeroMuted)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                tr("Train all four skills in balance", "አራቱንም ክህሎቶች በሚዛናዊ ሁኔታ ያለማዱ"),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = brand.onHero
+                            )
+                            Text(
+                                tr(
+                                    "$scopeLabel · ${state.totalDone}/${state.totalItems} graded activities complete · ${state.writingCount} writings saved",
+                                    "$scopeLabel · ${state.totalDone}/${state.totalItems} ተግባራት ተጠናቅቀዋል · ${state.writingCount} ጽሑፎች"
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = brand.onHeroMuted
+                            )
+                        }
+                        ProgressRing(
+                            fraction = state.completionFraction,
+                            centerText = "${(state.completionFraction * 100).toInt()}%",
+                            caption = tr("done", "ተጠናቅቋል"),
+                            size = 80.dp,
+                            color = brand.heroHighlight,
+                            trackColor = Color.White.copy(alpha = 0.18f),
+                            contentColor = brand.onHero,
+                            captionColor = brand.onHeroMuted
+                        )
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        HeroPill(Icons.AutoMirrored.Filled.MenuBook, "${state.readingDone}/${state.readingCount}", iconTint = brand.onHero)
+                        HeroPill(Icons.Default.Headphones, "${state.listeningDone}/${state.listeningCount}", iconTint = brand.onHero)
+                        HeroPill(Icons.Default.RecordVoiceOver, "${state.speakingDone}/${state.speakingCount}", iconTint = brand.onHero)
+                        HeroPill(Icons.Default.EditNote, tr("${state.writingCount} saved", "${state.writingCount} ጽሑፍ"))
+                    }
+                }
+            }
+
+            item(key = "level_filter") {
                 ChipSelectorRow(
                     items = CefrLevel.entries,
-                    selected = if (showAll) null else state.activeLevel,
+                    selected = if (state.allLevels) null else state.activeLevel,
                     label = { it.shortLabel },
-                    onSelect = { lv ->
-                        showAll = lv == null
-                        vm.refresh(lv ?: state.activeLevel)
-                    },
+                    onSelect = { lv -> vm.refresh(lv ?: state.activeLevel, allLevels = lv == null) },
                     allLabel = tr("All levels", "ሁሉም")
                 )
             }
+
             item {
-                SkillHubCard(
-                    Icons.AutoMirrored.Filled.MenuBook, MaterialTheme.colorScheme.primary,
-                    tr("Reading Library", "የንባብ ቤተ መጽሐፍት"),
-                    tr("Graded stories, science, history & classics with WPM tracking.", "የተደረጁ ተረቶች፣ ሳይንስ፣ ታሪክና ክላሲኮች ከWPM መለኪያ ጋር።"),
+                SectionHeader(
+                    tr("Core skill studios", "ዋና የክህሎት ስቱዲዮዎች"), "ዋና የክህሎት ስቱዲዮዎች",
+                    overlineEn = "PRACTICE WITH FEEDBACK", overlineAm = "ከግብረ መልስ ጋር"
+                )
+            }
+
+            item(key = "reading") {
+                val next = state.nextReading
+                SkillStudioCard(
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    tint = MaterialTheme.colorScheme.primary,
+                    title = tr("Reading Library", "የንባብ ቤተ መጽሐፍት"),
+                    body = tr("Graded stories, science, history & classics with WPM tracking.", "የተደረጁ ተረቶች፣ ሳይንስና ታሪክ ከWPM መለኪያ ጋር።"),
                     done = state.readingDone, total = state.readingCount,
-                    statFallback = null, onClick = onOpenReading
+                    summary = state.skillSummaries[Skill.READING],
+                    nextTitle = next?.titleEn,
+                    nextMeta = next?.let { tr("${it.level.shortLabel} · ${it.wordCount} words · ~${it.estimatedMinutes} min", "${it.level.shortLabel} · ${it.wordCount} ቃላት · ~${it.estimatedMinutes} ደቂቃ") },
+                    onResume = next?.let { r -> { onOpenReadingItem(r.id) } },
+                    onBrowse = onOpenReading
                 )
             }
-            item {
-                SkillHubCard(
-                    Icons.Default.Headphones, MaterialTheme.colorScheme.secondary,
-                    tr("Listening Studio", "የማዳመጥ ስቱዲዮ"),
-                    tr("Conversations, news & lectures with speed control, A/B loop & dictation.", "ውይይቶች፣ ዜናና ንግግሮች ከፍጥነት ቁልፍ፣ A/B loop እና ዲክቴሽን ጋር።"),
+            item(key = "listening") {
+                val next = state.nextListening
+                SkillStudioCard(
+                    icon = Icons.Default.Headphones,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    title = tr("Listening Studio", "የማዳመጥ ስቱዲዮ"),
+                    body = tr("Conversations, news & lectures with speed control, A/B loop & dictation.", "ውይይቶች፣ ዜናና ንግግሮች ከፍጥነት ቁልፍ፣ A/B loop እና ዲክቴሽን ጋር።"),
                     done = state.listeningDone, total = state.listeningCount,
-                    statFallback = null, onClick = onOpenListening
+                    summary = state.skillSummaries[Skill.LISTENING],
+                    nextTitle = next?.let { if (ui.isAmharicUi) it.titleAm.ifBlank { it.titleEn } else it.titleEn },
+                    nextMeta = next?.let { "${it.level.shortLabel} · ${it.accent.uppercase()} · ${it.durationSeconds / 60}:${"%02d".format(it.durationSeconds % 60)}" },
+                    onResume = next?.let { l -> { onOpenListeningItem(l.id) } },
+                    onBrowse = onOpenListening
                 )
             }
-            item {
-                SkillHubCard(
-                    Icons.Default.RecordVoiceOver, MaterialTheme.colorScheme.tertiary,
-                    tr("Speaking & Role-Play", "ንግግር እና ሚና መጫወት"),
-                    tr("Bilingual model dialogues, branching simulator & honest speech checks.", "ድርብ ናሙና ውይይቶች፣ ተሳታፊ ውይይት ማስሊያና የንግግር ልምምድ።"),
+            item(key = "speaking") {
+                val next = state.nextSpeaking
+                SkillStudioCard(
+                    icon = Icons.Default.RecordVoiceOver,
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    title = tr("Speaking & Role-Play", "ንግግር እና ሚና መጫወት"),
+                    body = tr("Bilingual model dialogues, branching simulator & honest speech checks.", "ድርብ ናሙና ውይይቶች፣ ተሳታፊ ውይይትና የንግግር ልምምድ።"),
                     done = state.speakingDone, total = state.speakingCount,
-                    statFallback = null, onClick = onOpenSpeaking
+                    summary = state.skillSummaries[Skill.SPEAKING],
+                    nextTitle = next?.let { if (ui.isAmharicUi) it.titleAm.ifBlank { it.titleEn } else it.titleEn },
+                    nextMeta = next?.let { tr("${it.level.shortLabel} · ${it.category.titleEn}", "${it.level.shortLabel} · ${it.category.titleAm}") },
+                    onResume = next?.let { sc -> { onOpenSpeakingItem(sc.id) } },
+                    onBrowse = onOpenSpeaking
                 )
             }
-            item {
-                SkillHubCard(
-                    Icons.Default.EditNote, MaterialTheme.colorScheme.primary,
-                    tr("Writing Studio", "የጽሑፍ ስቱዲዮ"),
-                    tr("Sentences to essays, letters & emails with rubric feedback and models.", "ከዓረፍተ ነገር እስከ ጽሑፍ፣ ደብዳቤዎችና ኢሜይሎች ከምዘናና ናሙና መልሶች ጋር።"),
+            item(key = "writing") {
+                SkillStudioCard(
+                    icon = Icons.Default.EditNote,
+                    tint = MaterialTheme.colorScheme.primary,
+                    title = tr("Writing Studio", "የጽሑፍ ስቱዲዮ"),
+                    body = tr("Sentences to essays, letters & emails with transparent rubric feedback and models.", "ከዓረፍተ ነገር እስከ ጽሑፍ፣ ደብዳቤዎችና ኢሜይሎች ከምዘናና ናሙናዎች ጋር።"),
                     done = 0, total = 0,
-                    statFallback = tr("${state.writingCount} saved", "${state.writingCount} ተቀምጠዋል"), onClick = onOpenWriting
+                    summary = state.skillSummaries[Skill.WRITING],
+                    statFallback = tr("${state.writingCount} saved drafts & submissions", "${state.writingCount} የተቀመጡ ጽሑፎች"),
+                    nextTitle = tr("Open prompts, rubric & model answers", "ርዕሶች፣ ምዘናና ናሙና መልሶችን ክፈት"),
+                    nextMeta = tr("5 weighted criteria · offline", "5 መምዘኛዎች · ከመስመር ውጭ"),
+                    onResume = onOpenWriting,
+                    onBrowse = onOpenWriting,
+                    resumeLabel = tr("Write now", "አሁን ጻፍ")
                 )
             }
-            item {
-                SkillHubCard(
-                    Icons.Default.GraphicEq, MaterialTheme.colorScheme.secondary,
-                    tr("Pronunciation Lab", "የአጠራር ላብ"),
-                    tr("Alphabet, IPA vowels & consonants, minimal pairs, stress & intonation.", "ፊደላት፣ IPA ድምፆች፣ ሚኒማል ፔር እና ማጉላት።"),
+            item(key = "pronunciation") {
+                SkillStudioCard(
+                    icon = Icons.Default.GraphicEq,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    title = tr("Pronunciation Lab", "የአጠራር ላብ"),
+                    body = tr("Alphabet, IPA vowels & consonants, minimal pairs, stress & intonation.", "ፊደላት፣ IPA ድምፆች፣ ሚኒማል ፔር እና ማጉላት።"),
                     done = 0, total = 0,
-                    statFallback = "US · GB", onClick = onOpenPronunciation
+                    summary = state.skillSummaries[Skill.PRONUNCIATION],
+                    statFallback = tr("119 US & GB items", "119 US እና GB ክሊፖች"),
+                    nextTitle = null, nextMeta = null,
+                    onResume = onOpenPronunciation, onBrowse = onOpenPronunciation,
+                    resumeLabel = tr("Open lab", "ላብ ክፈት")
                 )
             }
+
             item {
-                Spacer(Modifier.height(4.dp))
-                SectionHeader(tr("Natural English Bank", "ተፈጥሯዊ እንግሊዝኛ"), "ተፈጥሯዊ እንግሊዝኛ")
+                SectionHeader(
+                    tr("Natural English Bank", "ተፈጥሯዊ እንግሊዝኛ"), "ተፈጥሯዊ እንግሊዝኛ",
+                    overlineEn = "3,775 REAL EXPRESSIONS", overlineAm = "3,775 ሐረጎች",
+                    countText = "6"
+                )
             }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PhraseKind.entries.forEach { kind ->
-                        AcademyActionRow(
-                            icon = when (kind) {
-                                PhraseKind.PHRASAL_VERB -> Icons.Default.CallSplit
-                                PhraseKind.IDIOM -> Icons.Default.FormatQuote
-                                PhraseKind.PROVERB -> Icons.Default.AutoStories
-                                PhraseKind.EXPRESSION -> Icons.Default.ChatBubbleOutline
-                                PhraseKind.COLLOCATION -> Icons.Default.Link
-                                PhraseKind.CONFUSED_WORDS -> Icons.Default.CompareArrows
-                            },
-                            title = if (ui.isAmharicUi) kind.titleAm else kind.titleEn,
-                            subtitle = if (!ui.isAmharicUi && ui.showAmharic) kind.titleAm else null,
-                            onClick = { onOpenPhrases(kind) }
-                        )
+            item(key = "phrase_bank") {
+                AcademyCard(contentPadding = PaddingValues(vertical = 6.dp, horizontal = 6.dp)) {
+                    PhraseKind.entries.forEachIndexed { idx, kind ->
+                        Surface(onClick = { onOpenPhrases(kind) }, color = Color.Transparent, shape = RoundedCornerShape(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                IconBadge(
+                                    icon = when (kind) {
+                                        PhraseKind.PHRASAL_VERB -> Icons.Default.CallSplit
+                                        PhraseKind.IDIOM -> Icons.Default.FormatQuote
+                                        PhraseKind.PROVERB -> Icons.Default.AutoStories
+                                        PhraseKind.EXPRESSION -> Icons.Default.ChatBubbleOutline
+                                        PhraseKind.COLLOCATION -> Icons.Default.Link
+                                        PhraseKind.CONFUSED_WORDS -> Icons.Default.CompareArrows
+                                    },
+                                    size = 36.dp, iconSize = 19.dp, corner = 11.dp,
+                                    tint = if (idx % 2 == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+                                )
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        if (ui.isAmharicUi) kind.titleAm else kind.titleEn,
+                                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2
+                                    )
+                                    if (!ui.isAmharicUi && ui.showAmharic) {
+                                        Text(kind.titleAm, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                        if (idx < PhraseKind.entries.lastIndex) {
+                            HorizontalDivider(Modifier.padding(start = 58.dp, end = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        }
                     }
                 }
             }
@@ -137,23 +246,24 @@ fun SkillsHubScreen(
 }
 
 @Composable
-private fun rememberLevelToggle(initial: Boolean) =
-    androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initial) }
-
-@Composable
-private fun SkillHubCard(
+private fun SkillStudioCard(
     icon: ImageVector,
     tint: Color,
     title: String,
     body: String,
     done: Int,
     total: Int,
-    statFallback: String?,
-    onClick: () -> Unit
+    summary: SkillSummary?,
+    nextTitle: String?,
+    nextMeta: String?,
+    onResume: (() -> Unit)?,
+    onBrowse: () -> Unit,
+    statFallback: String? = null,
+    resumeLabel: String? = null
 ) {
-    AcademyCard(onClick = onClick, contentPadding = PaddingValues(16.dp)) {
+    AcademyCard(onClick = onBrowse, contentPadding = PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconBadge(icon = icon, tint = tint, size = 44.dp, corner = 14.dp)
+            IconBadge(icon = icon, tint = tint, size = 46.dp, corner = 14.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -161,7 +271,14 @@ private fun SkillHubCard(
                     style = MaterialTheme.typography.labelMedium, color = tint, fontWeight = FontWeight.SemiBold
                 )
             }
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (summary != null && summary.total > 0) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("${summary.accuracyPercent}%", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (summary.accuracyPercent >= 75) academyBrand.success else tint)
+                    Text(tr("accuracy", "ትክክል"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         Spacer(Modifier.height(10.dp))
         Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -173,6 +290,37 @@ private fun SkillHubCard(
                 modifier = Modifier.fillMaxWidth().height(6.dp),
                 color = tint, trackColor = tint.copy(alpha = 0.15f)
             )
+        }
+        if (nextTitle != null && onResume != null) {
+            Spacer(Modifier.height(12.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        OverlineLabel(tr("UP NEXT", "ቀጣይ"), color = tint)
+                        Text(nextTitle, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (nextMeta != null) {
+                            Text(nextMeta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    FilledTonalButton(
+                        onClick = onResume,
+                        shape = RoundedCornerShape(11.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(resumeLabel ?: tr("Resume", "ቀጥል"), maxLines = 1)
+                    }
+                }
+            }
         }
     }
 }

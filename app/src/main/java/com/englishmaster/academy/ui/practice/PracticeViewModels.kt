@@ -11,6 +11,71 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+// ==================== Practice Hub Overview ====================
+
+data class PracticeHubOverviewState(
+    val loading: Boolean = true,
+    val level: CefrLevel = CefrLevel.A1,
+    val targetLevel: CefrLevel = CefrLevel.B2,
+    val totalExams: Int = 0,
+    val passedExams: Int = 0,
+    val attemptedExams: Int = 0,
+    val examAttempts: Int = 0,
+    val bestScorePercent: Int? = null,
+    val passRatePercent: Int? = null,
+    val unresolvedMistakes: Int = 0,
+    val gamesPlayed: Int = 0,
+    val gamesWon: Int = 0,
+    val todayXp: Long = 0L,
+    val dailyXpGoal: Int = 60,
+    val nextExam: Exam? = null
+)
+
+class PracticeHubViewModel(container: AppContainer) : AcademyViewModel(container) {
+    private val _state = MutableStateFlow(PracticeHubOverviewState())
+    val state: StateFlow<PracticeHubOverviewState> = _state.asStateFlow()
+
+    init { refresh() }
+
+    fun refresh() = launchSafe(onError = { t -> _state.update { it.copy(loading = false) }; notifyUser(t.message ?: "Could not load readiness") }) {
+        val profile = container.learnerRepository.getActiveProfile() ?: run {
+            _state.update { it.copy(loading = false, totalExams = container.contentRepository.getAllExams().count { e -> e.kind != ExamKind.PLACEMENT }) }
+            return@launchSafe
+        }
+        val pid = profile.id
+        val exams = container.contentRepository.getAllExams().filter { it.kind != ExamKind.PLACEMENT }
+        val examIds = exams.mapTo(HashSet()) { it.id }
+        val attempts = container.learnerRepository.observeExamAttempts(pid).first().filter { it.examId in examIds }
+        val passedIds = attempts.filter { it.passed }.mapTo(HashSet()) { it.examId }
+        val levelExams = exams.filter { it.level == profile.currentLevel }
+        val recommended = levelExams.firstOrNull { it.kind == ExamKind.UNIT_TEST && it.id !in passedIds }
+            ?: levelExams.firstOrNull { it.kind == ExamKind.LEVEL_FINAL && it.id !in passedIds }
+            ?: levelExams.firstOrNull { it.id !in passedIds }
+            ?: levelExams.firstOrNull()
+            ?: exams.firstOrNull { it.id !in passedIds }
+        val today = container.learnerRepository.observeTodayStats(pid).first()
+        _state.update {
+            it.copy(
+                loading = false,
+                level = profile.currentLevel,
+                targetLevel = profile.targetLevel,
+                totalExams = exams.size,
+                passedExams = passedIds.size,
+                attemptedExams = attempts.map { a -> a.examId }.distinct().size,
+                examAttempts = attempts.size,
+                bestScorePercent = attempts.maxOfOrNull { a -> a.scorePercent },
+                passRatePercent = if (attempts.isNotEmpty()) ((attempts.count { a -> a.passed } * 100) / attempts.size) else null,
+                unresolvedMistakes = container.db.studyDao().getUnresolvedMistakes(pid).size,
+                gamesPlayed = container.db.learnerDao().countGamesPlayed(pid),
+                gamesWon = container.db.learnerDao().countGamesWon(pid),
+                todayXp = today?.totalXp ?: 0L,
+                dailyXpGoal = profile.dailyXpGoal,
+                nextExam = recommended
+            )
+        }
+    }
+}
+
 // ==================== Exam Hub ====================
 
 data class ExamListState(

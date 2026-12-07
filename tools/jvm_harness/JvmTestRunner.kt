@@ -12,7 +12,8 @@ object JvmTestRunner {
             "com.englishmaster.academy.domain.PlacementAndReadabilityTest",
             "com.englishmaster.academy.domain.GameEngineTest",
             "com.englishmaster.academy.domain.SearchUtilsTest",
-            "com.englishmaster.academy.domain.TranslatorWritingTutorTest"
+            "com.englishmaster.academy.domain.TranslatorWritingTutorTest",
+            "com.englishmaster.academy.domain.FocusSessionPlannerTest"
         )
         var passed = 0
         val failures = mutableListOf<String>()

@@ -32,11 +32,20 @@ class HomeViewModel(container: AppContainer) : AcademyViewModel(container) {
         playTextOrAsset(w.bundledAudioUs, w.bundledAudioGb, w.word)
     }
 
+    private var updatingTask = false
+
     fun toggleTask(task: PlanTask) {
         val profile = _state.value.snapshot?.profile ?: return
+        if (updatingTask) return
         launchSafe {
-            container.analyticsRepository.togglePlanTask(profile, task.id)
-            refresh()
+            updatingTask = true
+            try {
+                container.analyticsRepository.togglePlanTask(profile, task.id)
+                val snap = container.analyticsRepository.loadDashboard(profile)
+                _state.update { it.copy(loading = false, snapshot = snap, error = null) }
+            } finally {
+                updatingTask = false
+            }
         }
     }
 }

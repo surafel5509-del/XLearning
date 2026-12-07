@@ -1,6 +1,5 @@
 package com.englishmaster.academy.ui.practice
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,16 +10,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.englishmaster.academy.core.common.GameType
 import com.englishmaster.academy.ui.components.*
 import com.englishmaster.academy.ui.study.SrsHomeViewModel
+import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.tr
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PracticeHubScreen(
     srsVm: SrsHomeViewModel,
@@ -31,103 +33,221 @@ fun PracticeHubScreen(
     onGames: () -> Unit,
     onExams: () -> Unit,
     onPlacement: () -> Unit,
-    onSearch: () -> Unit
+    onSearch: () -> Unit,
+    overview: PracticeHubOverviewState = PracticeHubOverviewState(loading = false),
+    onOpenExam: (String) -> Unit = {},
+    onPlayGame: (GameType) -> Unit = {}
 ) {
     val s by srsVm.state.collectAsStateWithLifecycle()
     val brand = academyBrand
+    val ui = LocalAcademyUi.current
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(rememberAcademySnackbar(srsVm)) },
         topBar = {
             AcademyTopBar(
                 tr("Practice & Test", "ልምምድና ፈተና"),
-                tr("${s.level.shortLabel} · ${s.dueCount} flashcards due", "${s.level.shortLabel} · ${s.dueCount} ካርዶች"),
+                tr("${s.level.shortLabel} → ${overview.targetLevel.shortLabel} · ${s.dueCount} flashcards due", "${s.level.shortLabel} · ${s.dueCount} ካርዶች"),
                 actions = { IconButton(onClick = onSearch) { Icon(Icons.Default.Search, tr("Search", "ፈልግ")) } }
             )
         }
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item {
-                Surface(
-                    onClick = onDaily, shape = RoundedCornerShape(22.dp),
-                    color = Color.Transparent, shadowElevation = 2.dp
-                ) {
-                    Box(
-                        Modifier.fillMaxWidth()
-                            .background(Brush.linearGradient(listOf(brand.heroStart, brand.heroEnd)))
-                            .padding(20.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            IconBadge(
-                                Icons.Default.CalendarToday, tint = brand.heroHighlight,
-                                containerColor = Color.White.copy(alpha = 0.15f), size = 48.dp, corner = 15.dp
+            item(key = "daily_hero") {
+                AcademyHeroCard {
+                    OverlineLabel(tr("DAILY RETENTION WORKOUT", "የዕለት ማስታወሻ ልምምድ"), color = brand.onHeroMuted)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        IconBadge(
+                            Icons.Default.Bolt, tint = brand.heroHighlight,
+                            containerColor = Color.White.copy(alpha = 0.15f), size = 52.dp, iconSize = 28.dp, corner = 16.dp
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                tr("Today's Daily Challenge", "የዛሬው የዕለት ፈተና"),
+                                style = MaterialTheme.typography.headlineSmall, color = brand.onHero, fontWeight = FontWeight.Bold
                             )
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    tr("Today's Daily Challenge", "የዛሬው የዕለት ፈተና"),
-                                    style = MaterialTheme.typography.titleLarge, color = brand.onHero, fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    tr("10 questions · offline all day · up to +40 XP", "10 ጥያቄዎች · በየቀኑ አዲስ · እስከ +40 XP"),
-                                    style = MaterialTheme.typography.bodySmall, color = brand.onHeroMuted
+                            Text(
+                                tr("10 fresh questions · up to +40 XP · protects your streak", "10 አዲስ ጥያቄዎች · እስከ +40 XP · ተከታታይዎን ይጠብቃል"),
+                                style = MaterialTheme.typography.bodySmall, color = brand.onHeroMuted
+                            )
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        HeroPill(Icons.Default.Bolt, tr("${overview.todayXp}/${overview.dailyXpGoal} XP today", "ዛሬ ${overview.todayXp}/${overview.dailyXpGoal} XP"))
+                        HeroPill(Icons.Default.Style, tr("${s.dueCount} cards due", "${s.dueCount} ካርዶች"), iconTint = brand.onHero)
+                        HeroPill(Icons.Default.Healing, tr("${overview.unresolvedMistakes} open mistakes", "${overview.unresolvedMistakes} ስህተቶች"), iconTint = brand.onHero)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HeroButton(
+                            text = tr("Start challenge", "ፈተና ጀምር"),
+                            icon = Icons.Default.PlayArrow,
+                            onClick = onDaily,
+                            modifier = Modifier.weight(1.2f)
+                        )
+                        HeroButton(
+                            text = tr("Custom quiz", "ብጁ ፈተና"),
+                            icon = Icons.Default.Tune,
+                            primary = false,
+                            onClick = onCustom,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // Exam readiness center
+            item(key = "readiness_header") {
+                SectionHeader(
+                    tr("Exam readiness", "የፈተና ዝግጅት"), "የፈተና ዝግጅት",
+                    overlineEn = "ASSESSMENT CENTER", overlineAm = "የግምገማ ማዕከል",
+                    countText = "${overview.passedExams}/${overview.totalExams}",
+                    actionLabel = tr("All exams", "ሁሉም ፈተና"), onAction = onExams
+                )
+            }
+            item(key = "readiness_card") {
+                AcademyCard(contentPadding = PaddingValues(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        ProgressRing(
+                            fraction = if (overview.totalExams > 0) overview.passedExams.toFloat() / overview.totalExams else 0f,
+                            centerText = overview.bestScorePercent?.let { "$it%" } ?: "—",
+                            caption = if (overview.bestScorePercent != null) tr("best", "ከፍተኛ") else tr("exams", "ፈተና"),
+                            size = 78.dp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                if (overview.examAttempts == 0) tr("Build your baseline", "መነሻ ደረጃዎን ይለዩ")
+                                else tr("${overview.passedExams} exams passed · ${overview.examAttempts} attempts", "${overview.passedExams} ፈተናዎች አልፈዋል · ${overview.examAttempts} ሙከራዎች"),
+                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                InfoPill(
+                                    Icons.Default.Verified,
+                                    overview.passRatePercent?.let { tr("$it% pass rate", "$it% ማለፊያ") } ?: tr("No attempts yet", "ምንም ሙከራ የለም"),
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    maxLines = 2
                                 )
                             }
-                            Icon(Icons.Default.ChevronRight, null, tint = brand.onHero)
+                            Text(
+                                tr("Unit, level final, grammar & IELTS/TOEFL-style packs", "የክፍል፣ የመጨረሻ፣ ሰዋሰው እና IELTS/TOEFL አይነት"),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
+                            )
+                        }
+                    }
+                    val rec = overview.nextExam
+                    if (rec != null) {
+                        Spacer(Modifier.height(12.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                OverlineLabel(tr("RECOMMENDED NEXT · ${rec.level.shortLabel}", "የሚመከር · ${rec.level.shortLabel}"))
+                                Text(
+                                    if (ui.isAmharicUi) rec.titleAm.ifBlank { rec.titleEn } else rec.titleEn,
+                                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    tr("${rec.questionIds.size} questions · ${rec.durationMinutes} min · pass ${rec.passingScorePercent}%", "${rec.questionIds.size} ጥያቄዎች · ${rec.durationMinutes} ደቂቃ · ${rec.passingScorePercent}%"),
+                                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1
+                                )
+                            }
+                            FilledTonalButton(onClick = { onOpenExam(rec.id) }, shape = RoundedCornerShape(12.dp)) {
+                                Text(tr("Open", "ክፈት"), maxLines = 1)
+                            }
                         }
                     }
                 }
             }
-            item {
+
+            // Memory & repair cards
+            item(key = "review_pair") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     AcademyCard(
                         onClick = onFlashcards, modifier = Modifier.weight(1f),
                         borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
                     ) {
-                        IconBadge(Icons.Default.Style, tint = MaterialTheme.colorScheme.secondary, size = 38.dp, corner = 12.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            IconBadge(Icons.Default.Style, tint = MaterialTheme.colorScheme.secondary, size = 36.dp, corner = 12.dp)
+                            Text("${s.decks.size} ${tr("decks", "ዴኮች")}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Spacer(Modifier.height(10.dp))
                         Text("${s.dueCount}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        Text(tr("SRS flashcards", "የSRS ካርዶች"), style = MaterialTheme.typography.labelLarge, maxLines = 2)
+                        Text(tr("SRS cards due", "የSRS ካርዶች"), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text(
+                            tr("${s.masteredCount} mastered · ${s.trackedWords} tracked", "${s.masteredCount} የተቆጣጠሩ · ${s.trackedWords} ተከታታይ"),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
+                        )
                     }
                     AcademyCard(
-                        onClick = onCustom, modifier = Modifier.weight(1f),
-                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                        onClick = onWeakness, modifier = Modifier.weight(1f),
+                        borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
                     ) {
-                        IconBadge(Icons.Default.Tune, tint = MaterialTheme.colorScheme.primary, size = 38.dp, corner = 12.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            IconBadge(Icons.Default.Healing, tint = MaterialTheme.colorScheme.error, size = 36.dp, corner = 12.dp)
+                            Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        }
                         Spacer(Modifier.height(10.dp))
-                        Text(tr("Custom", "ብጁ"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Text(tr("Build a quiz", "ፈተና ስራ"), style = MaterialTheme.typography.labelLarge, maxLines = 2)
+                        Text("${overview.unresolvedMistakes}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text(tr("Open mistakes", "ያልተፈቱ ስህተቶች"), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text(
+                            tr("Auto-targeted repair quiz", "በራስ-ሰር የተመረጠ ማጠናከሪያ"),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
+                        )
                     }
                 }
             }
-            item {
-                Spacer(Modifier.height(4.dp))
-                SectionHeader(tr("Targeted practice & exams", "የታለመ ልምምድና ፈተና"), "የታለመ ልምምድና ፈተና")
-            }
-            item {
+
+            item(key = "targeted") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     AcademyActionRow(
-                        Icons.Default.Healing, tr("Weakness Repair Quiz", "የድክመት ማጠናከሪያ"),
-                        tr("Retargets unresolved mistakes & weakest grammar tags.", "ያልተፈቱ ስህተቶችዎንና ደካማ ሰዋሰውን ያለማዕ ያደርጋል።"),
-                        onWeakness, tint = MaterialTheme.colorScheme.error
+                        Icons.Default.Tune, tr("Custom Quiz Builder", "ብጁ ፈተና ማዘጋጃ"),
+                        tr("Choose skills, CEFR levels and session length.", "ክህሎቶችን፣ የCEFR ደረጃዎችንና ጊዜ ይምረጡ።"),
+                        onCustom, tint = MaterialTheme.colorScheme.primary
                     )
                     AcademyActionRow(
-                        Icons.Default.SportsEsports, tr("Game Arcade · 13 modes", "ጨዋታዎች · 13 አይነት"),
-                        tr("Crossword, memory, scramble, spelling, speed quiz & local rivals.", "ክሮስወርድ፣ ትውስታ፣ ፊደል እና የአካባቢ ውድድር።"),
-                        onGames, tint = MaterialTheme.colorScheme.tertiary
-                    )
-                    AcademyActionRow(
-                        Icons.Default.Assignment, tr("Exams · Unit / Final / IELTS / TOEFL", "ፈተናዎች · ክፍል / መጨረሻ / IELTS / TOEFL"),
-                        tr("Timed, palette navigation, flags & full answer review.", "ሰዓት የተገደበላቸው፣ ከዝርዝር መልስ ግምገማ ጋር።"),
-                        onExams, tint = MaterialTheme.colorScheme.primary
+                        Icons.Default.Assignment, tr("Full Exam Library · ${overview.totalExams} exams", "ሙሉ የፈተና ቤተ መጽሐፍት · ${overview.totalExams}"),
+                        tr("Timed runner, question palette, flags & answer review.", "ሰዓት የተገደበ፣ ምልክት ማድረጊያና የመልስ ግምገማ።"),
+                        onExams, tint = MaterialTheme.colorScheme.secondary,
+                        trailingText = overview.bestScorePercent?.let { tr("Best $it%", "ከፍተኛ $it%") }
                     )
                     AcademyActionRow(
                         Icons.Default.Speed, tr("CEFR Placement Test", "የCEFR ደረጃ መለየት"),
                         tr("Find or re-check your recommended starting level.", "የሚመከርዎትን የመነሻ ደረጃ ይወስኑ።"),
-                        onPlacement, tint = MaterialTheme.colorScheme.secondary
+                        onPlacement, tint = MaterialTheme.colorScheme.tertiary
+                    )
+                }
+            }
+
+            item(key = "games_header") {
+                SectionHeader(
+                    tr("Quick game arcade", "ፈጣን ጨዋታዎች"), "ፈጣን ጨዋታዎች",
+                    overlineEn = if (overview.gamesPlayed > 0) "${overview.gamesWon} WINS / ${overview.gamesPlayed} PLAYED" else "13 OFFLINE MODES",
+                    overlineAm = "13 ከመስመር ውጭ ጨዋታዎች",
+                    actionLabel = tr("All games", "ሁሉም"), onAction = onGames
+                )
+            }
+            item(key = "games_row") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickActionTile(
+                        Icons.Default.Link, tr("Word Match", "ማጣመድ"),
+                        onClick = { onPlayGame(GameType.WORD_MATCHING) }, modifier = Modifier.weight(1f),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    QuickActionTile(
+                        Icons.Default.GridView, tr("Memory", "ትውስታ"),
+                        onClick = { onPlayGame(GameType.MEMORY_CARDS) }, modifier = Modifier.weight(1f),
+                        tint = MaterialTheme.colorScheme.secondary
+                    )
+                    QuickActionTile(
+                        Icons.Default.Timer, tr("Speed Quiz", "ፍጥነት"),
+                        onClick = { onPlayGame(GameType.SPEED_QUIZ) }, modifier = Modifier.weight(1f),
+                        tint = MaterialTheme.colorScheme.tertiary
                     )
                 }
             }

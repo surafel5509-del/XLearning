@@ -24,7 +24,12 @@ data class AcademyBrandColors(
     val success: Color,
     val successContainer: Color,
     val onSuccessContainer: Color,
-    val warning: Color
+    val warning: Color,
+    val warningContainer: Color = Color(0xFFFEF3C7),
+    val onWarningContainer: Color = Color(0xFF78350F),
+    val info: Color = Color(0xFF0369A1),
+    val infoContainer: Color = Color(0xFFE0F2FE),
+    val onInfoContainer: Color = Color(0xFF0C4A6E)
 )
 
 val LocalAcademyBrand = staticCompositionLocalOf { defaultBrandColors(dark = false) }
@@ -40,7 +45,12 @@ internal fun defaultBrandColors(dark: Boolean): AcademyBrandColors = AcademyBran
     success = if (dark) Color(0xFF4ADE80) else Color(0xFF15803D),
     successContainer = if (dark) Color(0xFF14532D) else Color(0xFFDCFCE7),
     onSuccessContainer = if (dark) Color(0xFFDCFCE7) else Color(0xFF14532D),
-    warning = if (dark) Color(0xFFFBBF24) else Color(0xFFB45309)
+    warning = if (dark) Color(0xFFFBBF24) else Color(0xFFB45309),
+    warningContainer = if (dark) Color(0xFF451A03) else Color(0xFFFEF3C7),
+    onWarningContainer = if (dark) Color(0xFFFEF3C7) else Color(0xFF78350F),
+    info = if (dark) Color(0xFF7DD3FC) else Color(0xFF0369A1),
+    infoContainer = if (dark) Color(0xFF0C4A6E) else Color(0xFFE0F2FE),
+    onInfoContainer = if (dark) Color(0xFFE0F2FE) else Color(0xFF0C4A6E)
 )
 
 internal fun brandColorsFor(palette: AppThemePalette, dark: Boolean): AcademyBrandColors {
@@ -50,6 +60,8 @@ internal fun brandColorsFor(palette: AppThemePalette, dark: Boolean): AcademyBra
         AppThemePalette.EMERALD_SCHOLAR -> Color(0xFF042F2E) to Color(0xFF0F766E)
         AppThemePalette.OCEAN_BLUE -> Color(0xFF082F49) to Color(0xFF0369A1)
         AppThemePalette.TERRACOTTA -> Color(0xFF431407) to Color(0xFF9A3412)
+        AppThemePalette.VIOLET_NOVA -> Color(0xFF2E1065) to Color(0xFF6D28D9)
+        AppThemePalette.CRIMSON_ROSE -> Color(0xFF4C0519) to Color(0xFF9F1239)
     }
     return base.copy(
         heroStart = start,
@@ -59,6 +71,8 @@ internal fun brandColorsFor(palette: AppThemePalette, dark: Boolean): AcademyBra
             AppThemePalette.EMERALD_SCHOLAR -> Color(0xFFCCFBF1)
             AppThemePalette.OCEAN_BLUE -> Color(0xFFE0F2FE)
             AppThemePalette.TERRACOTTA -> Color(0xFFFFEDD5)
+            AppThemePalette.VIOLET_NOVA -> Color(0xFFEDE9FE)
+            AppThemePalette.CRIMSON_ROSE -> Color(0xFFFFE4E6)
         }
     )
 }
@@ -72,6 +86,8 @@ fun paletteSwatches(palette: AppThemePalette): List<Color> = when (palette) {
     AppThemePalette.EMERALD_SCHOLAR -> listOf(Color(0xFF0F766E), Color(0xFF4F46E5), Color(0xFFB45309))
     AppThemePalette.OCEAN_BLUE -> listOf(Color(0xFF0369A1), Color(0xFF0F766E), Color(0xFFB45309))
     AppThemePalette.TERRACOTTA -> listOf(Color(0xFFC2410C), Color(0xFF0F766E), Color(0xFF9D174D))
+    AppThemePalette.VIOLET_NOVA -> listOf(Color(0xFF6D28D9), Color(0xFF0F766E), Color(0xFFBE185D))
+    AppThemePalette.CRIMSON_ROSE -> listOf(Color(0xFFBE123C), Color(0xFF4338CA), Color(0xFFB45309))
 }
 
 private fun lightSchemeFor(palette: AppThemePalette): ColorScheme {
@@ -80,15 +96,20 @@ private fun lightSchemeFor(palette: AppThemePalette): ColorScheme {
         AppThemePalette.EMERALD_SCHOLAR -> Triple(Color(0xFF0F766E), Color(0xFFCCFBF1), Color(0xFF134E4A))
         AppThemePalette.OCEAN_BLUE -> Triple(Color(0xFF0369A1), Color(0xFFE0F2FE), Color(0xFF0C4A6E))
         AppThemePalette.TERRACOTTA -> Triple(Color(0xFFC2410C), Color(0xFFFFEDD5), Color(0xFF7C2D12))
+        AppThemePalette.VIOLET_NOVA -> Triple(Color(0xFF6D28D9), Color(0xFFEDE9FE), Color(0xFF2E1065))
+        AppThemePalette.CRIMSON_ROSE -> Triple(Color(0xFFBE123C), Color(0xFFFFE4E6), Color(0xFF4C0519))
     }
     val (secondary, secondaryContainer, onSecondaryContainer) = when (palette) {
         AppThemePalette.ROYAL_INDIGO -> Triple(Color(0xFF0F766E), Color(0xFFCCFBF1), Color(0xFF134E4A))
         AppThemePalette.EMERALD_SCHOLAR -> Triple(Color(0xFF4F46E5), Color(0xFFE0E7FF), Color(0xFF1E1B4B))
         AppThemePalette.OCEAN_BLUE -> Triple(Color(0xFF0F766E), Color(0xFFCCFBF1), Color(0xFF134E4A))
         AppThemePalette.TERRACOTTA -> Triple(Color(0xFF0F766E), Color(0xFFCCFBF1), Color(0xFF134E4A))
+        AppThemePalette.VIOLET_NOVA -> Triple(Color(0xFF0F766E), Color(0xFFCCFBF1), Color(0xFF134E4A))
+        AppThemePalette.CRIMSON_ROSE -> Triple(Color(0xFF4338CA), Color(0xFFE0E7FF), Color(0xFF1E1B4B))
     }
     val (tertiary, tertiaryContainer, onTertiaryContainer) = when (palette) {
         AppThemePalette.TERRACOTTA -> Triple(Color(0xFF9D174D), Color(0xFFFCE7F3), Color(0xFF831843))
+        AppThemePalette.VIOLET_NOVA -> Triple(Color(0xFFBE185D), Color(0xFFFCE7F3), Color(0xFF831843))
         else -> Triple(Color(0xFFB45309), Color(0xFFFEF3C7), Color(0xFF78350F))
     }
     return lightColorScheme(
@@ -101,6 +122,8 @@ private fun lightSchemeFor(palette: AppThemePalette): ColorScheme {
             AppThemePalette.EMERALD_SCHOLAR -> Color(0xFF5EEAD4)
             AppThemePalette.OCEAN_BLUE -> Color(0xFF7DD3FC)
             AppThemePalette.TERRACOTTA -> Color(0xFFFDBA74)
+            AppThemePalette.VIOLET_NOVA -> Color(0xFFC4B5FD)
+            AppThemePalette.CRIMSON_ROSE -> Color(0xFFFDA4AF)
         },
         secondary = secondary,
         onSecondary = Color.White,
@@ -142,13 +165,17 @@ private fun darkSchemeFor(palette: AppThemePalette): ColorScheme {
         AppThemePalette.EMERALD_SCHOLAR -> listOf(Color(0xFF5EEAD4), Color(0xFF042F2E), Color(0xFF134E4A), Color(0xFFCCFBF1))
         AppThemePalette.OCEAN_BLUE -> listOf(Color(0xFF7DD3FC), Color(0xFF082F49), Color(0xFF0C4A6E), Color(0xFFE0F2FE))
         AppThemePalette.TERRACOTTA -> listOf(Color(0xFFFDBA74), Color(0xFF431407), Color(0xFF7C2D12), Color(0xFFFFEDD5))
+        AppThemePalette.VIOLET_NOVA -> listOf(Color(0xFFC4B5FD), Color(0xFF2E1065), Color(0xFF4C1D95), Color(0xFFEDE9FE))
+        AppThemePalette.CRIMSON_ROSE -> listOf(Color(0xFFFDA4AF), Color(0xFF4C0519), Color(0xFF881337), Color(0xFFFFE4E6))
     }
     val (secondary, onSecondary, secondaryContainer, onSecondaryContainer) = when (palette) {
         AppThemePalette.EMERALD_SCHOLAR -> listOf(Color(0xFFA5B4FC), Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFFE0E7FF))
+        AppThemePalette.CRIMSON_ROSE -> listOf(Color(0xFFA5B4FC), Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFFE0E7FF))
         else -> listOf(Color(0xFF5EEAD4), Color(0xFF042F2E), Color(0xFF134E4A), Color(0xFFCCFBF1))
     }
     val (tertiary, onTertiary, tertiaryContainer, onTertiaryContainer) = when (palette) {
         AppThemePalette.TERRACOTTA -> listOf(Color(0xFFF9A8D4), Color(0xFF500724), Color(0xFF831843), Color(0xFFFCE7F3))
+        AppThemePalette.VIOLET_NOVA -> listOf(Color(0xFFF9A8D4), Color(0xFF500724), Color(0xFF831843), Color(0xFFFCE7F3))
         else -> listOf(Color(0xFFFCD34D), Color(0xFF451A03), Color(0xFF78350F), Color(0xFFFEF3C7))
     }
     return darkColorScheme(
@@ -161,6 +188,8 @@ private fun darkSchemeFor(palette: AppThemePalette): ColorScheme {
             AppThemePalette.EMERALD_SCHOLAR -> Color(0xFF0F766E)
             AppThemePalette.OCEAN_BLUE -> Color(0xFF0369A1)
             AppThemePalette.TERRACOTTA -> Color(0xFFC2410C)
+            AppThemePalette.VIOLET_NOVA -> Color(0xFF6D28D9)
+            AppThemePalette.CRIMSON_ROSE -> Color(0xFFBE123C)
         },
         secondary = secondary,
         onSecondary = onSecondary,

@@ -128,6 +128,7 @@ class NavigationRoutesSmokeTest {
                         add(Routes.notebook(tab) to "notebook?tab={tab}")
                     }
                     add(Routes.SEARCH to Routes.SEARCH)
+                    add(Routes.FOCUS to Routes.FOCUS)
                     add(Routes.STATS to Routes.STATS)
                     add(Routes.ACHIEVEMENTS to Routes.ACHIEVEMENTS)
                     add(Routes.SETTINGS to Routes.SETTINGS)

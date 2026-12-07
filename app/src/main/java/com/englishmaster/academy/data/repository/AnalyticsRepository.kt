@@ -22,8 +22,19 @@ data class DashboardSnapshot(
     val wordOfDay: VocabWord?,
     val studyPlan: StudyPlan?,
     val weaknesses: List<WeaknessInsight>,
-    val recentActivity: List<ActivityEntry>
-)
+    val recentActivity: List<ActivityEntry>,
+    val today: LocalDate = LocalDate.of(2000, 1, 1),
+    val weekSeries: List<DailyActivityStat> = emptyList(),
+    val skillSummaries: List<SkillSummary> = emptyList(),
+    val unresolvedMistakeCount: Int = 0
+) {
+    val goalFraction: Float get() =
+        (todayStat.totalXp.toFloat() / profile.dailyXpGoal.coerceAtLeast(1)).let { if (it.isFinite()) it.coerceIn(0f, 1f) else 0f }
+    val levelFraction: Float get() =
+        if (levelCoreTotal > 0) (levelCoreCompleted.toFloat() / levelCoreTotal).coerceIn(0f, 1f) else 0f
+    val weekXp: Long get() = weekSeries.sumOf { it.totalXp }
+    val weekSeconds: Long get() = weekSeries.sumOf { it.totalSeconds }
+}
 
 data class StatsSnapshot(
     val range: Pair<LocalDate, LocalDate>,
@@ -55,9 +66,14 @@ class AnalyticsRepository(
             ?: DailyActivityStat(today.toString(), 0L, 0L, 0)
         val nextLesson = contentRepository.getRecommendedLesson(pid, profile.currentLevel)
         val wotd = vocabularyRepository.wordOfTheDay(clock.currentEpochDay())
+        val rawSkillStats = learnerRepository.getSkillStats(pid)
         val weaknesses = WeaknessAnalyzer.analyze(
-            learnerRepository.getSkillStats(pid),
+            rawSkillStats,
             db.studyDao().getWeakestTopics(pid, minOccurrences = 2, limit = 5)
+        )
+        val (weekStart, weekEnd) = ProgressAggregator.currentWeekRange(today)
+        val weekSeries = ProgressAggregator.seriesForRange(
+            learnerRepository.getDailyStatsSince(pid, weekStart), weekStart, weekEnd
         )
         val plan = getOrGeneratePlan(profile, nextLesson, weaknesses)
         return DashboardSnapshot(
@@ -73,7 +89,13 @@ class AnalyticsRepository(
             wordOfDay = wotd,
             studyPlan = plan,
             weaknesses = weaknesses,
-            recentActivity = learnerRepository.observeRecentActivity(pid, 8).first()
+            recentActivity = learnerRepository.observeRecentActivity(pid, 8).first(),
+            today = today,
+            weekSeries = weekSeries,
+            skillSummaries = rawSkillStats.map { s ->
+                SkillSummary(com.englishmaster.academy.core.common.Skill.fromName(s.skill), s.correct, s.total, s.sessions)
+            },
+            unresolvedMistakeCount = db.studyDao().getUnresolvedMistakes(pid).size
         )
     }
 

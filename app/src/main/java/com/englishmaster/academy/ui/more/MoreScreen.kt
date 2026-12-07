@@ -33,6 +33,7 @@ fun MoreScreen(
     val ui = LocalAcademyUi.current
     val groups = listOf(
         tr("Study & Review", "ጥናትና ድግግሞሽ") to listOf(
+            MoreLink(routes.focus, "Guided Focus Session", "የተመራ የትኩረት ክፍለ ጊዜ", "Step-by-step daily plan with timer & queue", Icons.Default.CenterFocusStrong),
             MoreLink(routes.flashcards, "Flashcards & SRS" + if (dueCount > 0) " ($dueCount due)" else "", "ፍላሽ ካርዶች ($dueCount)", "SM-2 review queue & new words", Icons.Default.Style),
             MoreLink(routes.decks, "Custom Decks", "የግል ዴኮች", "Build your own exam & work decks", Icons.Default.LibraryAdd),
             MoreLink(routes.notebook, "Study Notebook", "የጥናት ማስታወሻ", "Mistakes, word notes, notes & bookmarks", Icons.Default.Bookmarks),
@@ -50,8 +51,8 @@ fun MoreScreen(
             MoreLink(routes.search, "Global Search", "አጠቃላይ ፍለጋ", "FTS4 across words, grammar, phrases & notes", Icons.Default.ManageSearch)
         ),
         tr("Progress & App", "እድገትና ማቀነባበሪያ") to listOf(
-            MoreLink(routes.stats, "Analytics & Study Plan", "ሪፖርትና ዕቅድ", "Streaks, skill accuracy, WPM & daily plan", Icons.Default.Insights),
-            MoreLink(routes.achievements, "Achievements & Ranks", "ስልማቶች", "Unlock badges and bonus XP", Icons.Default.EmojiEvents),
+            MoreLink(routes.stats, "Progress & Study Plan", "እድገትና ዕቅድ", "Ranks, 7–90d trends, skill mastery & daily plan", Icons.Default.Insights),
+            MoreLink(routes.achievements, "Badge Hall & Ranks", "የስልማት አዳራሽ", "40 Bronze–Platinum badges & one-time bonus XP", Icons.Default.WorkspacePremium),
             MoreLink(routes.profiles, "Learner Profiles", "መገለጫዎች", "Separate progress for family or classmates", Icons.Default.People),
             MoreLink(routes.backup, "Backup & Restore", "ምትኬ እና መመለስ", "Checksum-verified JSON export & restore", Icons.Default.Backup),
             MoreLink(routes.settings, "Settings & Reminders", "ቅንብሮች", "Theme, Amharic UI, accent, TTS & local study reminders", Icons.Default.Settings),
@@ -157,7 +158,8 @@ data class MoreRoutes(
     val exams: String, val customQuiz: String, val dailyQuiz: String, val games: String,
     val translator: String, val tutor: String, val search: String,
     val stats: String, val achievements: String, val profiles: String, val backup: String,
-    val settings: String, val about: String
+    val settings: String, val about: String,
+    val focus: String = "focus"
 )
 
 @Composable

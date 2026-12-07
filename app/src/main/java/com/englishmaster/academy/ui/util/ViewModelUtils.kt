@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 fun formatMinutes(totalSeconds: Long): String {
@@ -98,6 +99,11 @@ abstract class AcademyViewModel(
     }
 
     fun launchSafe(onError: ((Throwable) -> Unit)? = null, block: suspend () -> Unit) {
+        launchJob(onError, block)
+    }
+
+    /** Same cancellation-safe semantics as [launchSafe], returning the [Job] when a screen must supersede in-flight loads. */
+    protected fun launchJob(onError: ((Throwable) -> Unit)? = null, block: suspend () -> Unit): Job =
         viewModelScope.launch {
             try {
                 block()
@@ -107,7 +113,6 @@ abstract class AcademyViewModel(
                 if (onError != null) onError(t) else notifyUser(t.message ?: "Something went wrong")
             }
         }
-    }
 
     override fun onCleared() {
         if (speakerDelegate.isInitialized()) speakerDelegate.value.stop()

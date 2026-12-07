@@ -174,14 +174,17 @@ fun AcademyBottomActionBar(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 2.dp,
-        shadowElevation = 8.dp
+        shadowElevation = 6.dp
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().imePadding().navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            content = content
-        )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            Column(
+                modifier = Modifier.fillMaxWidth().imePadding().navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                content = content
+            )
+        }
     }
 }
 
@@ -293,21 +296,44 @@ fun SectionHeader(
     titleAm: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
+    overlineEn: String? = null,
+    overlineAm: String? = null,
+    countText: String? = null
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(top = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            tr(titleEn, titleAm),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (overlineEn != null && overlineAm != null) {
+                OverlineLabel(tr(overlineEn, overlineAm))
+            }
+            Text(
+                tr(titleEn, titleAm),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (countText != null) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.padding(start = 8.dp)
+            ) {
+                Text(
+                    countText,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    maxLines = 1
+                )
+            }
+        }
         if (actionLabel != null && onAction != null) {
             TextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
                 Text(actionLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -472,9 +498,10 @@ fun MetricTile(
     icon: ImageVector,
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.primary,
-    subtitle: String? = null
+    subtitle: String? = null,
+    onClick: (() -> Unit)? = null
 ) {
-    AcademyCard(modifier = modifier, contentPadding = PaddingValues(12.dp)) {
+    AcademyCard(modifier = modifier, onClick = onClick, contentPadding = PaddingValues(12.dp)) {
         IconBadge(icon = icon, tint = tint, size = 34.dp, iconSize = 18.dp, corner = 11.dp)
         Spacer(Modifier.height(10.dp))
         Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -563,13 +590,15 @@ fun AcademyTopBar(
     title: String,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     TopAppBar(
+        modifier = modifier,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
-                    title, style = MaterialTheme.typography.titleLarge,
+                    title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 if (subtitle != null) {

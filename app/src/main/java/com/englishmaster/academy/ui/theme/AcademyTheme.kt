@@ -97,12 +97,28 @@ fun CefrLevel.badgeContentColor(): Color {
 }
 
 val AcademyShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(20.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
+
+/** 4dp-grid spacing scale shared by dashboards, hubs, cards and bottom action bars. */
+@Immutable
+object AcademySpacing {
+    val xxs = 2.dp
+    val xs = 4.dp
+    val sm = 8.dp
+    val md = 12.dp
+    val lg = 16.dp
+    val xl = 20.dp
+    val xxl = 24.dp
+    val xxxl = 32.dp
+    val screenHorizontal = 16.dp
+    val cardPadding = 16.dp
+    val touchTarget = 48.dp
+}
 
 internal fun academyTypography(scale: Float): Typography {
     val s = scale.coerceIn(0.85f, 1.4f)

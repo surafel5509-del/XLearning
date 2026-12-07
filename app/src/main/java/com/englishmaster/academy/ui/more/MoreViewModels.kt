@@ -15,6 +15,7 @@ import com.englishmaster.academy.data.repository.StatsSnapshot
 import com.englishmaster.academy.di.AppContainer
 import com.englishmaster.academy.domain.model.*
 import com.englishmaster.academy.ui.util.AcademyViewModel
+import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -35,11 +36,12 @@ data class StatsScreenState(
     val rangeDays: Int = 30,
     val month: YearMonth = YearMonth.now(),
     val achievements: List<AchievementRow> = emptyList(),
-    val achievementFilter: String = "ALL"
+    val achievementFilter: String = "ALL",
+    val today: LocalDate = LocalDate.of(2000, 1, 1)
 )
 
 class StatsViewModel(container: AppContainer) : AcademyViewModel(container) {
-    private val _state = MutableStateFlow(StatsScreenState(month = YearMonth.from(container.clock.today())))
+    private val _state = MutableStateFlow(StatsScreenState(month = YearMonth.from(container.clock.today()), today = container.clock.today()))
     val state: StateFlow<StatsScreenState> = _state.asStateFlow()
 
     init {
@@ -64,7 +66,7 @@ class StatsViewModel(container: AppContainer) : AcademyViewModel(container) {
             val u = userRows[a.id]
             AchievementRow(a, u?.progressValue ?: 0, u?.unlockedAt)
         }
-        _state.update { it.copy(loading = false, profile = profile, dashboard = dash, stats = stats, rangeDays = days, month = month, achievements = rows) }
+        _state.update { it.copy(loading = false, profile = profile, dashboard = dash, stats = stats, rangeDays = days, month = month, achievements = rows, today = container.clock.today()) }
     }
 
     fun setRange(days: Int) {
@@ -79,23 +81,37 @@ class StatsViewModel(container: AppContainer) : AcademyViewModel(container) {
         launchSafe { refresh(p, _state.value.rangeDays, m) }
     }
 
+    private var mutatingPlan = false
+
     fun toggleTask(taskId: String) {
         val p = _state.value.profile ?: return
+        if (mutatingPlan) return
         launchSafe {
-            container.analyticsRepository.togglePlanTask(p, taskId)
-            refresh(p, _state.value.rangeDays, _state.value.month)
+            mutatingPlan = true
+            try {
+                container.analyticsRepository.togglePlanTask(p, taskId)
+                refresh(p, _state.value.rangeDays, _state.value.month)
+            } finally {
+                mutatingPlan = false
+            }
         }
     }
 
     fun regeneratePlan() {
         val p = _state.value.profile ?: return
+        if (mutatingPlan) return
         launchSafe {
-            val todayPlan = container.learnerRepository.getStudyPlan(p.id)
-            if (todayPlan != null) container.learnerRepository.saveStudyPlan(todayPlan.copy(generatedBy = "AUTO_REGEN"))
-            val dash = container.analyticsRepository.loadDashboard(p)
-            container.analyticsRepository.getOrGeneratePlan(p, dash.nextLesson, dash.weaknesses)
-            refresh(p, _state.value.rangeDays, _state.value.month)
-            notifyUser("Daily study plan refreshed from your current goals & weaknesses")
+            mutatingPlan = true
+            try {
+                val todayPlan = container.learnerRepository.getStudyPlan(p.id)
+                if (todayPlan != null) container.learnerRepository.saveStudyPlan(todayPlan.copy(generatedBy = "AUTO_REGEN"))
+                val dash = container.analyticsRepository.loadDashboard(p)
+                container.analyticsRepository.getOrGeneratePlan(p, dash.nextLesson, dash.weaknesses)
+                refresh(p, _state.value.rangeDays, _state.value.month)
+                notifyUser("Daily study plan refreshed from your current goals & weaknesses")
+            } finally {
+                mutatingPlan = false
+            }
         }
     }
 

@@ -3,6 +3,7 @@ package com.englishmaster.academy.ui.navigation
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -42,14 +43,20 @@ import com.englishmaster.academy.ui.theme.tr
 import com.englishmaster.academy.ui.util.academyFactory
 import kotlinx.coroutines.launch
 
-data class TopDestination(val route: String, val labelEn: String, val labelAm: String, val icon: ImageVector)
+data class TopDestination(
+    val route: String,
+    val labelEn: String,
+    val labelAm: String,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector = icon
+)
 
 val TOP_DESTINATIONS = listOf(
-    TopDestination(Routes.HOME, "Home", "መነሻ", Icons.Default.Home),
-    TopDestination(Routes.LEARN, "Learn", "ተማር", Icons.Default.School),
-    TopDestination(Routes.SKILLS, "Skills", "ክህሎቶች", Icons.Default.RecordVoiceOver),
-    TopDestination(Routes.PRACTICE, "Practice", "ልምምድ", Icons.Default.FitnessCenter),
-    TopDestination(Routes.MORE, "More", "ተጨማሪ", Icons.Default.Apps)
+    TopDestination(Routes.HOME, "Home", "መነሻ", Icons.Outlined.Home, Icons.Default.Home),
+    TopDestination(Routes.LEARN, "Learn", "ተማር", Icons.Outlined.School, Icons.Default.School),
+    TopDestination(Routes.SKILLS, "Skills", "ክህሎቶች", Icons.Outlined.RecordVoiceOver, Icons.Default.RecordVoiceOver),
+    TopDestination(Routes.PRACTICE, "Practice", "ልምምድ", Icons.Outlined.FitnessCenter, Icons.Default.FitnessCenter),
+    TopDestination(Routes.MORE, "More", "ተጨማሪ", Icons.Outlined.Apps, Icons.Default.Apps)
 )
 
 @Composable
@@ -174,7 +181,7 @@ fun AcademyAppShell(
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { navigateTop(d.route) },
-                                icon = { Icon(d.icon, contentDescription = null) },
+                                icon = { Icon(if (selected) d.selectedIcon else d.icon, contentDescription = null) },
                                 label = {
                                     Text(
                                         tr(d.labelEn, d.labelAm),
@@ -207,7 +214,7 @@ fun AcademyAppShell(
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = { navigateTop(d.route) },
-                                    icon = { Icon(d.icon, contentDescription = null) },
+                                    icon = { Icon(if (selected) d.selectedIcon else d.icon, contentDescription = null) },
                                     label = {
                                         Text(
                                             tr(d.labelEn, d.labelAm),
@@ -302,7 +309,24 @@ internal fun AcademyNavGraph(
                 onOpenStats = { open(Routes.STATS) },
                 onOpenSearch = { open(Routes.SEARCH) },
                 onOpenTutor = { open(Routes.TUTOR) },
-                onOpenSettings = { open(Routes.PROFILES) }
+                onOpenSettings = { open(Routes.PROFILES) },
+                onStartFocus = { open(Routes.FOCUS) },
+                onOpenWeaknessQuiz = { open(Routes.quiz("weakness")) },
+                onOpenReading = { open(Routes.READING) },
+                onOpenListening = { open(Routes.LISTENING) },
+                onOpenSpeaking = { open(Routes.SPEAKING) },
+                onOpenGames = { open(Routes.GAMES) }
+            )
+        }
+        composable(Routes.FOCUS) {
+            val vm = containerVm(container) { c -> FocusSessionViewModel(c) }
+            OnResumeRefresh { vm.refresh() }
+            FocusSessionScreen(
+                vm = vm,
+                onBack = popOrTop,
+                onOpenTask = openPlanTask,
+                onOpenDaily = { open(Routes.quiz("daily")) },
+                onOpenStats = { open(Routes.STATS) }
             )
         }
         composable(Routes.LEARN) {
@@ -315,7 +339,8 @@ internal fun AcademyNavGraph(
                 onOpenPronunciation = { open(Routes.PRONUNCIATION) },
                 onOpenExams = { open(Routes.EXAMS) },
                 onOpenDictionary = { open(Routes.DICTIONARY) },
-                onOpenSearch = { open(Routes.SEARCH) }
+                onOpenSearch = { open(Routes.SEARCH) },
+                onOpenLesson = { open(Routes.lesson(it)) }
             )
         }
         composable(Routes.SKILLS) {
@@ -327,11 +352,17 @@ internal fun AcademyNavGraph(
                 onOpenSpeaking = { open(Routes.SPEAKING) },
                 onOpenWriting = { open(Routes.writing()) },
                 onOpenPhrases = { open(Routes.phrases(it)) },
-                onOpenPronunciation = { open(Routes.PRONUNCIATION) }
+                onOpenPronunciation = { open(Routes.PRONUNCIATION) },
+                onOpenReadingItem = { open(Routes.readingPassage(it)) },
+                onOpenListeningItem = { open(Routes.listeningTrack(it)) },
+                onOpenSpeakingItem = { open(Routes.speakingScenario(it)) }
             )
         }
         composable(Routes.PRACTICE) {
             val srsVm = containerVm(container, key = "srs_practice") { c -> SrsHomeViewModel(c) }
+            val overviewVm = containerVm(container) { c -> PracticeHubViewModel(c) }
+            val overview by overviewVm.state.collectAsStateWithLifecycle()
+            OnResumeRefresh { overviewVm.refresh() }
             PracticeHubScreen(
                 srsVm = srsVm,
                 onDaily = { open(Routes.quiz("daily")) },
@@ -341,7 +372,10 @@ internal fun AcademyNavGraph(
                 onGames = { open(Routes.GAMES) },
                 onExams = { open(Routes.EXAMS) },
                 onPlacement = { open(Routes.placement(fromSettings = true)) },
-                onSearch = { open(Routes.SEARCH) }
+                onSearch = { open(Routes.SEARCH) },
+                overview = overview,
+                onOpenExam = { open(Routes.exam(it)) },
+                onPlayGame = { open(Routes.game(it)) }
             )
         }
         composable(Routes.MORE) {
@@ -354,7 +388,7 @@ internal fun AcademyNavGraph(
                     exams = Routes.EXAMS, customQuiz = Routes.quiz("custom"), dailyQuiz = Routes.quiz("daily"), games = Routes.GAMES,
                     translator = Routes.TRANSLATOR, tutor = Routes.TUTOR, search = Routes.SEARCH,
                     stats = Routes.STATS, achievements = Routes.ACHIEVEMENTS, profiles = Routes.PROFILES,
-                    backup = Routes.BACKUP, settings = Routes.SETTINGS, about = Routes.ABOUT
+                    backup = Routes.BACKUP, settings = Routes.SETTINGS, about = Routes.ABOUT, focus = Routes.FOCUS
                 )
             )
         }
@@ -600,7 +634,8 @@ internal fun AcademyNavGraph(
                 vm = vm, onBack = popOrTop,
                 onOpenAchievements = { open(Routes.ACHIEVEMENTS) },
                 onPlanTask = openPlanTask,
-                onWeaknessQuiz = { open(Routes.quiz("weakness")) }
+                onWeaknessQuiz = { open(Routes.quiz("weakness")) },
+                onStartFocus = { open(Routes.FOCUS) }
             )
         }
         composable(Routes.ACHIEVEMENTS) {

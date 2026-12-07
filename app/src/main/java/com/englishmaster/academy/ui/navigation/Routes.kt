@@ -14,6 +14,7 @@ object Routes {
     const val PRACTICE = "practice"
     const val MORE = "more"
     const val SEARCH = "search"
+    const val FOCUS = "focus"
 
     fun level(code: String) = "level/$code"
     fun lesson(id: String) = "lesson/${Uri.encode(id)}"

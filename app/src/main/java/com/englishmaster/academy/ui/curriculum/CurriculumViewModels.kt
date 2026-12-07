@@ -24,10 +24,18 @@ data class LevelSummary(
 data class LearnHubState(
     val loading: Boolean = true,
     val activeLevel: CefrLevel = CefrLevel.A1,
+    val targetLevel: CefrLevel = CefrLevel.B2,
     val levels: List<LevelSummary> = emptyList(),
     val trackCounts: Map<ContentTrack, Int> = emptyMap(),
+    val trackProgress: Map<ContentTrack, Pair<Int, Int>> = emptyMap(),
+    val nextLesson: Lesson? = null,
+    val totalCompletedCore: Int = 0,
+    val totalCoreLessons: Int = 0,
     val error: String? = null
-)
+) {
+    val overallCoreFraction: Float get() =
+        if (totalCoreLessons > 0) (totalCompletedCore.toFloat() / totalCoreLessons).coerceIn(0f, 1f) else 0f
+}
 
 class LearnHubViewModel(container: AppContainer) : AcademyViewModel(container) {
     private val _state = MutableStateFlow(LearnHubState())
@@ -38,6 +46,7 @@ class LearnHubViewModel(container: AppContainer) : AcademyViewModel(container) {
     fun refresh() = launchSafe(onError = { t -> _state.update { it.copy(loading = false, error = t.message) } }) {
         val profile = container.learnerRepository.getActiveProfile() ?: return@launchSafe
         val levels = container.contentRepository.observeLevels().first()
+        val allProgress = container.learnerRepository.observeAllLessonProgress(profile.id).first()
         val summaries = levels.map { lv ->
             LevelSummary(
                 entity = lv,
@@ -45,10 +54,28 @@ class LearnHubViewModel(container: AppContainer) : AcademyViewModel(container) {
                 total = container.contentRepository.countCoreLessons(CefrLevel.fromCode(lv.code))
             )
         }
-        val tracks = ContentTrack.entries.filter { it != ContentTrack.CORE }.associateWith { t ->
-            container.contentRepository.observeTrackLessons(t).first().size
+        val trackLessons = ContentTrack.entries.filter { it != ContentTrack.CORE }.associateWith { t ->
+            container.contentRepository.observeTrackLessons(t).first()
         }
-        _state.update { it.copy(loading = false, activeLevel = profile.currentLevel, levels = summaries, trackCounts = tracks) }
+        val tracks = trackLessons.mapValues { (_, ls) -> ls.size }
+        val trackProgress = trackLessons.mapValues { (_, ls) ->
+            ls.count { allProgress[it.id]?.status == ProgressStatus.COMPLETED } to ls.size
+        }
+        val next = container.contentRepository.getRecommendedLesson(profile.id, profile.currentLevel)
+        _state.update {
+            it.copy(
+                loading = false,
+                activeLevel = profile.currentLevel,
+                targetLevel = profile.targetLevel,
+                levels = summaries,
+                trackCounts = tracks,
+                trackProgress = trackProgress,
+                nextLesson = next,
+                totalCompletedCore = summaries.sumOf { s -> s.completed },
+                totalCoreLessons = summaries.sumOf { s -> s.total },
+                error = null
+            )
+        }
     }
 }
 
