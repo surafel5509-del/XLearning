@@ -69,9 +69,13 @@ def clean_amharic(raw: str) -> str:
     return s
 
 
+def canonical_json_bytes(payload: Any) -> bytes:
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
 def write_gzipped_json(path: Path, payload: Any) -> tuple[int, str]:
     path.parent.mkdir(parents=True, exist_ok=True)
-    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    raw = canonical_json_bytes(payload)
     with gzip.GzipFile(filename=str(path), mode="wb", compresslevel=9, mtime=0) as gf:
         gf.write(raw)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()

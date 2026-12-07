@@ -1,5 +1,5 @@
 {
-  "seedVersion": 1,
+  "seedVersion": 2,
   "totalShards": 25,
   "counts": {
     "levels": 7,
@@ -27,175 +27,225 @@
       "version": 1,
       "rowCount": 89,
       "compressedBytes": 14550,
-      "sha256": "a1a9637fdc5567338f929da3382ce7103790977baa8e571c2e1b877a6c1fbac3"
+      "sha256": "a1a9637fdc5567338f929da3382ce7103790977baa8e571c2e1b877a6c1fbac3",
+      "jsonBytes": 50981,
+      "jsonSha256": "4e42f7ba6796f29f25b01bb5f6bb226b05198e055cdeab0bc66deba017f9844e"
     },
     {
       "file": "lessons.json.gz",
       "version": 1,
       "rowCount": 158,
       "compressedBytes": 157694,
-      "sha256": "ff600cfb12dfc80110953f1fe71c5b9aa5338c553fc8cfb2245448f2d9eeff1f"
+      "sha256": "ff600cfb12dfc80110953f1fe71c5b9aa5338c553fc8cfb2245448f2d9eeff1f",
+      "jsonBytes": 1029995,
+      "jsonSha256": "eda695e16248655ec47b05f84f9b1b5c48fc89b55a3a979b0d3dc1df53d9925c"
     },
     {
       "file": "grammar.json.gz",
       "version": 1,
       "rowCount": 85,
       "compressedBytes": 95972,
-      "sha256": "0ff558c377b2084f8cd72f85f2eef817d0d133de050c901c0c1c122a4a49484d"
+      "sha256": "0ff558c377b2084f8cd72f85f2eef817d0d133de050c901c0c1c122a4a49484d",
+      "jsonBytes": 362888,
+      "jsonSha256": "e0e94b770ac5380813d66ad7ca0c56f015a9ca4a1a92068c256c9981e081bfb0"
     },
     {
       "file": "reading.json.gz",
       "version": 1,
       "rowCount": 31,
       "compressedBytes": 97014,
-      "sha256": "32d5136af8a2b221478c12a9663f592949acd62ab580e09ee1ffe7c6ace372cd"
+      "sha256": "32d5136af8a2b221478c12a9663f592949acd62ab580e09ee1ffe7c6ace372cd",
+      "jsonBytes": 429298,
+      "jsonSha256": "295bf4b21d7898e69242bb6c709278cf0fc8b94a87665f0f0693f07cdab19c03"
     },
     {
       "file": "listening.json.gz",
       "version": 1,
       "rowCount": 36,
       "compressedBytes": 34505,
-      "sha256": "c4cfe5725ae8c29519864fca437837fb3b4a35777ba9f287900309665d1ea80d"
+      "sha256": "c4cfe5725ae8c29519864fca437837fb3b4a35777ba9f287900309665d1ea80d",
+      "jsonBytes": 150347,
+      "jsonSha256": "b40aaf55844c518e2568ec5498bdcc07080bfdfbba8253388ac9d43c51e082e2"
     },
     {
       "file": "speaking.json.gz",
       "version": 1,
       "rowCount": 21,
       "compressedBytes": 50701,
-      "sha256": "893fcd61af9cbcd348e53ec50cf32f9d8d8726c2a3ca9372bb7b1bb3123eb9da"
+      "sha256": "893fcd61af9cbcd348e53ec50cf32f9d8d8726c2a3ca9372bb7b1bb3123eb9da",
+      "jsonBytes": 203385,
+      "jsonSha256": "7bcfe9ad6f72d8bf2136d7d699867c38905f75c5d2cefe0438f14b3ce6ddd8ff"
     },
     {
       "file": "pronunciation.json.gz",
       "version": 1,
       "rowCount": 119,
       "compressedBytes": 15482,
-      "sha256": "6884e714326fbd78fdf0f9ecee38c03dfbfb5433a70e0d6ee088b34762d48447"
+      "sha256": "6884e714326fbd78fdf0f9ecee38c03dfbfb5433a70e0d6ee088b34762d48447",
+      "jsonBytes": 71928,
+      "jsonSha256": "90f98e70dad8abb78ebe5ffa69ae4ab7c83370fbfe3244f6ea7b1edae175ce9c"
     },
     {
       "file": "exams.json.gz",
       "version": 1,
       "rowCount": 62,
       "compressedBytes": 10582,
-      "sha256": "af33174be20e06cfa4cf119494550e6c8dc0da42ca4fcc7fb9460f157f3f0a6a"
+      "sha256": "af33174be20e06cfa4cf119494550e6c8dc0da42ca4fcc7fb9460f157f3f0a6a",
+      "jsonBytes": 73618,
+      "jsonSha256": "292700cc919a9a7daee681a58a2d9f945d9597613b07de46123980d015e0c1ee"
     },
     {
       "file": "translator_pack.json.gz",
       "version": 1,
       "rowCount": 896,
       "compressedBytes": 36290,
-      "sha256": "9f2f53fff0ed97f60a60b8549f28779ff6d8df6ccb0596d6184f9af0cfd4d53d"
+      "sha256": "9f2f53fff0ed97f60a60b8549f28779ff6d8df6ccb0596d6184f9af0cfd4d53d",
+      "jsonBytes": 98650,
+      "jsonSha256": "5baf97b319709762ea1bce22b42014ac2b86795cc1e36c4544a4198a946090f9"
     },
     {
       "file": "questions_01.json.gz",
       "version": 1,
       "rowCount": 400,
       "compressedBytes": 51064,
-      "sha256": "eea8c22e27fd341543ef0bf18ae0b81c65b845d18b8bc8cd95bee65c44daafb1"
+      "sha256": "eea8c22e27fd341543ef0bf18ae0b81c65b845d18b8bc8cd95bee65c44daafb1",
+      "jsonBytes": 256594,
+      "jsonSha256": "0d4d479487717f40efcd3fb01cfc534bf8593283c49de61562a34fd7d0b10469"
     },
     {
       "file": "questions_02.json.gz",
       "version": 1,
       "rowCount": 400,
       "compressedBytes": 58315,
-      "sha256": "4c7cedf4a2b2537a39bf662763fccd8d84daae3f71b684bce571a5e5f7ec37ad"
+      "sha256": "4c7cedf4a2b2537a39bf662763fccd8d84daae3f71b684bce571a5e5f7ec37ad",
+      "jsonBytes": 258480,
+      "jsonSha256": "a8d44ac7a4d874cec116886c876e3d3a3b49505ea134165a230fc745a28bfd49"
     },
     {
       "file": "questions_03.json.gz",
       "version": 1,
       "rowCount": 400,
       "compressedBytes": 60970,
-      "sha256": "09a9b09ee448bd3839bb29ec76f8be77145f30d00e90cbea2cc4a5b9c6048c55"
+      "sha256": "09a9b09ee448bd3839bb29ec76f8be77145f30d00e90cbea2cc4a5b9c6048c55",
+      "jsonBytes": 351081,
+      "jsonSha256": "20dc2e3af90f15e9f0f60ce536d2905bdff7be31aab92e80712bfce5dc7bfeed"
     },
     {
       "file": "questions_04.json.gz",
       "version": 1,
       "rowCount": 94,
       "compressedBytes": 11388,
-      "sha256": "851aa17585119ffd96b7849459eb0c7c184477da6c38b51f2f0bde8308643855"
+      "sha256": "851aa17585119ffd96b7849459eb0c7c184477da6c38b51f2f0bde8308643855",
+      "jsonBytes": 65415,
+      "jsonSha256": "b2dc8d8c794726ab2817c277abd06fed7af2a9dd08a6cfbad676f04abd65f3e2"
     },
     {
       "file": "phrases_01.json.gz",
       "version": 1,
       "rowCount": 1000,
       "compressedBytes": 67959,
-      "sha256": "d453e2141a22f99f9780b447e333c39967f6099f1e6f149fcc8f895b10a959d0"
+      "sha256": "d453e2141a22f99f9780b447e333c39967f6099f1e6f149fcc8f895b10a959d0",
+      "jsonBytes": 471696,
+      "jsonSha256": "cff57597e868daa128144848f6bf8e55307c5cd4f47c68a87e48847fc86cf107"
     },
     {
       "file": "phrases_02.json.gz",
       "version": 1,
       "rowCount": 1000,
       "compressedBytes": 52954,
-      "sha256": "5cc3b14c9f9515598aef896e863e78d311c9715d3ced2765dc422808f7c799ed"
+      "sha256": "5cc3b14c9f9515598aef896e863e78d311c9715d3ced2765dc422808f7c799ed",
+      "jsonBytes": 421389,
+      "jsonSha256": "df4c89a2c8933e2c40d74cc66609c4be33c753ad2de7e651c38d020e09a7e02d"
     },
     {
       "file": "phrases_03.json.gz",
       "version": 1,
       "rowCount": 1000,
       "compressedBytes": 135985,
-      "sha256": "3fd2019abd1f72d3277c03686c4dd371b233060acf8b2582beb4198d22787f6a"
+      "sha256": "3fd2019abd1f72d3277c03686c4dd371b233060acf8b2582beb4198d22787f6a",
+      "jsonBytes": 648314,
+      "jsonSha256": "8b4418d31d184e0090919ff16e0c839eaf708c020e72a512989276afa7aaa30c"
     },
     {
       "file": "phrases_04.json.gz",
       "version": 1,
       "rowCount": 775,
       "compressedBytes": 75002,
-      "sha256": "594d868be8d24ba21fb1a37adf817c71a60af025ead5670ebe16cbf0a651e8b9"
+      "sha256": "594d868be8d24ba21fb1a37adf817c71a60af025ead5670ebe16cbf0a651e8b9",
+      "jsonBytes": 458678,
+      "jsonSha256": "7cfbd4f21b0e7512b73a989a07ee186625a60fb0e435b13ab2bab72362dd50d1"
     },
     {
       "file": "vocab_01.json.gz",
       "version": 1,
       "rowCount": 2000,
       "compressedBytes": 217098,
-      "sha256": "db40a2f3ae1957efe24ed12d375b917a381b6f2a49b95ea551ef24534e9bdb8a"
+      "sha256": "db40a2f3ae1957efe24ed12d375b917a381b6f2a49b95ea551ef24534e9bdb8a",
+      "jsonBytes": 1029455,
+      "jsonSha256": "9eba479cbd02bdc4702880486221f7a855340139130d6d894c10f38d5bc13c69"
     },
     {
       "file": "vocab_02.json.gz",
       "version": 1,
       "rowCount": 2000,
       "compressedBytes": 199388,
-      "sha256": "b90454d189de9b985a6d43ce2c948f1564b4c7cde3deb4ab37f4ed572a521320"
+      "sha256": "b90454d189de9b985a6d43ce2c948f1564b4c7cde3deb4ab37f4ed572a521320",
+      "jsonBytes": 983618,
+      "jsonSha256": "ba81801a0665265df31c5ecc12a55f66f2bff6ffbf2accc352a6f24286de8c81"
     },
     {
       "file": "vocab_03.json.gz",
       "version": 1,
       "rowCount": 2000,
       "compressedBytes": 179827,
-      "sha256": "f1c68b1da010b21652051d11dfcffa33b6e17956e2c637483f171880ccdb18ab"
+      "sha256": "f1c68b1da010b21652051d11dfcffa33b6e17956e2c637483f171880ccdb18ab",
+      "jsonBytes": 942837,
+      "jsonSha256": "943c3e0a0f7a189db7ebf301d982f6a8b4045421d2802b0da309a4ab6af42170"
     },
     {
       "file": "vocab_04.json.gz",
       "version": 1,
       "rowCount": 2000,
       "compressedBytes": 181683,
-      "sha256": "6e9e426a4b4da3e5717f37abafcaf344ec02b969a4592a00764c27e461898c4b"
+      "sha256": "6e9e426a4b4da3e5717f37abafcaf344ec02b969a4592a00764c27e461898c4b",
+      "jsonBytes": 943441,
+      "jsonSha256": "e9fe239ee648a7aa2d625f02090e08a3af7878fa88ad6baa75b762b5e6114134"
     },
     {
       "file": "vocab_05.json.gz",
       "version": 1,
       "rowCount": 2000,
       "compressedBytes": 176588,
-      "sha256": "fd9f3a8b455b55db897ae9daa9d1431d60fc3d0046404359b226fe0a32e0530b"
+      "sha256": "fd9f3a8b455b55db897ae9daa9d1431d60fc3d0046404359b226fe0a32e0530b",
+      "jsonBytes": 934711,
+      "jsonSha256": "fceb0d7635abde210be812875c5f2eccd49f2a480dbc8dac2b85fffd0a497d6a"
     },
     {
       "file": "vocab_06.json.gz",
       "version": 1,
       "rowCount": 2000,
       "compressedBytes": 177137,
-      "sha256": "344f692dae169f612f97386e4cff8c6837f46776caacaaad8d2ef444e7130d80"
+      "sha256": "344f692dae169f612f97386e4cff8c6837f46776caacaaad8d2ef444e7130d80",
+      "jsonBytes": 951732,
+      "jsonSha256": "116fdcb0ff657a418953e9930d7af2a614cc11e06bec348dfca95fe700e915c7"
     },
     {
       "file": "vocab_07.json.gz",
       "version": 1,
       "rowCount": 2000,
       "compressedBytes": 176695,
-      "sha256": "1a5be3199932a182193979a7c0bb9aaef4f68988386ad6bdf9a23bf10c7d3855"
+      "sha256": "1a5be3199932a182193979a7c0bb9aaef4f68988386ad6bdf9a23bf10c7d3855",
+      "jsonBytes": 948182,
+      "jsonSha256": "cf98330096bc55530aff72369582cd782c9dbcfe4026b00c203b4e9daa6fcddf"
     },
     {
       "file": "vocab_08.json.gz",
       "version": 1,
       "rowCount": 615,
       "compressedBytes": 52591,
-      "sha256": "40de155376160343ce9dc9ae15ab3142f7b0088ad3142bddfd4b15fb145eaff4"
+      "sha256": "40de155376160343ce9dc9ae15ab3142f7b0088ad3142bddfd4b15fb145eaff4",
+      "jsonBytes": 295423,
+      "jsonSha256": "96e9a0aa505e4ad203c48e49bd632b5b0af60ad37f94a67473f4570aa140f164"
     }
   ]
 }

@@ -25,7 +25,9 @@ data class SeedShardEntryDto(
     val version: Int,
     val rowCount: Int,
     val compressedBytes: Long,
-    val sha256: String
+    val sha256: String,
+    val jsonBytes: Long = 0L,
+    val jsonSha256: String = ""
 )
 
 @Serializable

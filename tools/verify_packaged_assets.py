@@ -79,7 +79,16 @@ def main() -> int:
         if digest != entry["sha256"]:
             errors.append(f"{entry['file']}: sha256 {digest} != {entry['sha256']}")
         try:
-            shards[entry["file"]] = json.loads(gzip.decompress(raw).decode("utf-8"))
+            decoded = gzip.decompress(raw)
+            if "jsonSha256" in entry:
+                if len(decoded) != entry["jsonBytes"]:
+                    errors.append(f"{entry['file']}: jsonBytes {len(decoded)} != {entry['jsonBytes']}")
+                jd = hashlib.sha256(decoded).hexdigest()
+                if jd != entry["jsonSha256"]:
+                    errors.append(f"{entry['file']}: jsonSha256 {jd} != {entry['jsonSha256']}")
+            elif manifest.get("seedVersion", 1) >= 2:
+                errors.append(f"{entry['file']}: missing jsonSha256 required for seedVersion >= 2")
+            shards[entry["file"]] = json.loads(decoded.decode("utf-8"))
         except Exception as e:  # noqa: BLE001
             errors.append(f"{entry['file']}: cannot gunzip/parse: {e}")
 

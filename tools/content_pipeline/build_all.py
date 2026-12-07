@@ -11,6 +11,7 @@ Produces:
 """
 from __future__ import annotations
 
+import hashlib
 import argparse
 import collections
 import json
@@ -27,6 +28,7 @@ from common import (
     CEFR_RANK,
     OUTPUT_DIR,
     SEED_ASSETS_DIR,
+    canonical_json_bytes,
     is_ethiopic,
     write_gzipped_json,
 )
@@ -50,7 +52,7 @@ from curated.tracks_academic import build_academic_lessons
 from curated.tracks_univ_interview import build_interview_lessons, build_university_lessons
 from vocab_builder import build_vocabulary
 
-SEED_VERSION = 1
+SEED_VERSION = 2
 
 LEVEL_META = {
     "PRE_A1": (0, "Absolute Beginner", "ፍጹም ጀማሪ", "#5B8DEF", 250, 30),
@@ -545,10 +547,14 @@ def run(skip_audio: bool = False, workers: int = 2) -> dict[str, Any]:
     total_seed_bytes = 0
     for fname, payload, count in shards:
         size, digest = write_gzipped_json(SEED_ASSETS_DIR / fname, payload)
+        # AAPT asset merging may strip ".gz" and decompress/recompress the stream; the app always verifies
+        # canonical decoded JSON bytes (jsonSha256) when raw gzip bytes were rewritten by packaging.
+        raw_json = canonical_json_bytes(payload)
         total_seed_bytes += size
         manifest_entries.append({
             "file": fname, "version": SEED_VERSION, "rowCount": count,
             "compressedBytes": size, "sha256": digest,
+            "jsonBytes": len(raw_json), "jsonSha256": hashlib.sha256(raw_json).hexdigest(),
         })
 
     audio_files = sorted(AUDIO_ASSETS_DIR.rglob("*.mp3")) if AUDIO_ASSETS_DIR.exists() else []

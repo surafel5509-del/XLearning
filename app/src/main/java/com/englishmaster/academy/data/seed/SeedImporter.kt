@@ -74,18 +74,29 @@ class SeedImporter(
                     }
 
                     val shardMap = manifest.shards.associateBy { it.file }
-                    fun verifiedBytes(name: String): ByteArray {
+                    fun verifiedText(name: String): String {
                         val entry = shardMap[name] ?: error("Shard $name missing from manifest")
-                        // Default access mode reads both compressed and noCompress entries identically on-device
-                        // and under Robolectric's synthesized asset table.
                         val raw = assets.openSeed("seed/$name").use { it.readBytes() }
-                        val digest = sha256Hex(raw)
-                        check(digest.equals(entry.sha256, ignoreCase = true)) { "SHA-256 mismatch for $name" }
-                        return raw
+                        val isGzip = raw.size >= 2 && raw[0] == 0x1f.toByte() && raw[1] == 0x8b.toByte()
+                        val rawMatches = isGzip && sha256Hex(raw).equals(entry.sha256, ignoreCase = true)
+                        if (rawMatches && entry.jsonSha256.isBlank()) {
+                            return GZIPInputStream(raw.inputStream()).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                        }
+                        // AAPT may strip .gz and decompress (or recompress) the asset stream; in that case verify
+                        // the canonical decoded JSON bytes (seedVersion >= 2), never skipping integrity checks.
+                        val decoded = if (isGzip) GZIPInputStream(raw.inputStream()).use { it.readBytes() } else raw
+                        if (entry.jsonSha256.isNotBlank()) {
+                            check(sha256Hex(decoded).equals(entry.jsonSha256, ignoreCase = true)) {
+                                "SHA-256 mismatch for $name (decoded JSON)"
+                            }
+                            if (entry.jsonBytes > 0L) {
+                                check(decoded.size.toLong() == entry.jsonBytes) { "Decoded byte count mismatch for $name" }
+                            }
+                        } else {
+                            check(rawMatches) { "SHA-256 mismatch for $name" }
+                        }
+                        return decoded.toString(Charsets.UTF_8)
                     }
-
-                    fun verifiedText(name: String): String =
-                        GZIPInputStream(verifiedBytes(name).inputStream()).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
                     val totalSteps = manifest.shards.size.toFloat().coerceAtLeast(1f)
                     var step = 0
@@ -198,7 +209,7 @@ class SeedImporter(
     }
 
     private fun manifestHash(manifest: SeedManifestDto): String =
-        sha256Hex(manifest.shards.joinToString("|") { "${it.file}:${it.sha256}:${it.rowCount}" }.toByteArray(Charsets.UTF_8))
+        sha256Hex(manifest.shards.joinToString("|") { "${it.file}:${it.sha256}:${it.jsonSha256}:${it.rowCount}" }.toByteArray(Charsets.UTF_8))
 
     private fun sha256Hex(bytes: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
