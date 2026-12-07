@@ -55,12 +55,8 @@ class NavigationRoutesSmokeTest {
     val compose = createComposeRule()
 
     private fun pump() {
-        repeat(4) {
-            shadowOf(Looper.getMainLooper()).idle()
-            compose.mainClock.advanceTimeBy(350)
-            compose.waitForIdle()
-        }
-        shadowOf(Looper.getMainLooper()).idle()
+        compose.mainClock.autoAdvance = false
+        repeat(3) { compose.pumpUi(stepMs = 200L, wallSleepMs = 30L) }
     }
 
     @Test
