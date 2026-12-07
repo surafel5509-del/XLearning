@@ -8,6 +8,7 @@ import com.englishmaster.academy.core.common.ThemeMode
 import com.englishmaster.academy.core.common.UiLanguage
 import com.englishmaster.academy.core.datastore.AppPreferences
 import com.englishmaster.academy.data.repository.LoadedExam
+import com.englishmaster.academy.data.repository.resolveActive
 import com.englishmaster.academy.data.seed.SeedStatus
 import com.englishmaster.academy.di.AppContainer
 import com.englishmaster.academy.domain.engine.placement.PlacementResult
@@ -43,7 +44,11 @@ class AppEntryViewModel(container: AppContainer) : AcademyViewModel(container) {
         container.preferences.preferences,
         container.learnerRepository.observeProfiles()
     ) { local, prefs, profiles ->
-        val active = profiles.firstOrNull { it.id == prefs.activeProfileId }
+        val active = resolveActive(prefs.activeProfileId, profiles)?.also { resolvedActive ->
+            if (prefs.activeProfileId != resolvedActive.id) {
+                container.preferences.setActiveProfileId(resolvedActive.id)
+            }
+        }
         local.copy(preferences = prefs, profiles = profiles, activeProfile = active)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppEntryState())
 

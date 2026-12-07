@@ -38,13 +38,18 @@ class LearnerRepository(
     fun observeProfile(id: String?): Flow<LearnerProfile?> =
         if (id == null) flowOf(null) else dao.observeProfile(id).map { it?.toDomain() }
 
-    fun observeActiveProfile(): Flow<LearnerProfile?> = preferences.preferences
-        .map { it.activeProfileId }
-        .flatMapLatest { id -> observeProfile(id) }
+    fun observeActiveProfile(): Flow<LearnerProfile?> =
+        kotlinx.coroutines.flow.combine(preferences.preferences, observeProfiles()) { prefs, profiles ->
+            resolveActive(prefs.activeProfileId, profiles)?.also { active ->
+                if (prefs.activeProfileId != active.id) preferences.setActiveProfileId(active.id)
+            }
+        }
 
     suspend fun getActiveProfile(): LearnerProfile? {
-        val id = preferences.preferences.first().activeProfileId ?: return null
-        return getProfile(id)
+        val stored = preferences.preferences.first().activeProfileId
+        val active = resolveActive(stored, getProfiles()) ?: return null
+        if (stored != active.id) preferences.setActiveProfileId(active.id)
+        return active
     }
 
     suspend fun createProfile(
@@ -683,6 +688,15 @@ class LearnerRepository(
     )
     fun UserAchievementEntity.toDomain() = UserAchievement(profileId, achievementId, unlockedAt, progressValue, claimedXp)
 }
+
+/**
+ * Falls back to a completed profile (then any profile) when DataStore `activeProfileId` is null or points at a
+ * deleted profile, so an interrupted write never leaves the learner stuck with no active profile.
+ */
+fun resolveActive(storedId: String?, profiles: List<LearnerProfile>): LearnerProfile? =
+    profiles.firstOrNull { it.id == storedId }
+        ?: profiles.firstOrNull { it.onboardingCompleted }
+        ?: profiles.firstOrNull()
 
 data class LessonCompletionOutcome(val scorePercent: Int, val stars: Int, val xpEarned: Int, val firstCompletion: Boolean)
 data class ReadingCompletionOutcome(val wpm: Int, val bestWpm: Int, val quizPercent: Int, val xpEarned: Int)

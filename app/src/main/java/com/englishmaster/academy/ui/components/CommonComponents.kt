@@ -237,8 +237,9 @@ fun LinearMeter(
             Text(label, style = MaterialTheme.typography.labelMedium)
             Text(valueText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
+        val safeFraction = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
         LinearProgressIndicator(
-            progress = { fraction.coerceIn(0f, 1f) },
+            progress = { safeFraction },
             modifier = Modifier.fillMaxWidth().height(height).clip(CircleShape),
             color = color,
             trackColor = color.copy(alpha = 0.15f)

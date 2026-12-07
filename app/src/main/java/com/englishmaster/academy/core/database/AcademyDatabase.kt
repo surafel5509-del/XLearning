@@ -121,6 +121,11 @@ abstract class AcademyDatabase : RoomDatabase() {
                 )
                     .addMigrations(*ALL_MIGRATIONS)
                     .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                    .apply {
+                        // Pre-release v1 debug builds may have changed entity columns without a version bump.
+                        // Reset only debug installs (SeedImporter re-imports automatically); release builds stay strict.
+                        if (com.englishmaster.academy.BuildConfig.DEBUG) fallbackToDestructiveMigration()
+                    }
                     .build()
                     .also { instance = it }
             }

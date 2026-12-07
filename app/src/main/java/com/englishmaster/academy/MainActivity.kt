@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.MutableCreationExtras
@@ -41,7 +42,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handleIntent(intent)
 
-        val entryFactory = academyFactory { c -> AppEntryViewModel(c) }
+        val entryFactory = academyFactory(container) { c -> AppEntryViewModel(c) }
         val entryVm = viewModels<AppEntryViewModel> { entryFactory }.value
 
         // Hold the splash only until the fast up-to-date check starts; long first imports show live progress UI.
@@ -91,11 +92,13 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun OnboardingFlow() {
-        val onboardingVm: OnboardingViewModel = viewModel(factory = remember { academyFactory { c -> OnboardingViewModel(c) } })
-        var takingPlacement by remember { mutableStateOf(false) }
+        val onboardingVm: OnboardingViewModel = viewModel(
+            factory = remember(container) { academyFactory(container) { c -> OnboardingViewModel(c) } }
+        )
+        var takingPlacement by rememberSaveable { mutableStateOf(false) }
         val placementVm: PlacementViewModel = viewModel(
             key = "onboarding_placement",
-            factory = remember { academyFactory { c -> PlacementViewModel(c) } }
+            factory = remember(container) { academyFactory(container) { c -> PlacementViewModel(c) } }
         )
 
         if (takingPlacement) {

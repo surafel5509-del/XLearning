@@ -190,10 +190,11 @@ fun AcademyAppShell(
 
 @Composable
 private inline fun <reified VM : androidx.lifecycle.ViewModel> containerVm(
+    container: AppContainer,
     key: String? = null,
     noinline create: (AppContainer) -> VM
 ): VM {
-    val factory = remember(create) { academyFactory(create) }
+    val factory = remember(container) { academyFactory(container, create) }
     return if (key == null) viewModel(factory = factory) else viewModel(key = key, factory = factory)
 }
 
@@ -209,7 +210,7 @@ private fun OnResumeRefresh(onResume: () -> Unit) {
 }
 
 @Composable
-private fun AcademyNavGraph(
+internal fun AcademyNavGraph(
     nav: NavHostController,
     container: AppContainer,
     entry: AppEntryState,
@@ -228,7 +229,7 @@ private fun AcademyNavGraph(
     NavHost(navController = nav, startDestination = Routes.HOME, modifier = modifier) {
         // ---- Top-level destinations ----
         composable(Routes.HOME) {
-            val vm = containerVm { c -> HomeViewModel(c) }
+            val vm = containerVm(container) { c -> HomeViewModel(c) }
             OnResumeRefresh { vm.refresh() }
             HomeScreen(
                 vm = vm,
@@ -245,7 +246,7 @@ private fun AcademyNavGraph(
             )
         }
         composable(Routes.LEARN) {
-            val vm = containerVm { c -> LearnHubViewModel(c) }
+            val vm = containerVm(container) { c -> LearnHubViewModel(c) }
             LearnHubScreen(
                 vm = vm,
                 onOpenLevel = { open(Routes.level(it)) },
@@ -258,7 +259,7 @@ private fun AcademyNavGraph(
             )
         }
         composable(Routes.SKILLS) {
-            val vm = containerVm { c -> SkillsHubViewModel(c) }
+            val vm = containerVm(container) { c -> SkillsHubViewModel(c) }
             SkillsHubScreen(
                 vm = vm,
                 onOpenReading = { open(Routes.READING) },
@@ -270,7 +271,7 @@ private fun AcademyNavGraph(
             )
         }
         composable(Routes.PRACTICE) {
-            val srsVm = containerVm(key = "srs_practice") { c -> SrsHomeViewModel(c) }
+            val srsVm = containerVm(container, key = "srs_practice") { c -> SrsHomeViewModel(c) }
             PracticeHubScreen(
                 srsVm = srsVm,
                 onDaily = { open(Routes.quiz("daily")) },
@@ -284,7 +285,7 @@ private fun AcademyNavGraph(
             )
         }
         composable(Routes.MORE) {
-            val srsVm = containerVm(key = "srs_more") { c -> SrsHomeViewModel(c) }
+            val srsVm = containerVm(container, key = "srs_more") { c -> SrsHomeViewModel(c) }
             val due by srsVm.state.collectAsStateWithLifecycle()
             MoreScreen(
                 profile = entry.activeProfile, dueCount = due.dueCount, onNavigate = open,
@@ -301,17 +302,17 @@ private fun AcademyNavGraph(
         // ---- Curriculum ----
         composable("level/{code}") { e ->
             val code = e.arguments?.getString("code") ?: "A1"
-            val vm = containerVm(key = "level_$code") { c -> LevelMapViewModel(c, code) }
+            val vm = containerVm(container, key = "level_$code") { c -> LevelMapViewModel(c, code) }
             LevelMapScreen(vm, onBack = popOrTop, onOpenLesson = { open(Routes.lesson(it)) }, onOpenExam = { open(Routes.exam(it)) })
         }
         composable("track/{track}") { e ->
             val track = e.arguments?.getString("track") ?: "BUSINESS"
-            val vm = containerVm(key = "track_$track") { c -> TrackViewModel(c, track) }
+            val vm = containerVm(container, key = "track_$track") { c -> TrackViewModel(c, track) }
             TrackScreen(vm, onBack = popOrTop, onOpenLesson = { open(Routes.lesson(it)) }, onOpenExam = { open(Routes.exam(it)) })
         }
         composable("lesson/{id}") { e ->
             val id = e.arguments?.getString("id").orEmpty()
-            val vm = containerVm(key = "lesson_$id") { c -> LessonDetailViewModel(c, id) }
+            val vm = containerVm(container, key = "lesson_$id") { c -> LessonDetailViewModel(c, id) }
             LessonDetailScreen(
                 vm = vm, onBack = popOrTop,
                 onOpenGrammar = { open(Routes.grammarTopic(it)) },
@@ -325,12 +326,12 @@ private fun AcademyNavGraph(
 
         // ---- Lexicon ----
         composable(Routes.DICTIONARY) {
-            val vm = containerVm { c -> DictionaryViewModel(c) }
+            val vm = containerVm(container) { c -> DictionaryViewModel(c) }
             DictionaryScreen(vm, onBack = popOrTop, onOpenWord = { open(Routes.word(it)) })
         }
         composable("word/{id}") { e ->
             val id = e.arguments?.getString("id")?.toLongOrNull() ?: 0L
-            val vm = containerVm(key = "word_$id") { c -> WordDetailViewModel(c, id) }
+            val vm = containerVm(container, key = "word_$id") { c -> WordDetailViewModel(c, id) }
             WordDetailScreen(
                 vm = vm, onBack = popOrTop,
                 onLookupWord = { text ->
@@ -344,12 +345,12 @@ private fun AcademyNavGraph(
             )
         }
         composable(Routes.GRAMMAR) {
-            val vm = containerVm { c -> GrammarViewModel(c) }
+            val vm = containerVm(container) { c -> GrammarViewModel(c) }
             GrammarListScreen(vm, onBack = popOrTop, onOpenTopic = { open(Routes.grammarTopic(it)) })
         }
         composable("grammar/{id}") { e ->
             val id = e.arguments?.getString("id").orEmpty()
-            val vm = containerVm(key = "grammar_$id") { c -> GrammarDetailViewModel(c, id) }
+            val vm = containerVm(container, key = "grammar_$id") { c -> GrammarDetailViewModel(c, id) }
             GrammarDetailScreen(vm, onBack = popOrTop)
         }
         composable(
@@ -357,40 +358,40 @@ private fun AcademyNavGraph(
             arguments = listOf(navArgument("kind") { type = NavType.StringType; nullable = true; defaultValue = null })
         ) { e ->
             val kind = e.arguments?.getString("kind")
-            val vm = containerVm(key = "phrases_$kind") { c -> PhrasesViewModel(c, kind) }
+            val vm = containerVm(container, key = "phrases_$kind") { c -> PhrasesViewModel(c, kind) }
             PhrasesScreen(vm, onBack = popOrTop)
         }
         composable(Routes.PRONUNCIATION) {
-            val vm = containerVm { c -> PronunciationViewModel(c) }
+            val vm = containerVm(container) { c -> PronunciationViewModel(c) }
             PronunciationScreen(vm, onBack = popOrTop)
         }
 
         // ---- Skills ----
         composable(Routes.READING) {
-            val vm = containerVm { c -> ReadingListViewModel(c) }
+            val vm = containerVm(container) { c -> ReadingListViewModel(c) }
             ReadingListScreen(vm, onBack = popOrTop, onOpen = { open(Routes.readingPassage(it)) })
         }
         composable("reading/{id}") { e ->
             val id = e.arguments?.getString("id").orEmpty()
-            val vm = containerVm(key = "reading_$id") { c -> ReadingDetailViewModel(c, id) }
+            val vm = containerVm(container, key = "reading_$id") { c -> ReadingDetailViewModel(c, id) }
             ReadingDetailScreen(vm, onBack = popOrTop, onOpenWord = { open(Routes.word(it)) })
         }
         composable(Routes.LISTENING) {
-            val vm = containerVm { c -> ListeningListViewModel(c) }
+            val vm = containerVm(container) { c -> ListeningListViewModel(c) }
             ListeningListScreen(vm, onBack = popOrTop, onOpen = { open(Routes.listeningTrack(it)) })
         }
         composable("listening/{id}") { e ->
             val id = e.arguments?.getString("id").orEmpty()
-            val vm = containerVm(key = "listening_$id") { c -> ListeningDetailViewModel(c, id) }
+            val vm = containerVm(container, key = "listening_$id") { c -> ListeningDetailViewModel(c, id) }
             ListeningDetailScreen(vm, onBack = popOrTop)
         }
         composable(Routes.SPEAKING) {
-            val vm = containerVm { c -> SpeakingListViewModel(c) }
+            val vm = containerVm(container) { c -> SpeakingListViewModel(c) }
             SpeakingListScreen(vm, onBack = popOrTop, onOpen = { open(Routes.speakingScenario(it)) })
         }
         composable("speaking/{id}") { e ->
             val id = e.arguments?.getString("id").orEmpty()
-            val vm = containerVm(key = "speaking_$id") { c -> SpeakingDetailViewModel(c, id) }
+            val vm = containerVm(container, key = "speaking_$id") { c -> SpeakingDetailViewModel(c, id) }
             SpeakingDetailScreen(vm, onBack = popOrTop)
         }
         composable(
@@ -398,33 +399,33 @@ private fun AcademyNavGraph(
             arguments = listOf(navArgument("taskId") { type = NavType.StringType; nullable = true; defaultValue = null })
         ) { e ->
             val taskId = e.arguments?.getString("taskId")
-            val vm = containerVm(key = "writing_$taskId") { c -> WritingViewModel(c, taskId) }
+            val vm = containerVm(container, key = "writing_$taskId") { c -> WritingViewModel(c, taskId) }
             WritingStudioScreen(vm, onBack = popOrTop, onOpenEntry = { open(Routes.writingEntry(it)) })
         }
         composable("writing_entry/{id}") { e ->
             val id = e.arguments?.getString("id")?.toLongOrNull() ?: 0L
-            val vm = containerVm(key = "wentry_$id") { c -> WritingEntryViewModel(c, id) }
+            val vm = containerVm(container, key = "wentry_$id") { c -> WritingEntryViewModel(c, id) }
             WritingEntryDetailScreen(vm, onBack = popOrTop)
         }
 
         // ---- Assistants ----
         composable(Routes.TRANSLATOR) {
-            val vm = containerVm { c -> TranslatorViewModel(c) }
+            val vm = containerVm(container) { c -> TranslatorViewModel(c) }
             TranslatorScreen(vm, onBack = popOrTop)
         }
         composable(Routes.TUTOR) {
-            val vm = containerVm { c -> TutorViewModel(c) }
+            val vm = containerVm(container) { c -> TutorViewModel(c) }
             TutorScreen(vm, onBack = popOrTop, onOpenRef = openTutorRef)
         }
 
         // ---- Practice, exams & games ----
         composable(Routes.EXAMS) {
-            val vm = containerVm { c -> ExamListViewModel(c) }
+            val vm = containerVm(container) { c -> ExamListViewModel(c) }
             ExamListScreen(vm, onBack = popOrTop, onOpenExam = { open(Routes.exam(it)) }, onPlacement = { open(Routes.placement(fromSettings = true)) })
         }
         composable("exam/{id}") { e ->
             val id = e.arguments?.getString("id").orEmpty()
-            val vm = containerVm(key = "exam_$id") { c -> ExamRunnerViewModel(c, id) }
+            val vm = containerVm(container, key = "exam_$id") { c -> ExamRunnerViewModel(c, id) }
             ExamRunnerScreen(vm, onBack = popOrTop)
         }
         composable(
@@ -440,7 +441,7 @@ private fun AcademyNavGraph(
                 "weakness" -> QuizSessionKind.WEAKNESS
                 else -> QuizSessionKind.CUSTOM
             }
-            val vm = containerVm(key = "quiz_$mode") { c -> PracticeQuizViewModel(c, kind) }
+            val vm = containerVm(container, key = "quiz_$mode") { c -> PracticeQuizViewModel(c, kind) }
             PracticeQuizScreen(vm, onBack = popOrTop)
         }
         composable(
@@ -448,14 +449,14 @@ private fun AcademyNavGraph(
             arguments = listOf(navArgument("fromSettings") { type = NavType.BoolType; defaultValue = true })
         ) { e ->
             val fromSettings = e.arguments?.getBoolean("fromSettings") ?: true
-            val vm = containerVm(key = "placement_main") { c -> PlacementViewModel(c) }
+            val vm = containerVm(container, key = "placement_main") { c -> PlacementViewModel(c) }
             PlacementScreen(
                 vm = vm, activeProfileId = entry.activeProfile?.id, fromSettings = fromSettings,
                 onFinished = popOrTop, onBack = popOrTop
             )
         }
         composable(Routes.GAMES) {
-            val vm = containerVm { c -> GamesHubViewModel(c) }
+            val vm = containerVm(container) { c -> GamesHubViewModel(c) }
             GamesHubScreen(
                 vm = vm, onBack = popOrTop,
                 onPlay = { open(Routes.game(it)) },
@@ -465,7 +466,7 @@ private fun AcademyNavGraph(
         composable("game/{type}") { e ->
             val name = e.arguments?.getString("type") ?: GameType.WORD_MATCHING.name
             val type = GameType.fromName(name)
-            val vm = containerVm(key = "game_$name") { c -> GamePlayViewModel(c, type) }
+            val vm = containerVm(container, key = "game_$name") { c -> GamePlayViewModel(c, type) }
             GamePlayScreen(vm, onBack = popOrTop)
         }
 
@@ -475,12 +476,12 @@ private fun AcademyNavGraph(
             arguments = listOf(navArgument("deckId") { type = NavType.StringType; nullable = true; defaultValue = null })
         ) { e ->
             val deckId = e.arguments?.getString("deckId")
-            val homeVm = containerVm(key = "srs_home") { c -> SrsHomeViewModel(c) }
+            val homeVm = containerVm(container, key = "srs_home") { c -> SrsHomeViewModel(c) }
             var activeDeck by remember { mutableStateOf(deckId) }
             var sessionMaxNew by remember { mutableStateOf<Int?>(null) }
             if (sessionMaxNew != null || activeDeck != null) {
                 val sessionKey = "${activeDeck}_${sessionMaxNew}"
-                val sessionVm = containerVm(key = "srs_session_$sessionKey") { c -> SrsSessionViewModel(c, activeDeck, sessionMaxNew ?: 8) }
+                val sessionVm = containerVm(container, key = "srs_session_$sessionKey") { c -> SrsSessionViewModel(c, activeDeck, sessionMaxNew ?: 8) }
                 SrsSessionScreen(sessionVm, onBack = { activeDeck = null; sessionMaxNew = null })
             } else {
                 SrsHomeScreen(
@@ -494,7 +495,7 @@ private fun AcademyNavGraph(
             }
         }
         composable(Routes.DECKS) {
-            val vm = containerVm { c -> DecksViewModel(c) }
+            val vm = containerVm(container) { c -> DecksViewModel(c) }
             DecksScreen(vm, onBack = popOrTop, onStudyDeck = { open(Routes.flashcards(it)) })
         }
         composable(
@@ -503,7 +504,7 @@ private fun AcademyNavGraph(
         ) { e ->
             val tabName = e.arguments?.getString("tab") ?: "mistakes"
             val tabIdx = when (tabName) { "words" -> 1; "notes" -> 2; "bookmarks" -> 3; else -> 0 }
-            val vm = containerVm { c -> NotebookViewModel(c) }
+            val vm = containerVm(container) { c -> NotebookViewModel(c) }
             NotebookScreen(
                 vm = vm, initialTab = tabIdx, onBack = popOrTop,
                 onOpenBookmark = openBookmark,
@@ -514,7 +515,7 @@ private fun AcademyNavGraph(
         }
         composable("note/{id}") { e ->
             val noteId = e.arguments?.getString("id")?.toLongOrNull() ?: 0L
-            val vm = containerVm(key = "notebook_for_note_$noteId") { c -> NotebookViewModel(c) }
+            val vm = containerVm(container, key = "notebook_for_note_$noteId") { c -> NotebookViewModel(c) }
             val nb by vm.state.collectAsStateWithLifecycle()
             LaunchedEffect(nb.notes, noteId) {
                 nb.notes.firstOrNull { it.id == noteId }?.let { vm.setQuery(it.title) }
@@ -528,13 +529,13 @@ private fun AcademyNavGraph(
             )
         }
         composable(Routes.SEARCH) {
-            val vm = containerVm { c -> GlobalSearchViewModel(c) }
+            val vm = containerVm(container) { c -> GlobalSearchViewModel(c) }
             GlobalSearchScreen(vm, onBack = popOrTop, onOpenResult = openSearchResult)
         }
 
         // ---- Stats, Achievements, Settings, Profiles, Backup, About ----
         composable(Routes.STATS) {
-            val vm = containerVm { c -> StatsViewModel(c) }
+            val vm = containerVm(container) { c -> StatsViewModel(c) }
             StatsScreen(
                 vm = vm, onBack = popOrTop,
                 onOpenAchievements = { open(Routes.ACHIEVEMENTS) },
@@ -543,11 +544,11 @@ private fun AcademyNavGraph(
             )
         }
         composable(Routes.ACHIEVEMENTS) {
-            val vm = containerVm { c -> StatsViewModel(c) }
+            val vm = containerVm(container) { c -> StatsViewModel(c) }
             AchievementsScreen(vm, onBack = popOrTop)
         }
         composable(Routes.SETTINGS) {
-            val vm = containerVm { c -> SettingsViewModel(c) }
+            val vm = containerVm(container) { c -> SettingsViewModel(c) }
             SettingsScreen(
                 vm = vm, onBack = popOrTop,
                 onPlacement = { open(Routes.placement(fromSettings = true)) },
@@ -556,11 +557,11 @@ private fun AcademyNavGraph(
             )
         }
         composable(Routes.PROFILES) {
-            val vm = containerVm { c -> ProfilesViewModel(c) }
+            val vm = containerVm(container) { c -> ProfilesViewModel(c) }
             ProfilesScreen(vm, onBack = popOrTop, onNoProfiles = popOrTop)
         }
         composable(Routes.BACKUP) {
-            val vm = containerVm { c -> BackupViewModel(c) }
+            val vm = containerVm(container) { c -> BackupViewModel(c) }
             BackupScreen(vm, onBack = popOrTop, onRestored = { })
         }
         composable(Routes.ABOUT) {

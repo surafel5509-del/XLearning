@@ -11,6 +11,7 @@ import com.englishmaster.academy.core.audio.SpeechOutcome
 import com.englishmaster.academy.core.common.Accent
 import com.englishmaster.academy.di.AppContainer
 import java.util.Locale
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,16 +36,19 @@ fun formatMs(ms: Long): String = formatClock((ms / 1000L).toInt())
 
 fun Int.percentOf(total: Int): Int = if (total <= 0) 0 else ((this * 100f) / total).roundToInt()
 
-/** Inline ViewModel factory bound to an AppContainer; avoids any DI framework. */
+/**
+ * Inline ViewModel factory bound explicitly to an [AppContainer]; avoids any DI framework.
+ *
+ * Passing [container] directly is essential inside Navigation Compose: each `composable` destination is hosted by a
+ * `NavBackStackEntry` ViewModelStoreOwner whose `defaultViewModelCreationExtras` does NOT inherit overrides from
+ * `MainActivity`. Looking up a custom CreationExtras key there crashed immediately after onboarding ("Start learning")
+ * with `AppContainer missing from CreationExtras`.
+ */
 inline fun <reified VM : ViewModel> academyFactory(
+    container: AppContainer,
     crossinline create: (AppContainer) -> VM
 ): ViewModelProvider.Factory = viewModelFactory {
-    initializer {
-        val container = checkNotNull(this[AcademyViewModelKeys.CONTAINER]) {
-            "AppContainer missing from CreationExtras"
-        }
-        create(container)
-    }
+    initializer { create(container) }
 }
 
 object AcademyViewModelKeys {
@@ -95,7 +99,11 @@ abstract class AcademyViewModel(
 
     fun launchSafe(onError: ((Throwable) -> Unit)? = null, block: suspend () -> Unit) {
         viewModelScope.launch {
-            runCatching { block() }.onFailure { t ->
+            try {
+                block()
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
                 if (onError != null) onError(t) else notifyUser(t.message ?: "Something went wrong")
             }
         }
