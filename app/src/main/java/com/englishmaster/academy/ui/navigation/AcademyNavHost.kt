@@ -181,7 +181,7 @@ fun AcademyAppShell(
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                     )
                                 },
-                                colors = academyNavItemColors(),
+                                colors = academyNavRailColors(),
                                 modifier = Modifier.padding(vertical = 4.dp).testTag("top_nav_${d.route}")
                             )
                         }
@@ -215,7 +215,7 @@ fun AcademyAppShell(
                                             maxLines = 1
                                         )
                                     },
-                                    colors = academyNavItemColors(),
+                                    colors = academyNavBarColors(),
                                     modifier = Modifier.testTag("top_nav_${d.route}")
                                 )
                             }
@@ -231,7 +231,16 @@ fun AcademyAppShell(
 }
 
 @Composable
-private fun academyNavItemColors(): NavigationBarItemColors = NavigationBarItemDefaults.colors(
+private fun academyNavBarColors(): NavigationBarItemColors = NavigationBarItemDefaults.colors(
+    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    selectedTextColor = MaterialTheme.colorScheme.primary,
+    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+)
+
+@Composable
+private fun academyNavRailColors(): NavigationRailItemColors = NavigationRailItemDefaults.colors(
     selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
     selectedTextColor = MaterialTheme.colorScheme.primary,
     indicatorColor = MaterialTheme.colorScheme.primaryContainer,

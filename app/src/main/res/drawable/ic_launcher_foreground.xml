@@ -11,33 +11,33 @@
             android:fillColor="#FFFFFF" />
         <path
             android:pathData="M54,41 L54,79"
-            android:strokeColor="#6C4CF1"
+            android:strokeColor="#4F46E5"
             android:strokeWidth="2.8"
             android:strokeLineCap="round" />
         <path
             android:pathData="M29,46 C36,44 43,45 48,48 M29,53 C36,51 43,52 48,55 M29,60 C36,58 43,59 48,62"
-            android:strokeColor="#B7A8FF"
+            android:strokeColor="#C7D2FE"
             android:strokeWidth="2.4"
             android:strokeLineCap="round" />
         <path
             android:pathData="M60,48 C65,45 72,44 79,46 M60,55 C65,52 72,51 79,53 M60,62 C65,59 72,58 79,60"
-            android:strokeColor="#7CC4FA"
+            android:strokeColor="#99F6E4"
             android:strokeWidth="2.4"
             android:strokeLineCap="round" />
         <!-- Graduation mortarboard -->
         <path
             android:pathData="M18,28 L54,16 L90,28 L54,40 Z"
-            android:fillColor="#8B6CFF" />
+            android:fillColor="#A5B4FC" />
         <path
             android:pathData="M33,33 L33,44 C43,50 65,50 75,44 L75,33 L54,40 Z"
-            android:fillColor="#4F8FF7" />
+            android:fillColor="#5EEAD4" />
         <path
             android:pathData="M88,29 L88,44"
-            android:strokeColor="#FFD166"
+            android:strokeColor="#FCD34D"
             android:strokeWidth="2.8"
             android:strokeLineCap="round" />
         <path
             android:pathData="M85,46 L88,43 L91,46 L88,50 Z"
-            android:fillColor="#FFD166" />
+            android:fillColor="#FCD34D" />
     </group>
 </vector>
