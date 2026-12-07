@@ -130,15 +130,59 @@ class BackupManagerTest {
     @Test
     fun `re-importing same profile in merge mode is idempotent`() = runTest {
         val hannaId = seedLocalHanna()
+        val noteId = db.notebookDao().observeNotes(hannaId).first().single().id
+        val activityId = db.learnerDao().getAllActivities(hannaId).single().id
+        assertThat(noteId).isEqualTo(activityId) // independent per-table sequences both start at 1
         val exported = mgr.serializeEnvelope(mgr.collectPayload())
 
         repeat(2) {
             val r = mgr.restoreFromText(exported, BackupImportMode.MERGE)
             assertWithMessage("same-profile MERGE restore outcome: %s", r).that(r).isInstanceOf(AppResult.Success::class.java)
         }
-        assertThat(db.notebookDao().observeNotes(hannaId).first()).hasSize(1)
-        assertThat(db.learnerDao().getAllActivities(hannaId)).hasSize(1)
+        val notes = db.notebookDao().observeNotes(hannaId).first()
+        val activities = db.learnerDao().getAllActivities(hannaId)
+        assertThat(notes).hasSize(1)
+        assertThat(notes.single().id).isEqualTo(noteId)
+        assertThat(activities).hasSize(1)
+        assertThat(activities.single().id).isEqualTo(activityId)
         assertThat(db.learnerDao().getProfiles()).hasSize(1)
+    }
+
+    @Test
+    fun `merge tracks auto increment ids independently per table`() = runTest {
+        val hanna = container.learnerRepository.createProfile(displayName = "Hanna", level = CefrLevel.A1)
+        container.learnerRepository.recordActivity(
+            hanna.id, "PRACTICE", Skill.VOCABULARY, "q1", "Hanna activity", 10, 30, 1, 1
+        )
+        val hannaActivityId = db.learnerDao().getAllActivities(hanna.id).single().id // 1L; no local notes yet
+
+        val foreignId = "profile_device_c"
+        val payload = LearnerBackupPayload(
+            activeProfileId = foreignId,
+            profiles = listOf(db.learnerDao().getProfile(hanna.id)!!.copy(id = foreignId, displayName = "Dawit")),
+            notes = listOf(
+                NoteEntity(
+                    id = hannaActivityId, profileId = foreignId, title = "Dawit note", body = "Greetings",
+                    linkedType = null, linkedId = null, tagsJson = "[]", colorKey = "teal",
+                    isPinned = false, createdAt = now, updatedAt = now
+                )
+            ),
+            activities = listOf(
+                ActivityLogEntity(
+                    id = hannaActivityId, profileId = foreignId, date = "2026-12-05", timestamp = now,
+                    activityType = "PRACTICE", skill = "VOCABULARY", refId = "q2", title = "Dawit activity",
+                    xpEarned = 10, durationSeconds = 30, correctCount = 1, totalCount = 1, metadataJson = "{}"
+                )
+            )
+        )
+        val r = mgr.restoreFromText(mgr.serializeEnvelope(payload), BackupImportMode.MERGE)
+        assertWithMessage("cross-table MERGE outcome: %s", r).that(r).isInstanceOf(AppResult.Success::class.java)
+
+        // notes table had no local row #1 -> Dawit's note keeps #1; activities table did -> Dawit's activity remaps.
+        assertThat(db.notebookDao().observeNotes(foreignId).first().single().id).isEqualTo(hannaActivityId)
+        val dawitActivityId = db.learnerDao().getAllActivities(foreignId).single().id
+        assertThat(dawitActivityId).isNotEqualTo(hannaActivityId)
+        assertThat(db.learnerDao().getAllActivities(hanna.id).single().title).isEqualTo("Hanna activity")
     }
 
     @Test

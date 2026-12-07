@@ -295,37 +295,34 @@ class BackupManager(
             val validProfileIds = p.profiles.map { it.id }.toSet()
             val active = p.activeProfileId?.takeIf { it in validProfileIds } ?: p.profiles.firstOrNull()?.id
 
-            // Snapshot existing auto-increment IDs BEFORE opening the write transaction: collecting Room
-            // invalidation Flows inside withTransaction can hop dispatchers outside the transaction context.
-            // In MERGE mode colliding cross-profile IDs are re-inserted as id = 0 so SQLite allocates fresh IDs.
-            val usedAutoIds = mutableSetOf<Long>()
-            val ownedAutoIds = mutableSetOf<Pair<String, Long>>()
+            // Each SQLite table has an INDEPENDENT auto-increment sequence (activity #1 and note #1 coexist).
+            // Track used/owned/incoming IDs per table so same-profile re-imports stay idempotent and only
+            // same-table cross-profile collisions are re-inserted as id = 0 for fresh allocation.
+            // Snapshot BEFORE opening the write transaction: collecting Room invalidation Flows inside
+            // withTransaction can hop dispatchers outside the transaction context.
+            val examAttemptIds = AutoIdSpace()
+            val activityIds = AutoIdSpace()
+            val gameSessionIds = AutoIdSpace()
+            val tutorMessageIds = AutoIdSpace()
+            val customCardIds = AutoIdSpace()
+            val mistakeIds = AutoIdSpace()
+            val writingEntryIds = AutoIdSpace()
+            val noteIds = AutoIdSpace()
             if (mode == BackupImportMode.MERGE) {
                 val lDao = db.learnerDao()
                 val sDao = db.studyDao()
                 val nDao = db.notebookDao()
-                fun register(pid: String, id: Long) {
-                    if (id > 0L) { usedAutoIds.add(id); ownedAutoIds.add(pid to id) }
-                }
                 for (prof in lDao.getProfiles()) {
                     val pid = prof.id
-                    lDao.observeExamAttempts(pid).first().forEach { register(pid, it.id) }
-                    lDao.getAllActivities(pid).forEach { register(pid, it.id) }
-                    lDao.observeGameSessions(pid, 5000).first().forEach { register(pid, it.id) }
-                    lDao.observeTutorMessages(pid, 5000).first().forEach { register(pid, it.id) }
-                    sDao.getAllCustomCards(pid).forEach { register(pid, it.id) }
-                    sDao.observeMistakes(pid).first().forEach { register(pid, it.id) }
-                    nDao.getWritingEntries(pid).forEach { register(pid, it.id) }
-                    nDao.observeNotes(pid).first().forEach { register(pid, it.id) }
+                    lDao.observeExamAttempts(pid).first().forEach { examAttemptIds.register(pid, it.id) }
+                    lDao.getAllActivities(pid).forEach { activityIds.register(pid, it.id) }
+                    lDao.observeGameSessions(pid, 5000).first().forEach { gameSessionIds.register(pid, it.id) }
+                    lDao.observeTutorMessages(pid, 5000).first().forEach { tutorMessageIds.register(pid, it.id) }
+                    sDao.getAllCustomCards(pid).forEach { customCardIds.register(pid, it.id) }
+                    sDao.observeMistakes(pid).first().forEach { mistakeIds.register(pid, it.id) }
+                    nDao.getWritingEntries(pid).forEach { writingEntryIds.register(pid, it.id) }
+                    nDao.observeNotes(pid).first().forEach { noteIds.register(pid, it.id) }
                 }
-            }
-            val seenIncoming = mutableSetOf<Pair<String, Long>>()
-
-            // Same-profile rows keep their ID (idempotent re-import); cross-profile or duplicate IDs get fresh IDs.
-            fun remap(pid: String, id: Long): Long {
-                if (id <= 0L || !seenIncoming.add(pid to id)) return 0L
-                if ((pid to id) in ownedAutoIds) return id
-                return if (usedAutoIds.add(id)) id else 0L
             }
 
             db.withTransaction {
@@ -341,23 +338,30 @@ class BackupManager(
                 }
                 p.profiles.forEach { lDao.upsertProfile(it) }
                 p.lessonProgress.filter { it.profileId in validProfileIds }.forEach { lDao.upsertLessonProgress(it) }
-                p.examAttempts.filter { it.profileId in validProfileIds }.forEach { lDao.insertExamAttempt(it.copy(id = remap(it.profileId, it.id))) }
+                p.examAttempts.filter { it.profileId in validProfileIds }
+                    .forEach { lDao.insertExamAttempt(it.copy(id = examAttemptIds.remap(it.profileId, it.id))) }
                 p.readingProgress.filter { it.profileId in validProfileIds }.forEach { lDao.upsertReadingProgress(it) }
                 p.listeningProgress.filter { it.profileId in validProfileIds }.forEach { lDao.upsertListeningProgress(it) }
                 p.speakingProgress.filter { it.profileId in validProfileIds }.forEach { lDao.upsertSpeakingProgress(it) }
-                p.activities.filter { it.profileId in validProfileIds }.forEach { lDao.insertActivity(it.copy(id = remap(it.profileId, it.id))) }
-                p.gameSessions.filter { it.profileId in validProfileIds }.forEach { lDao.insertGameSession(it.copy(id = remap(it.profileId, it.id))) }
-                p.tutorMessages.filter { it.profileId in validProfileIds }.forEach { lDao.insertTutorMessage(it.copy(id = remap(it.profileId, it.id))) }
+                p.activities.filter { it.profileId in validProfileIds }
+                    .forEach { lDao.insertActivity(it.copy(id = activityIds.remap(it.profileId, it.id))) }
+                p.gameSessions.filter { it.profileId in validProfileIds }
+                    .forEach { lDao.insertGameSession(it.copy(id = gameSessionIds.remap(it.profileId, it.id))) }
+                p.tutorMessages.filter { it.profileId in validProfileIds }
+                    .forEach { lDao.insertTutorMessage(it.copy(id = tutorMessageIds.remap(it.profileId, it.id))) }
                 sDao.upsertVocabProgressBatch(p.vocabProgress.filter { it.profileId in validProfileIds })
                 val validDeckIds = p.flashcardDecks.map { it.id }.toSet()
                 p.flashcardDecks.filter { it.profileId in validProfileIds }.forEach { sDao.upsertDeck(it) }
                 p.customFlashcards.filter { it.profileId in validProfileIds && it.deckId in validDeckIds }
-                    .forEach { sDao.upsertCustomCard(it.copy(id = remap(it.profileId, it.id))) }
-                p.mistakes.filter { it.profileId in validProfileIds }.forEach { sDao.insertMistake(it.copy(id = remap(it.profileId, it.id))) }
+                    .forEach { sDao.upsertCustomCard(it.copy(id = customCardIds.remap(it.profileId, it.id))) }
+                p.mistakes.filter { it.profileId in validProfileIds }
+                    .forEach { sDao.insertMistake(it.copy(id = mistakeIds.remap(it.profileId, it.id))) }
                 p.studyPlans.filter { it.profileId in validProfileIds }.forEach { sDao.upsertStudyPlan(it) }
                 sDao.upsertUserAchievements(p.userAchievements.filter { it.profileId in validProfileIds })
-                p.writingEntries.filter { it.profileId in validProfileIds }.forEach { nDao.upsertWritingEntry(it.copy(id = remap(it.profileId, it.id))) }
-                p.notes.filter { it.profileId in validProfileIds }.forEach { nDao.upsertNote(it.copy(id = remap(it.profileId, it.id))) }
+                p.writingEntries.filter { it.profileId in validProfileIds }
+                    .forEach { nDao.upsertWritingEntry(it.copy(id = writingEntryIds.remap(it.profileId, it.id))) }
+                p.notes.filter { it.profileId in validProfileIds }
+                    .forEach { nDao.upsertNote(it.copy(id = noteIds.remap(it.profileId, it.id))) }
                 p.bookmarks.filter { it.profileId in validProfileIds }.forEach { nDao.upsertBookmark(it) }
             }
 
@@ -405,4 +409,24 @@ class BackupManager(
     private fun sha256(text: String): String =
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+
+    /** Auto-increment ID ownership & dedup state for ONE table during a single MERGE restore. */
+    private class AutoIdSpace {
+        private val used = mutableSetOf<Long>()
+        private val owned = mutableSetOf<Pair<String, Long>>()
+        private val seenIncoming = mutableSetOf<Pair<String, Long>>()
+
+        fun register(profileId: String, id: Long) {
+            if (id > 0L) {
+                used.add(id)
+                owned.add(profileId to id)
+            }
+        }
+
+        fun remap(profileId: String, id: Long): Long {
+            if (id <= 0L || !seenIncoming.add(profileId to id)) return 0L
+            if ((profileId to id) in owned) return id
+            return if (used.add(id)) id else 0L
+        }
+    }
 }
