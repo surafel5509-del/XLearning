@@ -39,7 +39,8 @@ import org.robolectric.annotation.LooperMode
 
 /**
  * End-to-end compact-phone workflow over the real bundled seed, real Room DB and real container DI:
- * (a) off-main rapid double invocation proves FocusSessionViewModel's in-flight guard writes exactly once;
+ * (a) off-main rapid double invocation proves FocusSessionViewModel's in-flight guard writes exactly once
+ *     against the real dashboard-generated plan and freezes it as MANUAL (no shape changes on later loads);
  * (b) Home → Focus Session (UI completion, pause, skip) → back to Home → Learn / Skills / Practice hubs
  *     → More → Focus Session deep link.
  */
@@ -73,15 +74,12 @@ class FocusAndHubsWorkflowTest {
         val db = RobolectricTestSupport.inMemoryDb(app)
         val container = RobolectricTestSupport.container(app, db)
         try {
-            val (entry, profileId, initialDone, totalTasks) = runBlocking {
+            // Let the real first dashboard load generate the plan (same path as onboarding → Home / Focus),
+            // rather than pre-seeding a synthetic plan without nextLesson/weaknesses that AUTO-regen would replace.
+            val (entry, profileId) = runBlocking {
                 val imported = container.seedImporter.ensureImported()
                 assertThat(imported).isInstanceOf(AppResult.Success::class.java)
                 val profile = container.learnerRepository.createProfile("Focus Learner", CefrLevel.A1)
-                val plan = container.analyticsRepository.getOrGeneratePlan(profile, null, emptyList())
-                assertThat(plan).isNotNull()
-                assertThat(plan!!.tasks.size).isAtLeast(2)
-                val openCount = plan.tasks.count { !it.completed }
-                assertThat(openCount).isAtLeast(2)
                 val state = AppEntryState(
                     preferences = container.preferences.preferences.first(),
                     seed = (imported as AppResult.Success).data.copy(inProgress = false),
@@ -89,16 +87,22 @@ class FocusAndHubsWorkflowTest {
                     activeProfile = profile,
                     resolved = true
                 )
-                Quad(state, profile.id, plan.tasks.count { it.completed }, plan.tasks.size)
+                state to profile.id
             }
 
             // (a) Off-main rapid double call: call 1 flips `updatingTask` synchronously before Main runs;
             // call 2 is rejected immediately, even with Unconfined test dispatchers.
             val guardVm = FocusSessionViewModel(container)
-            awaitWall("guard VM initial plan load") {
+            awaitWall("guard VM initial dashboard-generated plan") {
                 val s = guardVm.state.value
-                !s.loading && s.currentTask != null
+                !s.loading && s.plan != null && s.currentTask != null
             }
+            val generated = runBlocking { container.learnerRepository.getStudyPlan(profileId) }!!
+            assertThat(generated.tasks).isEqualTo(guardVm.state.value.plan!!.tasks)
+            val totalTasks = generated.tasks.size
+            val initialDone = generated.tasks.count { it.completed }
+            assertThat(totalTasks - initialDone).isAtLeast(1)
+
             guardVm.completeCurrentAndAdvance()
             assertThat(guardVm.state.value.updatingTask).isTrue()
             guardVm.completeCurrentAndAdvance()
@@ -111,7 +115,8 @@ class FocusAndHubsWorkflowTest {
             repeat(4) { pumpMain() }
             val guardedPlan = runBlocking { container.learnerRepository.getStudyPlan(profileId) }!!
             assertThat(guardedPlan.tasks.count { it.completed }).isEqualTo(initialDone + 1)
-            assertThat(guardedPlan.tasks).hasSize(totalTasks)
+            assertThat(guardedPlan.tasks.map { it.id }).isEqualTo(generated.tasks.map { it.id })
+            assertThat(guardedPlan.generatedBy).isEqualTo("MANUAL")
 
             // (b) Full shell workflow on a compact phone viewport (bottom navigation).
             compose.setContent {
@@ -128,28 +133,42 @@ class FocusAndHubsWorkflowTest {
             compose.awaitMatcher(hasTestTag("home_root_list"), wallTimeoutMs = 30_000L, description = "Home command center")
             compose.onNodeWithText("Hello, Focus Learner!").assertIsDisplayed()
             compose.awaitMatcher(hasTestTag("home_start_focus"), wallTimeoutMs = 15_000L, description = "Home Focus CTA")
+            // Home's dashboard load must keep the MANUAL plan intact (same IDs, no regeneration).
+            val afterHomeLoad = runBlocking { container.learnerRepository.getStudyPlan(profileId) }!!
+            assertThat(afterHomeLoad.generatedBy).isEqualTo("MANUAL")
+            assertThat(afterHomeLoad.tasks.map { it.id }).isEqualTo(generated.tasks.map { it.id })
+            assertThat(afterHomeLoad.tasks.count { it.completed }).isEqualTo(initialDone + 1)
+
             compose.onNodeWithTag("home_start_focus").assertIsDisplayed().performClick()
-
             compose.awaitMatcher(hasTestTag("focus_session_root"), wallTimeoutMs = 20_000L, description = "Focus Session runner")
-            compose.awaitMatcher(hasTestTag("focus_complete_next"), wallTimeoutMs = 20_000L, description = "Focus complete CTA")
-            compose.onNodeWithTag("focus_pause_toggle").assertIsDisplayed()
-            compose.onNodeWithTag("focus_open_activity").assertIsDisplayed()
-            compose.onNodeWithTag("focus_skip").assertIsDisplayed()
 
-            val beforeUiClick = runBlocking { container.learnerRepository.getStudyPlan(profileId) }!!.tasks.count { it.completed }
-            compose.onNodeWithTag("focus_complete_next").performClick()
-            compose.awaitCondition("UI completion persisted", wallTimeoutMs = 10_000L) {
-                val stored = runBlocking { container.learnerRepository.getStudyPlan(profileId) }
-                stored != null && stored.tasks.count { it.completed } == beforeUiClick + 1
+            val remainingOpen = totalTasks - (initialDone + 1)
+            if (remainingOpen > 0) {
+                compose.awaitMatcher(hasTestTag("focus_complete_next"), wallTimeoutMs = 20_000L, description = "Focus complete CTA")
+                compose.onNodeWithTag("focus_pause_toggle").assertIsDisplayed()
+                compose.onNodeWithTag("focus_open_activity").assertIsDisplayed()
+                compose.onNodeWithTag("focus_skip").assertIsDisplayed()
+
+                val beforeUiClick = runBlocking { container.learnerRepository.getStudyPlan(profileId) }!!.tasks.count { it.completed }
+                compose.onNodeWithTag("focus_complete_next").performClick()
+                compose.awaitCondition("UI completion persisted", wallTimeoutMs = 10_000L) {
+                    val stored = runBlocking { container.learnerRepository.getStudyPlan(profileId) }
+                    stored != null && stored.tasks.count { it.completed } == beforeUiClick + 1 &&
+                        stored.generatedBy == "MANUAL" && stored.tasks.size == totalTasks
+                }
+
+                // Pause + skip keep the runner interactive without mutating completed counts again.
+                compose.onNodeWithTag("focus_pause_toggle").performClick()
+                compose.pumpUi(stepMs = 120L, wallSleepMs = 40L)
+                compose.onNodeWithTag("focus_skip").performClick()
+                compose.pumpUi(stepMs = 120L, wallSleepMs = 40L)
+                val afterSkip = runBlocking { container.learnerRepository.getStudyPlan(profileId) }!!
+                assertThat(afterSkip.tasks.count { it.completed }).isEqualTo(beforeUiClick + 1)
+            } else {
+                // All tasks already done → summary state renders its return CTA.
+                compose.awaitMatcher(hasTestTag("focus_finish_back"), wallTimeoutMs = 15_000L, description = "Focus summary CTA")
+                compose.onNodeWithTag("focus_finish_back").assertIsDisplayed()
             }
-
-            // Pause + skip keep the runner interactive without mutating completed counts again.
-            compose.onNodeWithTag("focus_pause_toggle").performClick()
-            compose.pumpUi(stepMs = 120L, wallSleepMs = 40L)
-            compose.onNodeWithTag("focus_skip").performClick()
-            compose.pumpUi(stepMs = 120L, wallSleepMs = 40L)
-            val afterSkip = runBlocking { container.learnerRepository.getStudyPlan(profileId) }!!
-            assertThat(afterSkip.tasks.count { it.completed }).isEqualTo(beforeUiClick + 1)
 
             // Back to Home (ON_RESUME refresh) and through every upgraded top-level hub.
             compose.onNodeWithContentDescription("Back").assertIsDisplayed().performClick()
@@ -175,6 +194,4 @@ class FocusAndHubsWorkflowTest {
             db.close()
         }
     }
-
-    private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 }
