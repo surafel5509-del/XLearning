@@ -461,7 +461,7 @@ class LearnerRepository(
         dao.insertTutorMessage(
             TutorMessageEntity(
                 profileId = profileId, role = role, content = content, intent = intent,
-                refsJson = SeedCodecs.encode(refs), timestamp = clock.nowMillis()
+                refsJson = SeedCodecs.encode(refs.map { it.toDto() }), timestamp = clock.nowMillis()
             )
         )
     }
@@ -670,14 +670,16 @@ class LearnerRepository(
         id, profileId, GameType.fromName(gameType), score, stars, opponentScore, won, xpEarned, playedAt
     )
     fun TutorMessageEntity.toDomain() = TutorChatMessage(
-        id, profileId, role, content, intent, SeedCodecs.decode(refsJson, emptyList()), timestamp
+        id, profileId, role, content, intent,
+        SeedCodecs.decode<List<TutorRefDto>>(refsJson, emptyList()).map { it.toDomain() }, timestamp
     )
     fun StudyPlanEntity.toDomain() = StudyPlan(
         profileId, LocalDate.parse(date), targetMinutes, completedMinutes,
-        SeedCodecs.decode(tasksJson, emptyList()), generatedBy
+        SeedCodecs.decode<List<PlanTaskDto>>(tasksJson, emptyList()).map { it.toDomain() }, generatedBy
     )
     fun StudyPlan.toEntity() = StudyPlanEntity(
-        profileId, date.toString(), targetMinutes, completedMinutes, SeedCodecs.encode(tasks), generatedBy
+        profileId, date.toString(), targetMinutes, completedMinutes,
+        SeedCodecs.encode(tasks.map { it.toDto() }), generatedBy
     )
     fun UserAchievementEntity.toDomain() = UserAchievement(profileId, achievementId, unlockedAt, progressValue, claimedXp)
 }

@@ -106,11 +106,27 @@ class PackagedSeedIntegrationTest {
         val tutor = container.createTutorEngine()
         val reply = tutor.respond("help", TutorContext(profile.id, profile.displayName, profile.currentLevel))
         assertThat(reply.text.lowercase()).contains("offline")
+        val grounded = tutor.respond(
+            "explain present perfect", TutorContext(profile.id, profile.displayName, profile.currentLevel)
+        )
+        assertThat(grounded.refs).isNotEmpty()
+        container.learnerRepository.saveTutorMessage(
+            profile.id, "assistant", grounded.text, grounded.intent.name, grounded.refs
+        )
+        val savedChat = container.learnerRepository.getRecentTutorMessages(profile.id, limit = 5).last()
+        assertThat(savedChat.refs).isEqualTo(grounded.refs)
 
-        // Dashboard + planner generate a plan for the new profile.
+        // Dashboard + planner generate a plan for the new profile; tasksJson round-trips via PlanTaskDto.
         val dash = container.analyticsRepository.loadDashboard(profile)
         assertThat(dash.studyPlan).isNotNull()
         assertThat(dash.profile.id).isEqualTo(profile.id)
+        val plan = dash.studyPlan!!
+        assertThat(plan.tasks).isNotEmpty()
+        val toggled = plan.copy(
+            tasks = plan.tasks.mapIndexed { i, task -> if (i == 0) task.copy(completed = true) else task }
+        )
+        container.learnerRepository.saveStudyPlan(toggled)
+        assertThat(container.learnerRepository.getStudyPlan(profile.id, plan.date)).isEqualTo(toggled)
 
         // Re-import (force) keeps vocabulary FTS contentId == vocabulary.id after clear + reinsert.
         val forced = container.seedImporter.ensureImported(force = true)
