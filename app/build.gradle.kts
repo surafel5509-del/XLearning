@@ -72,9 +72,12 @@ android {
                 "META-INF/LICENSE-notice.md"
             )
         }
-        // Bundled MP3s and pre-gzipped seed packs are already compressed; openFd() needs uncompressed entries.
-        noCompress += setOf("mp3", "gz")
         jniLibs { useLegacyPackaging = false }
+    }
+
+    // Bundled MP3s and pre-gzipped seed packs are already compressed; openFd() needs uncompressed entries.
+    androidResources {
+        noCompress += setOf("mp3", "gz")
     }
 
     testOptions {
