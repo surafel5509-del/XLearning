@@ -27,7 +27,7 @@ jobs:
 
   gradle-build-test-lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -53,14 +53,18 @@ jobs:
         run: GRADLE_STEP_LOG=/tmp/gradle-test.log bash tools/ci_run_gradle.sh :app:testDebugUnitTest
       - name: Android Lint
         run: GRADLE_STEP_LOG=/tmp/gradle-lint.log bash tools/ci_run_gradle.sh :app:lintDebug
-      - name: Upload debug APK & reports
+      - name: Release build (R8 + resource shrinking, unsigned)
+        run: GRADLE_STEP_LOG=/tmp/gradle-release.log bash tools/ci_run_gradle.sh :app:assembleRelease
+      - name: Upload APKs, Room schema & reports
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: debug-apk-and-reports
+          name: apks-schemas-and-reports
           if-no-files-found: ignore
           path: |
             app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/mapping/release/missing_rules.txt
             app/build/reports/tests/
             app/build/test-results/
             app/build/reports/lint-results*

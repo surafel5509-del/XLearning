@@ -1,127 +1,128 @@
 # Build & Verification Guide
 
-This document separates **checks executed in the Arena sandbox** from **checks that require an Android SDK + Gradle
-dependency downloads**. No Gradle task is claimed as passing unless it actually ran.
+This document separates **checks executed on real Gradle + Android SDK 35 (GitHub Actions CI)**,
+**checks executed inside the Arena sandbox**, and **checks that still require an emulator/device**.
 
-## 1. Executed in this sandbox (offline / allowlisted hosts only)
+## 1. Real Gradle + Android SDK verification (GitHub Actions CI)
 
-### 1.1 Packaged seed + audio + SQLite verification — **PASS**
+Workflow: [`.github/workflows/android.yml`](../.github/workflows/android.yml) on `ubuntu-latest` (JDK 17 Temurin,
+preinstalled Android SDK + `platforms;android-35` / `build-tools;35.0.0`, `gradle/actions/setup-gradle@v5`).
+Each Gradle step runs through `tools/ci_run_gradle.sh`, which retries **only** transient Maven transport errors
+(3 attempts, 60s connect / 120s socket timeout) and surfaces Kotlin/KSP, JUnit XML, Android Lint XML, and Gradle
+root-cause diagnostics as escaped GitHub check-run annotations.
+
+Run [`47856986440`](https://github.com/surafel5509-del/XLearning/actions/runs/47856986440) (`03513b8`) — **PASS**:
+| Step | Result | Scope |
+|---|---|---|
+| `static-and-assets` | **PASS (10s)** | `tools/static_audit.py` + `tools/verify_packaged_assets.py` |
+| `:app:assembleDebug` | **PASS** | Manifest merger, AAPT2 resources, KSP Room v1 (36 entities + DAOs + schema export `app/schemas/`), Kotlin 2.1.10 + Compose compiler across all `src/main` sources, D8/R8 dexing & APK packaging (`noCompress` MP3/gz) |
+| `:app:testDebugUnitTest` | **PASS (45 tests)** | 37 pure-JVM domain tests + 6 `BackupManagerTest` + 2 `PackagedSeedIntegrationTest` (Robolectric SDK 34, in-memory Room, real bundled assets) |
+| `:app:lintDebug` | **PASS (0 errors)** | `abortOnError = true`, `warningsAsErrors = false`; non-fatal lint warnings remain reported in `lint-results-debug.*` |
+| `:app:assembleRelease` | Added after `47856986440` | Unsigned release build (R8 full-mode + resource shrinking) runs after lint in subsequent CI runs |
+
+Artifacts uploaded per run (`apks-schemas-and-reports`, 14-day retention): `app-debug.apk`
+(~60 MB uncompressed payload; 62.45 MB zipped artifact including test/lint reports on `47856986440`), release APK,
+R8 `missing_rules.txt` (if any), JUnit XML/HTML, `lint-results-debug.*`, `app/schemas/`, and `/tmp/gradle-*.log`.
+
+### Real defects caught & fixed by executable tests/CI (not hypothetical)
+- **Gradle / AGP configuration:**
+  - `versionName = libs.versions.versionName.get().toInt()` crashed configuration on `"1.0.0"` → `.get()`.
+  - `noCompress` was placed under `packaging.resources` (unresolved in AGP 8.7.3) → moved to `androidResources { noCompress += setOf("mp3", "gz") }`.
+  - CI: replaced failing `android-actions/setup-android@v3` download with the runner's preinstalled SDK; upgraded actions to Node-24 majors.
+- **Kotlin / Room / Android API compilation:**
+  - `@file:OptIn(FlowPreview::class)` placed after `package` in `LexiconViewModels.kt` → moved before `package`.
+  - Missing `)` on `EmptyStateCard(...)` in `GamesScreens.kt`.
+  - Missing `LevelEntity` & `Skill` imports in `ContentRepository.kt`.
+  - `RoomDatabase.JournalMode.WAL` → `RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING`.
+  - `PackageManager.FEATURE_AUDIO_MICROPHONE` → `PackageManager.FEATURE_MICROPHONE`.
+  - Public `branchingEnvelope()` exposed file-private `BranchingEnvelope` → made `private`.
+  - `SeedImporter`: local `inline fun <reified T>` is unsupported in Kotlin 2.1 → member `decodeShardText`; `flatMap { decodeShard(...); tick(it) }` returned `Unit` from `tick` instead of the decoded rows → `.also { tick(name) }` with non-suspend `tick`.
+  - `VocabularyRepository`: `?: return@runCatching` widened `Result` to `Any` breaking `it.map` → `if (singleTerm != null)` guard.
+  - UI: `InfoPill` positional `Color` landed in `modifier: Modifier` → reordered `(icon, text, tint, modifier)`; `containerVm` needed `inline` + `reified VM` + `noinline create`; `LockOutline` → `Icons.Default.Lock`; `tr(...)` called inside non-composable `onClick`/share callbacks → hoisted (`ui.t(...)` / precomputed `shareBackupTitle`); `SpanStyle(lineHeight = ...)` removed (`lineHeight` belongs to `ParagraphStyle`); `WritingScreens` nullable `onSelect` adapter; `SkillsViewModels` `s.dictationMatches()` → VM `dictationMatches()`; missing `androidx.compose.runtime.setValue` import in `SkillsHubScreen`.
+- **Offline packaging & integrity (caught by Robolectric against merged assets):**
+  - AAPT asset merging exposed `.json.gz` shards as `.json` **and rewrote/decompressed the bytes**, which broke raw-gzip-only lookup & SHA-256 → added `AssetManager.openSeed(...)` plus **seedVersion 2** `jsonBytes` + `jsonSha256` canonical decoded-JSON verification in `SeedImporter`, `build_all.py`, and `verify_packaged_assets.py`. Integrity is never skipped: untouched gzip matches raw `sha256`; repackaged streams must match decoded `jsonSha256`.
+  - `StudyPlan.tasksJson` and `TutorMessage.refsJson` called `SeedCodecs` directly on domain `PlanTask` / `TutorRef` (no serializer at runtime) → added `@Serializable` `PlanTaskDto` (enum stored by stable `name`) & `TutorRefDto` in `data/repository/PersistenceDtos.kt`, keeping `domain/` serialization-free and R8-safe.
+- **Data correctness (caught by JVM & Room tests):**
+  - `GameEngine.checkSpelling` now normalizes trailing `.!?` / whitespace and rejects blank answers.
+  - `SpeakingScenarioEntity.turnAudio` resolves verified `_us.mp3` ↔ `_gb.mp3` twins when shards list only `US` in `audioPathsByAccent`.
+  - `BackupManager` MERGE shared one `(profileId, id)` set across all 8 independent SQLite auto-increment tables, so `activities.id = 1` caused `notes.id = 1` to be treated as a duplicate and re-inserted (`id=2,3,...`) on every re-import → per-table `AutoIdSpace`, snapshotted **before** `db.withTransaction` (avoids collecting Room Flows inside a write transaction). `inspectUri` / `importFromUri` share a bounded 64 MB streaming reader; active profile ID clears on empty restore.
+  - SRS: explicit `addWordToSrs` / lesson words created `NEW` rows excluded from both `getDueReviews` (`!= 'NEW'`) and `getNewWordsForSrs` (`p.wordId IS NULL`) → added `VocabProgressEntity.srsEnrolled` so explicit enrollments are immediately due (even above current level) while favorites/notes do not enroll. Named-deck sessions now use deck-scoped SQL `LIMIT` and exclude unrelated global due vocab; `saveCustomCard` enforces deck/card profile ownership and dedups `(deckId, wordId)`; `reviewCard` schedules `custom_flashcards` first and mirrors dictionary-linked deck study onto `vocab_progress`.
+- **Manifest / Lint:** removed optional `android.software.leanback` TV feature declaration (no TV UI / `LEANBACK_LAUNCHER`).
+
+## 2. Executed in the Arena sandbox (offline / allowlisted hosts only)
+
+The sandbox has no `ANDROID_HOME` / `android.jar` / `~/.gradle` and blocks `dl.google.com`, `maven.google.com`,
+`repo.maven.apache.org`, `repo1.maven.org`, `services.gradle.org`, and `results-receiver.actions.githubusercontent.com`,
+so Gradle itself runs in CI above; these checks ran locally in `/home/user/XLearning`:
+
+### 2.1 Packaged seed + audio + SQLite verification — **PASS**
 ```bash
 PYTHONPATH=tools/content_pipeline tools/.venv/bin/python tools/verify_packaged_assets.py
+# [verify] errors=0, warnings=1
+# [packaged-assets] PASS shards=25 vocab=14615 questions=1294 mp3=2724 (42.23 MB) amharicLintNotes=323 errors=0
 ```
-Result on the shipped `app/src/main/assets/` bundle:
-```
-[verify] errors=0, warnings=1
-[packaged-assets] PASS shards=25 vocab=14615 questions=1294 mp3=2724 (42.23 MB) amharicLintNotes=323 errors=0
-```
-What it checks:
-- All 25 `.json.gz` shards match `compressedBytes` and **SHA-256** in `seed/manifest.json`.
+- All 25 `.json.gz` shards match `compressedBytes`, raw `sha256`, `jsonBytes`, and `jsonSha256` in `seed/manifest.json` (`seedVersion = 2`).
 - Manifest counts match decoded rows: 7 levels, 42 units, 158 lessons (126 CORE + 32 track), 55 grammar topics +
   30 glossary terms, 31 readings, 36 listenings, 21 speakings, 119 pronunciation items, 3,775 phrases, 14,615 vocab
   (`CURATED` 618 / `AHUN` 11,235 / `PENDING` 2,762), 1,294 questions, 62 exams, 40 achievements, 896 translator phrases.
-- `verify_seed.verify_all`: enum validity, unique IDs, cross-shard foreign keys (lesson→grammar/vocab/questions,
-  exam→questions, unit→lessons), MCQ answer-in-options, Amharic lint, and DAO-equivalent SQLite + FTS4 queries.
-- Every referenced audio path (including `SpeakingScenarioDto` full-dialogue conventions and US/GB turn twins) exists
-  under `assets/audio/`, is ≥200 bytes, has an `ID3` or MPEG frame-sync header, with **0 missing and 0 orphan MP3s**.
-- `app/build.gradle.kts` keeps `"mp3"` and `"gz"` in `noCompress`; `AndroidManifest.xml` (comments stripped) has no
-  `android.permission.INTERNET`.
+- `verify_seed.verify_all`: enum validity, unique IDs, cross-shard foreign keys, MCQ answer-in-options, Amharic lint,
+  and DAO-equivalent SQLite + FTS4 queries.
+- Every referenced MP3 (including speaking full-dialogue conventions and US/GB turn twins) exists, is ≥200 bytes,
+  has an `ID3` or MPEG frame-sync header, with **0 missing and 0 orphan MP3s**.
+- `app/build.gradle.kts` keeps `"mp3"` and `"gz"` in `noCompress`; comment-stripped `AndroidManifest.xml` has no `INTERNET`.
 - The single warning groups 323 intentional Amharic lint notes (English target forms quoted inside Amharic teaching
-  notes, e.g. `There is/There are`, `trousers, shoes, glasses`). Full JSON: `tools/content_pipeline/output/packaged_assets_report.json`.
+  notes, e.g. `There is/There are`, `trousers, shoes, glasses`). JSON report: `tools/content_pipeline/output/packaged_assets_report.json`.
 
-### 1.2 Pure-JVM domain compile & unit tests — **PASS (37/37)**
+### 2.2 Pure-JVM domain compile & unit tests — **PASS (37/37)**
 ```bash
 tools/run_jvm_tests.sh
+# [jvm-tests] classes=6 passed=37 failed=0 elapsedMs=~300
 ```
-Compiles `core/common`, `domain`, and `app/src/test/.../domain/*Test.kt` with standalone **Kotlin 2.1.10** (restored
-from the `kotlin-compiler@2.1.10` npm tarball into gitignored `tools/content_pipeline/cache/tools/`) on JDK 17
-(`jdk4py`), then runs:
-```
-[jvm-tests] classes=6 passed=37 failed=0 elapsedMs=285
-```
+Compiles `core/common`, `domain` (zero `kotlinx.serialization` / Android imports), and `app/src/test/.../domain/*Test.kt`
+with standalone Kotlin 2.1.10 (`tools/content_pipeline/cache/tools/kotlinc`) on JDK 17 (`jdk4py`).
 Suites: `SpacedRepetitionEngineTest` (7), `AnalyticsEngineTest` (6), `PlacementAndReadabilityTest` (7),
 `GameEngineTest` (6), `SearchUtilsTest` (3), `TranslatorWritingTutorTest` (8).
+`tools/jvm_harness/` is a sandbox-only minimal `@Test` + `Truth` runner; CI runs the same sources against real JUnit4 + Truth.
 
-**Scope note:** `tools/jvm_harness/` supplies a minimal `@Test` + `Truth` surface because Maven Central is blocked
-here. The same test sources use standard JUnit4 + Truth imports and run unchanged under Gradle's real
-`junit:junit:4.13.2` and `com.google.truth:truth:1.4.4`.
-
-Running these tests caught and fixed two real issues:
-- `GameEngine.checkSpelling` now uses `normalizeAnswer` (trailing `.!?` and whitespace no longer fail correct words;
-  blank answers never match).
-- `SpeakingScenarioEntity.turnAudio` now resolves bundled US/GB twin clips when a shard lists only `US` in
-  `audioPathsByAccent` (found by the packaged-asset orphan audit).
-
-### 1.3 Static cross-check & resource/XML audit — **PASS**
+### 2.3 Static cross-check & resource/catalog audits — **PASS**
 ```bash
 python3 tools/static_audit.py
-# [static_audit] files=89 enums=34 ctors=296 issues=0
+# [static_audit] files=103 enums=34 ctors=298 issues=0   (main + test + androidTest)
 ```
-Checks internal imports, enum constants, constructor & project-function named arguments, common Compose imports,
-`ExperimentalLayoutApi` opt-ins, and stale identifiers. Also verified:
-- All XML files (`AndroidManifest.xml` + `res/**`) parse; all `@style/@color/@drawable/@mipmap/@string/@xml`
-  references resolve; `values` and `values-am` define the same 6 strings.
-- All 132 `Icons.Default.*` references exist in Material Icons / Material Symbols codepoints.
-- `gradle/wrapper/gradle-wrapper.jar` is present (Gradle `8.11.1`, compatible with AGP `8.7.3`).
+Also verified locally: all XML parses with 0 unresolved `@type/name` refs; `values` / `values-am` strings match 6/6;
+all 132 `Icons.Default.*` references exist in Material Icons/Symbols codepoints; every `libs.*` alias resolves in
+`gradle/libs.versions.toml`; `gradle/wrapper/gradle-wrapper.jar` present (Gradle 8.11.1).
 
-## 2. NOT executed in this sandbox (blocked environment)
+## 3. Still NOT executed (require emulator / device / signing)
 
-The following **have not run here**:
-- `./gradlew :app:compileDebugKotlin` / `:app:assembleDebug` / `:app:assembleRelease`
-- `./gradlew :app:testDebugUnitTest` (includes Robolectric `BackupManagerTest` & `PackagedSeedIntegrationTest`)
-- `./gradlew :app:lintDebug`
-- `./gradlew :app:connectedDebugAndroidTest` (`OfflineBundleInstrumentedTest`)
+- `./gradlew :app:connectedDebugAndroidTest` (`OfflineBundleInstrumentedTest`: no-INTERNET permission check,
+  `openFd` + gzip magic on packaged shards & MP3s, on-device in-memory seed import/search/decks).
+- Manual device checks: installed offline Android TTS voice playback & unavailable-voice snackbar; system TTS settings
+  intent; on-device vs offline-unverified SpeechRecognizer fallback & mic-permission denial; boot/app-update reminder
+  rescheduling; SAF export/import & `FileProvider` share sheet on OEM devices; signed release APK / Play App Bundle.
+- Committing KSP-generated `app/schemas/1.json` into version control once exported from a local/CI build (currently
+  archived in CI artifacts for future Room migration tests).
 
-**Why:** the sandbox has no Android SDK (`ANDROID_HOME` unset, no `android.jar`), no `~/.gradle` cache, and outbound
-TLS to `dl.google.com`, `maven.google.com`, `repo.maven.apache.org`, `repo1.maven.org`, `services.gradle.org`, and
-`release-assets.githubusercontent.com` is blocked. Compose, Room/KSP, Android resources/AAPT2, R8, and Robolectric
-therefore could not be compiler-verified here; treat the Android/UI/data-layer code as statically audited but pending
-first Gradle build. A GitHub Actions workflow (`.github/workflows/android.yml`) runs the real Gradle build, unit tests,
-and lint on push/PR.
+## 4. Commands on a developer machine
 
-## 3. Full build & test on a developer machine or CI
-
-Prerequisites: **JDK 17**, **Android SDK Platform 35** + Build-Tools (via Android Studio Ladybug+ or `cmdline-tools`),
-and access to `google()` + `mavenCentral()`.
-
+Prerequisites: **JDK 17**, **Android SDK Platform 35** (`ANDROID_HOME` or `local.properties`), `google()` + `mavenCentral()`.
 ```bash
-export JAVA_HOME=/path/to/jdk-17
-export ANDROID_HOME=$HOME/Android/Sdk   # or set sdk.dir in local.properties (gitignored)
-
-# Compile + package debug APK (app/build/outputs/apk/debug/app-debug.apk)
 ./gradlew :app:assembleDebug
-
-# Pure-JVM + Robolectric/Room unit tests (first Robolectric run downloads android-all jars from Maven Central)
 ./gradlew :app:testDebugUnitTest
-
-# Android Lint + Room schema export check
 ./gradlew :app:lintDebug
-
-# Release build (unsigned unless signingConfig is supplied; R8 full-mode + resource shrinking)
-./gradlew :app:assembleRelease
-
-# Emulator / device checks (API 26+; verifies no INTERNET permission, openFd packaging, end-to-end seed import)
+./gradlew :app:assembleRelease          # unsigned unless signingConfig is supplied
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-### First-build checklist when Gradle runs
-1. Fix any Compose Material3 / Kotlin compiler diagnostics surfaced by `:app:compileDebugKotlin` and KSP Room schema
-   validation (`app/schemas/1.json`).
-2. Confirm `:app:testDebugUnitTest` passes both Robolectric suites (`BackupManagerTest`,
-   `PackagedSeedIntegrationTest` — the latter imports all 14,615 words into in-memory Room).
-3. Inspect `:app:lintDebug` (`app/build/reports/lint-results-debug.html`), especially `VectorPath`, `UnusedResources`,
-   `NotificationPermission`, `ScheduleExactAlarm`, and release R8 serializer rules.
-4. On a device without Google Play Services / offline TTS voices, verify the TTS fallback snackbar and Settings →
-   system TTS settings link; verify microphone permission denial leaves self-recording/comparison usable.
+## 5. Rebuilding content from upstream sources (optional)
 
-## 4. Rebuilding content from upstream sources (optional)
-
-The verified seed shards and MP3s are already committed under `app/src/main/assets/`; rebuilding is **not** required to
-build the app. To regenerate:
+Verified shards + MP3s are committed; rebuilding is not required to build the app. Raw corpora & ONNX voices live in
+gitignored `tools/content_pipeline/cache/` (which may be absent on fresh checkouts):
 ```bash
-python3 tools/content_pipeline/fetch_sources.py --with-voices   # uses github.com / codeload.github.com + gh api
-PYTHONPATH=tools/content_pipeline tools/.venv/bin/python -m build_all --workers 2   # add --skip-audio to reuse MP3 cache
+python3 -m venv tools/.venv && tools/.venv/bin/pip install espeakng_loader==0.2.4 lameenc piper-tts
+python3 tools/content_pipeline/fetch_sources.py --with-voices
+PYTHONPATH=tools/content_pipeline tools/.venv/bin/python -m build_all --workers 2   # --skip-audio reuses cached MP3s
 PYTHONPATH=tools/content_pipeline tools/.venv/bin/python tools/verify_packaged_assets.py
 ```
-Raw corpora, ONNX voices, MP3 caches, and reports live in gitignored `tools/content_pipeline/cache/` and `output/`.
-Whenever shard contents change, `manifest.json` digests and `seedVersion` should be updated together so existing
-installs re-import content cleanly without touching learner profiles.
+`build_all.py` writes both raw gzip `sha256` and canonical decoded `jsonSha256`/`jsonBytes`. Re-fetching upstream
+`main` datasets can change upstream rows; always run `verify_packaged_assets.py` and `:app:testDebugUnitTest` afterwards.

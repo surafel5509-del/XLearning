@@ -59,11 +59,13 @@ dependency resolution (`google()` + `mavenCentral()`).
 
 Or open the repository root in **Android Studio Ladybug or newer** and run `app` (min SDK 26 / Android 8.0+).
 
-> **Sandbox build status:** in the Arena workspace used to author this repository, `dl.google.com`, Google Maven,
-> Maven Central, and `services.gradle.org` are blocked and no Android SDK is installed, so Gradle compilation,
-> Robolectric, Lint, and APK assembly **could not be executed there**. See [docs/VERIFICATION.md](docs/VERIFICATION.md)
-> for exactly what passed locally vs. what must run on first Gradle/CI build. [`.github/workflows/android.yml`](.github/workflows/android.yml)
-> runs static/asset checks plus `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug`.
+> **Build & test status:** the Arena authoring sandbox has no Android SDK and blocks Google/Maven downloads, so all
+> SDK-dependent verification runs on [GitHub Actions](.github/workflows/android.yml): static/asset verification,
+> `:app:assembleDebug` (KSP Room + Compose compile + APK packaging), `:app:testDebugUnitTest` (**45 tests**: 37 pure-JVM
+> domain + 6 `BackupManagerTest` + 2 full-seed `PackagedSeedIntegrationTest` Robolectric/Room tests), `:app:lintDebug`
+> (`abortOnError = true`, 0 errors), and `:app:assembleRelease` (R8 + resource shrinking).
+> `:app:connectedDebugAndroidTest` still requires an emulator or physical device. Full evidence, issues fixed along the
+> way, and reproduction commands: [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Offline checks (no Android SDK required)
 
