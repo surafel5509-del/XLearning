@@ -4,9 +4,11 @@ import android.app.Application
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -164,7 +166,41 @@ class ThemeDesignSystemTest {
     }
 
     @Test
-    fun vibrantWordMatchMarkerAndTactileControlsWorkInLightDarkAndReducedMotion() {
+    fun vibrantWordMatchMarkerWorksInLightAndDark() {
+        val tokens = WordMatchPlanner.tokenize(
+            target = "Me gustaría una hamburguesa",
+            matchedWords = listOf("me", "una"),
+            missedWords = listOf("gustaría")
+        )
+        // One composition, theme toggled by state: Compose forbids a second setContent() per test.
+        val darkState = mutableStateOf(false)
+        compose.setContent {
+            AcademyTheme(
+                themeMode = if (darkState.value) ThemeMode.DARK else ThemeMode.LIGHT,
+                palette = if (darkState.value) AppThemePalette.VIOLET_NOVA else AppThemePalette.ROYAL_INDIGO,
+                uiConfig = AcademyUiConfig(reduceMotion = true)
+            ) {
+                androidx.compose.foundation.layout.Column {
+                    MarkerHeadline(
+                        lead = "Master your", highlight = "speaking", tail = "skills",
+                        tone = if (darkState.value) VibrantTone.VIOLET else VibrantTone.BLUE, testTag = "mode_marker"
+                    )
+                    WordMatchHighlight(tokens = tokens)
+                }
+            }
+        }
+        for (dark in listOf(false, true)) {
+            compose.runOnIdle { darkState.value = dark }
+            compose.awaitMatcher(hasTestTag("mode_marker"), wallTimeoutMs = 8_000L)
+            compose.onNodeWithTag("mode_marker").assertIsDisplayed()
+            tokens.forEachIndexed { index, token ->
+                compose.onNodeWithTag("word_token_${index}_${token.state.name.lowercase()}").assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
+    fun vibrantTactileControlsWorkWithReducedMotion() {
         var primaryClicks = 0
         var outlineClicks = 0
         var waveClicks = 0
@@ -173,25 +209,6 @@ class ThemeDesignSystemTest {
             matchedWords = listOf("me", "una"),
             missedWords = listOf("gustaría")
         )
-        for (dark in listOf(false, true)) {
-            compose.setContent {
-                AcademyTheme(
-                    themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT,
-                    palette = if (dark) AppThemePalette.VIOLET_NOVA else AppThemePalette.ROYAL_INDIGO,
-                    uiConfig = AcademyUiConfig(reduceMotion = true)
-                ) {
-                    MarkerHeadline(
-                        lead = "Master your", highlight = "speaking", tail = "skills",
-                        tone = if (dark) VibrantTone.VIOLET else VibrantTone.BLUE, testTag = "mode_marker"
-                    )
-                    WordMatchHighlight(tokens = tokens)
-                }
-            }
-            compose.awaitMatcher(androidx.compose.ui.test.hasTestTag("mode_marker"), wallTimeoutMs = 8_000L)
-            compose.onNodeWithTag("mode_marker").assertIsDisplayed()
-            compose.onNodeWithTag("word_token_1_missed").assertIsDisplayed()
-        }
-        // Separate interactive composition so each test tag stays unique in the semantics tree.
         compose.setContent {
             AcademyTheme(themeMode = ThemeMode.LIGHT, uiConfig = AcademyUiConfig(reduceMotion = true)) {
                 androidx.compose.foundation.layout.Column {
@@ -201,7 +218,8 @@ class ThemeDesignSystemTest {
                         tone = VibrantTone.GREEN, testTag = "vibrant_marker"
                     )
                     WordMatchHighlight(tokens = tokens, activeTone = VibrantTone.BLUE)
-                    WordMatchHighlight(tokens = tokens.take(2), emphasizeIndex = 1)
+                    // Single-token row so the emphasized tag stays unique beside the full row above.
+                    WordMatchHighlight(tokens = tokens.take(1), emphasizeIndex = 0)
                     ScoreFeedbackPill(percentLabel = WordMatchPlanner.formatPercent(50), positive = true)
                     TonePill("32.3%", VibrantTone.CORAL, icon = AcademyBoldIcons.Close, testTag = "vibrant_pill")
                     VibrantIconBadge(AcademyBoldIcons.Mic, VibrantTone.TANGERINE, filled = true)
@@ -220,14 +238,13 @@ class ThemeDesignSystemTest {
                 }
             }
         }
-        compose.awaitMatcher(androidx.compose.ui.test.hasTestTag("vibrant_primary"), wallTimeoutMs = 8_000L)
+        compose.awaitMatcher(hasTestTag("vibrant_primary"), wallTimeoutMs = 8_000L)
         compose.onNodeWithTag("vibrant_step").assertIsDisplayed()
         compose.onNodeWithTag("vibrant_marker").assertIsDisplayed()
-        compose.onNodeWithTag("word_token_0_matched").assertIsDisplayed()
-        compose.onNodeWithTag("word_token_1_missed").assertIsDisplayed()
-        compose.onNodeWithTag("word_token_2_matched").assertIsDisplayed()
-        compose.onNodeWithTag("word_token_3_neutral").assertIsDisplayed()
-        compose.onNodeWithTag("word_token_1_active").assertIsDisplayed()
+        tokens.forEachIndexed { index, token ->
+            compose.onNodeWithTag("word_token_${index}_${token.state.name.lowercase()}").assertIsDisplayed()
+        }
+        compose.onNodeWithTag("word_token_0_active").assertIsDisplayed()
         compose.onNodeWithTag("score_feedback_pill").assertIsDisplayed()
         compose.onNodeWithTag("vibrant_primary").assertHasClickAction()
         compose.clickAtBoundsCenter("vibrant_primary")

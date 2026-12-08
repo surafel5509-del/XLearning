@@ -20,6 +20,7 @@ import com.englishmaster.academy.core.common.GameType
 import com.englishmaster.academy.core.common.QuestionType
 import com.englishmaster.academy.core.common.Skill
 import com.englishmaster.academy.di.AppContainer
+import com.englishmaster.academy.domain.engine.path.WordMatchPlanner
 import com.englishmaster.academy.domain.model.Question
 import com.englishmaster.academy.ui.components.QuestionCard
 import com.englishmaster.academy.ui.components.QuizResultCard
@@ -176,7 +177,24 @@ class VibrantWorkflowTest {
         compose.awaitDisplayedWithScroll("speaking_detail_list", "speaking_marker_headline")
         compose.onNodeWithTag("speaking_step1_header").assertIsDisplayed()
         compose.awaitDisplayedWithScroll("speaking_detail_list", "speaking_showcase_card")
-        compose.awaitMatcher(hasTestTag("word_token_0_neutral"), wallTimeoutMs = 8_000L, description = "neutral target word")
+
+        // Expected word tags come from the real scenario target: before any recognizer run no word may be scored,
+        // and only the first word is highlighted (active) as the shadowing cue.
+        val sc = checkNotNull(vm.state.value.scenario) { "speaking scenario missing after load" }
+        val target = sc.dialogue.firstOrNull { it.speaker.equals("You", true) }?.textEn
+            ?: sc.dialogue.firstOrNull()?.textEn.orEmpty()
+        val tokens = WordMatchPlanner.tokenize(target, emptyList(), emptyList())
+        assertThat(tokens).isNotEmpty()
+        compose.awaitMatcher(hasTestTag("word_token_0_active"), wallTimeoutMs = 8_000L, description = "highlighted first target word")
+        for (i in 1 until tokens.size) {
+            compose.awaitMatcher(hasTestTag("word_token_${i}_neutral"), wallTimeoutMs = 8_000L, description = "neutral target word $i")
+        }
+        for (i in tokens.indices) {
+            assertThat(compose.onAllNodesWithTag("word_token_${i}_matched").fetchSemanticsNodes(atLeastOneRootRequired = false))
+                .isEmpty()
+            assertThat(compose.onAllNodesWithTag("word_token_${i}_missed").fetchSemanticsNodes(atLeastOneRootRequired = false))
+                .isEmpty()
+        }
         compose.awaitDisplayedWithScroll("speaking_detail_list", "speaking_record_toggle")
         compose.onNodeWithTag("speaking_record_toggle").assertHasClickAction()
         compose.onNodeWithTag("speaking_hear_model").assertHasClickAction()
