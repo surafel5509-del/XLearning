@@ -25,6 +25,7 @@ import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.core.common.LearningMode
 import com.englishmaster.academy.core.common.ThemeMode
 import com.englishmaster.academy.core.common.UiLanguage
+import androidx.compose.ui.graphics.Color
 
 // Backward-compatible brand constants (default Academy Blue palette).
 val Indigo900 = Color(0xFF0F2A5E)

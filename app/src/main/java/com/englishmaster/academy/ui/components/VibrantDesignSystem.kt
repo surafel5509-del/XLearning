@@ -385,8 +385,7 @@ fun MarkerHeadline(
     FlowRow(
         modifier = modifier.fillMaxWidth().then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        itemVerticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (lead.isNotBlank()) {
             Text(
@@ -539,7 +538,7 @@ fun WordMatchHighlight(
     val bad = vibrantSpec(VibrantTone.CORAL)
     FlowRow(
         modifier = modifier.then(if (center) Modifier.fillMaxWidth() else Modifier),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, if (center) Alignment.CenterHorizontally else Arrangement.Start),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, if (center) Alignment.CenterHorizontally else Alignment.Start),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         tokens.forEachIndexed { index, token ->

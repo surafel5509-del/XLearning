@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.path
 
 /**
  * Bold professional icon set drawn on a 24dp grid with 2.3dp rounded strokes / solid geometric fills.
@@ -609,6 +610,48 @@ object AcademyBoldIcons {
                 curveTo(16f, 10.8f, 12.2f, 11.2f, 12.2f, 14.2f)
                 moveTo(12.2f, 18.2f)
                 lineTo(12.3f, 18.3f)
+            }
+        }
+    }
+    val Pause: ImageVector by lazy {
+        icon("BoldPause") {
+            fill {
+                moveTo(7.5f, 5f)
+                horizontalLineTo(9.5f)
+                curveTo(10.3f, 5f, 10.8f, 5.5f, 10.8f, 6.3f)
+                verticalLineTo(17.7f)
+                curveTo(10.8f, 18.5f, 10.3f, 19f, 9.5f, 19f)
+                horizontalLineTo(7.5f)
+                curveTo(6.7f, 19f, 6.2f, 18.5f, 6.2f, 17.7f)
+                verticalLineTo(6.3f)
+                curveTo(6.2f, 5.5f, 6.7f, 5f, 7.5f, 5f)
+                close()
+                moveTo(14.5f, 5f)
+                horizontalLineTo(16.5f)
+                curveTo(17.3f, 5f, 17.8f, 5.5f, 17.8f, 6.3f)
+                verticalLineTo(17.7f)
+                curveTo(17.8f, 18.5f, 17.3f, 19f, 16.5f, 19f)
+                horizontalLineTo(14.5f)
+                curveTo(13.7f, 19f, 13.2f, 18.5f, 13.2f, 17.7f)
+                verticalLineTo(6.3f)
+                curveTo(13.2f, 5.5f, 13.7f, 5f, 14.5f, 5f)
+                close()
+            }
+        }
+    }
+
+    val Clock: ImageVector by lazy {
+        icon("BoldClock") {
+            stroke(2.3f) {
+                moveTo(12f, 3.2f)
+                curveTo(16.86f, 3.2f, 20.8f, 7.14f, 20.8f, 12f)
+                curveTo(20.8f, 16.86f, 16.86f, 20.8f, 12f, 20.8f)
+                curveTo(7.14f, 20.8f, 3.2f, 16.86f, 3.2f, 12f)
+                curveTo(3.2f, 7.14f, 7.14f, 3.2f, 12f, 3.2f)
+                close()
+                moveTo(12f, 7.2f)
+                lineTo(12f, 12.2f)
+                lineTo(15.4f, 14.2f)
             }
         }
     }

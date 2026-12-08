@@ -302,22 +302,25 @@ fun OnboardingScreen(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OnboardingFeatureRow(
-                            Icons.Default.CloudOff, MaterialTheme.colorScheme.secondary, tone = VibrantTone.GREEN,
+                            Icons.Default.CloudOff, MaterialTheme.colorScheme.secondary,
                             tr("Works 100% offline", "100% ከመስመር ውጭ ይሠራል"),
-                            tr("Lessons, dictionary, audio, games and exams need no internet.", "ትምህርቶች፣ መዝገበ ቃላት፣ ድምፅና ፈተናዎች ኢንተርኔት አይፈልጉም።")
+                            tr("Lessons, dictionary, audio, games and exams need no internet.", "ትምህርቶች፣ መዝገበ ቃላት፣ ድምፅና ፈተናዎች ኢንተርኔት አይፈልጉም።"),
+                            tone = VibrantTone.GREEN
                         )
                         OnboardingFeatureRow(
-                            AcademyBoldIcons.Lock, MaterialTheme.colorScheme.primary, tone = VibrantTone.BLUE,
+                            AcademyBoldIcons.Lock, MaterialTheme.colorScheme.primary,
                             tr("Private on your device", "በስልክዎ ላይ የተጠበቀ"),
-                            tr("Your progress stays on this phone with checksum-verified backups.", "እድገትዎ በስልክዎ ላይ ይቆያል፤ በSHA-256 የተረጋገጠ ምትኬ።")
+                            tr("Your progress stays on this phone with checksum-verified backups.", "እድገትዎ በስልክዎ ላይ ይቆያል፤ በSHA-256 የተረጋገጠ ምትኬ።"),
+                            tone = VibrantTone.BLUE
                         )
                         OnboardingFeatureRow(
-                            Icons.Default.Translate, MaterialTheme.colorScheme.tertiary, tone = VibrantTone.TANGERINE,
+                            Icons.Default.Translate, MaterialTheme.colorScheme.tertiary,
                             tr("English + አማርኛ", "English + አማርኛ"),
                             tr(
                                 "Switch UI language and bilingual or immersive lessons anytime in Settings.",
                                 "የመተግበሪያ ቋንቋን እና የትምህርት ዘዴን በSettings ላይ በማንኛውም ጊዜ ይቀይሩ።"
-                            )
+                            ),
+                            tone = VibrantTone.TANGERINE
                         )
                     }
                 }

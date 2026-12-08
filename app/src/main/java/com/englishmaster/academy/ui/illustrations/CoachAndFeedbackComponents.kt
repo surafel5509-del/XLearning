@@ -75,6 +75,7 @@ import com.englishmaster.academy.ui.theme.tr
 import com.englishmaster.academy.ui.util.formatClock
 import kotlin.math.cos
 import kotlin.math.sin
+import androidx.compose.ui.graphics.Color
 
 enum class CoachTone { TIP, ENCOURAGE, THINK, CELEBRATE }
 
