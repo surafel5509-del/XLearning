@@ -47,9 +47,18 @@ jobs:
           "$SDKMGR" "platforms;android-35" "build-tools;35.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
+      # ~330 MB of instrumented Robolectric SDK jars; restored across runs so stageRobolectricAndroidAll
+      # skips repository resolution entirely once both exact jars are cached intact.
+      - name: Cache offline Robolectric Android SDK jars
+        uses: actions/cache@v4
+        with:
+          path: app/build/robolectric/offline
+          key: robolectric-offline-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            robolectric-offline-${{ runner.os }}-
       - name: Assemble debug APK (compile + KSP Room + resources)
         timeout-minutes: 15
-        run: GRADLE_STEP_LOG=/tmp/gradle-assemble.log bash tools/ci_run_gradle.sh :app:assembleDebug
+        run: GRADLE_STEP_LOG=/tmp/gradle-assemble.log bash tools/ci_run_gradle.sh :app:stageRobolectricAndroidAll :app:assembleDebug
       - name: Unit tests (JUnit + Robolectric)
         timeout-minutes: 12
         run: GRADLE_STEP_LOG=/tmp/gradle-test.log bash tools/ci_run_gradle.sh :app:testDebugUnitTest

@@ -131,7 +131,7 @@ stop_heartbeat() {
 trap stop_heartbeat EXIT
 
 status=1
-for attempt in 1 2 3; do
+for attempt in 1 2 3 4; do
     ./gradlew --no-daemon --stacktrace --console=plain \
         -Dorg.gradle.internal.http.connectionTimeout=60000 \
         -Dorg.gradle.internal.http.socketTimeout=120000 \
@@ -141,8 +141,9 @@ for attempt in 1 2 3; do
         stop_heartbeat
         exit 0
     fi
-    # Retry ONLY transient repository/transport failures, never compiler errors or test/lint failures.
-    if [ "$attempt" -lt 3 ] && grep -Eq "$NETWORK_RE" "$LOG" && ! grep -Eq '^e: ' "$LOG"; then
+    # Retry ONLY transient repository/transport failures (incl. Maven Central HTTP 429 on large SDK jars),
+    # never compiler errors or test/lint failures: up to 4 attempts with 20s / 40s / 60s backoff.
+    if [ "$attempt" -lt 4 ] && grep -Eq "$NETWORK_RE" "$LOG" && ! grep -Eq '^e: ' "$LOG"; then
         backoff=$((attempt * 20))
         echo "::notice::Transient Gradle repository/network failure on attempt $attempt; retrying in ${backoff}s..."
         sleep "$backoff"

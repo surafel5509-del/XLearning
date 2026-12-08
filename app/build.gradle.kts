@@ -10,16 +10,52 @@ plugins {
 // and run Robolectric offline from a staged directory (avoids mid-test HTTP 429s from repo1.maven.org).
 // Separate resolvable configurations per SDK: a single configuration would apply Gradle's
 // one-version-per-module conflict resolution to org.robolectric:android-all-instrumented and drop SDK 34.
-val robolectricAndroidAll34 by configurations.creating
-val robolectricAndroidAll35 by configurations.creating
+val robolectricAndroidAll34 by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+val robolectricAndroidAll35 by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
 val robolectricOfflineDir = layout.buildDirectory.dir("robolectric/offline")
-val stageRobolectricAndroidAll = tasks.register<Copy>("stageRobolectricAndroidAll") {
-    from(robolectricAndroidAll34)
-    from(robolectricAndroidAll35)
-    into(robolectricOfflineDir)
+val robolectricExpectedJars = listOf(
+    "android-all-instrumented-${libs.versions.robolectricAndroidAll34.get()}.jar",
+    "android-all-instrumented-${libs.versions.robolectricAndroidAll35.get()}.jar"
+)
+// Instrumented SDK jars are ~130–200 MB each; treat anything <= 50 MB as absent/partial.
+fun File.isCompleteRobolectricJar(): Boolean = isFile && length() > 50_000_000L
+
+val stageRobolectricAndroidAll = tasks.register("stageRobolectricAndroidAll") {
+    // Version-keyed inputs keep up-to-date / onlyIf checks free of repository resolution, so a restored
+    // actions/cache copy of app/build/robolectric/offline runs with ZERO network calls (no HTTP 429 window).
+    inputs.property("robolectricExpectedJars", robolectricExpectedJars)
+    outputs.dir(robolectricOfflineDir)
+    onlyIf {
+        val dir = robolectricOfflineDir.get().asFile
+        val ready = robolectricExpectedJars.all { name -> File(dir, name).isCompleteRobolectricJar() }
+        if (ready) logger.lifecycle("[XL-CI] reusing cached Robolectric offline jars in $dir")
+        !ready
+    }
     doLast {
-        val staged = destinationDir.listFiles().orEmpty().joinToString { "${it.name} (${it.length()} B)" }
-        println("[XL-CI] staged Robolectric offline jars in $destinationDir: $staged")
+        val dir = robolectricOfflineDir.get().asFile
+        dir.mkdirs()
+        (robolectricAndroidAll34 + robolectricAndroidAll35).forEach { src ->
+            if (src.name in robolectricExpectedJars && src.isCompleteRobolectricJar()) {
+                src.copyTo(File(dir, src.name), overwrite = true)
+            }
+        }
+        robolectricExpectedJars.forEach { name ->
+            val staged = File(dir, name)
+            if (!staged.isCompleteRobolectricJar()) {
+                throw GradleException("Offline Robolectric SDK jar missing or incomplete: $staged")
+            }
+        }
+        val summary = robolectricExpectedJars.joinToString { name ->
+            val f = File(dir, name)
+            "${f.name} (${f.length()} B)"
+        }
+        println("[XL-CI] staged Robolectric offline jars in $dir: $summary")
     }
 }
 
