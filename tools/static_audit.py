@@ -465,6 +465,36 @@ def main() -> int:
                         "(required by Foundation 1.7; use null when press travel already provides feedback)"
                     )
 
+        # 10. Compose ProduceStateDoesNotAssignValue: compute into a local and assign `value = loaded` on its
+        # own unconditional line (`if (...) value = ...` or `value = if (...) ... suspendCall()` fail lint).
+        if "produceState" in txt:
+            masked = mask_strings(txt)
+            close_to_open = paren_close_to_open(masked)
+            open_to_close = {op: cl for cl, op in close_to_open.items()}
+            no_line_comments = re.sub(r"//[^\n]*", lambda m: " " * len(m.group(0)), txt)
+            for pm in re.finditer(r"(?<![\w.])produceState(?:<[^>]*>)?\s*\(", masked):
+                op = masked.index("(", pm.start())
+                cl = open_to_close.get(op)
+                if cl is None:
+                    continue
+                brace = masked.find("{", cl)
+                if brace < 0:
+                    continue
+                depth = 1
+                pos = brace + 1
+                while pos < len(masked) and depth:
+                    if masked[pos] == "{":
+                        depth += 1
+                    elif masked[pos] == "}":
+                        depth -= 1
+                    pos += 1
+                body = no_line_comments[brace + 1 : pos - 1]
+                if not re.search(r"^\s*value\s*=\s*[A-Za-z_]\w*(?:\.\w+)*\s*$", body, re.M):
+                    issues.append(
+                        f"{rel}:{line_of(pm.start())}: produceState must compute into a local and end with an "
+                        "unconditional standalone `value = loaded` line (Compose ProduceStateDoesNotAssignValue)"
+                    )
+
     for i in issues:
         print("ISSUE:", i)
     print(f"[static_audit] files={len(files)} enums={len(enums)} ctors={len(ctors)} issues={len(issues)}")

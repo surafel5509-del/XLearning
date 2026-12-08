@@ -79,7 +79,10 @@ fun rememberIllustrationServices(): IllustrationUiServices {
 fun rememberIllustrationSnapshot(): IllustrationCatalogSnapshot {
     val services = rememberIllustrationServices()
     val state by produceState(initialValue = services.catalog.peek(), services) {
-        if (!value.isReady && value.error == null) value = services.catalog.load()
+        // Compute into a local, then assign `value` unconditionally (Compose ProduceStateDoesNotAssignValue lint).
+        val current = value
+        val loaded = if (current.isReady || current.error != null) current else services.catalog.load()
+        value = loaded
     }
     return state
 }
@@ -93,7 +96,9 @@ fun rememberIllustrationBitmap(assetPath: String?, targetPx: Int = 512): Bitmap?
         key2 = targetPx,
         key3 = services.bitmaps
     ) {
-        value = if (assetPath.isNullOrBlank()) null else services.bitmaps.load(assetPath, targetPx)
+        val path = assetPath
+        val loaded = if (path.isNullOrBlank()) null else services.bitmaps.load(path, targetPx)
+        value = loaded
     }
     return state.value
 }

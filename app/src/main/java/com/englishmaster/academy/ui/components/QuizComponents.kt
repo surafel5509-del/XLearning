@@ -24,7 +24,7 @@ import com.englishmaster.academy.ui.illustrations.IllustrationArt
 import com.englishmaster.academy.ui.illustrations.PastelTone
 import com.englishmaster.academy.ui.illustrations.StarRatingRow
 import com.englishmaster.academy.ui.illustrations.pastelColors
-import com.englishmaster.academy.ui.illustrations.rememberIllustrationServices
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.tr
@@ -261,10 +261,7 @@ fun QuizResultCard(
 ) {
     val percent = if (total > 0) (correct * 100) / total else 0
     val passed = passingPercent == null || percent >= passingPercent
-    val services = rememberIllustrationServices()
-    val artSnap by produceState(initialValue = services.catalog.peek(), services) {
-        if (!value.isReady) value = services.catalog.load()
-    }
+    val artSnap = rememberIllustrationSnapshot()
     val reward = artSnap.reward(percent)
     val stars = when { total <= 0 -> 0; percent >= 90 -> 3; percent >= 60 -> 2; else -> 1 }
     AcademyCard(
