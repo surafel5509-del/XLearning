@@ -32,9 +32,10 @@ androidxEspresso = "3.6.1"
 androidxArchCore = "2.2.0"
 androidxUiAutomator = "2.3.0"
 robolectric = "4.14.1"
-# SDK 34 android-all used by every @Config(sdk = [34]) Robolectric test; staged offline so test runtime never
-# hits rate-limited repo1.maven.org. Add matching android-all-instrumented versions here if new @Config SDKs appear.
-robolectricAndroidAll = "14-robolectric-10818077-i7"
+# android-all jars staged offline so Robolectric never hits rate-limited repo1.maven.org mid-test:
+# SDK 34 for every @Config(sdk = [34]) test + SDK 35 for compileSdk=35 SdkPicker enumeration.
+robolectricAndroidAll34 = "14-robolectric-10818077-i7"
+robolectricAndroidAll35 = "15-robolectric-12650502-i7"
 truth = "1.4.4"
 turbine = "1.2.0"
 
@@ -78,7 +79,8 @@ junit4 = { group = "junit", name = "junit", version.ref = "junit4" }
 truth = { group = "com.google.truth", name = "truth", version.ref = "truth" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
-robolectric-android-all = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricAndroidAll" }
+robolectric-android-all34 = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricAndroidAll34" }
+robolectric-android-all35 = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricAndroidAll35" }
 androidx-archcore-testing = { group = "androidx.arch.core", name = "core-testing", version.ref = "androidxArchCore" }
 androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidxTestCore" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit-ktx", version.ref = "androidxTestExt" }
