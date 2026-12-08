@@ -4,7 +4,7 @@
 set -uo pipefail
 
 LOG="${GRADLE_STEP_LOG:-/tmp/gradle-step.log}"
-NETWORK_RE='Could not (download|GET|HEAD|resolve all files for configuration)|Read timed out|Connect timed out|Connection reset|Premature end of Content-Length|Received status code 50[0-9]|Unable to resolve host'
+NETWORK_RE='Could not (download|GET|HEAD|resolve all files for configuration)|Read timed out|Connect timed out|Connection reset|Premature end of Content-Length|Received status code (429|50[0-9])|HTTP response code: (429|50[0-9])|Unable to resolve host'
 : > "$LOG"
 HEARTBEAT_PID=""
 if [ "${CI:-}" = "true" ]; then
@@ -143,8 +143,9 @@ for attempt in 1 2 3; do
     fi
     # Retry ONLY transient repository/transport failures, never compiler errors or test/lint failures.
     if [ "$attempt" -lt 3 ] && grep -Eq "$NETWORK_RE" "$LOG" && ! grep -Eq '^e: ' "$LOG"; then
-        echo "::notice::Transient Gradle repository/network failure on attempt $attempt; retrying in 10s..."
-        sleep 10
+        backoff=$((attempt * 20))
+        echo "::notice::Transient Gradle repository/network failure on attempt $attempt; retrying in ${backoff}s..."
+        sleep "$backoff"
         continue
     fi
     break

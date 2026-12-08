@@ -6,6 +6,15 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Resolve Robolectric's android-all-instrumented SDK jar(s) through Gradle's mavenCentral() + CI Gradle cache
+// and run Robolectric offline from a staged directory (avoids mid-test HTTP 429s from repo1.maven.org).
+val robolectricAndroidAll by configurations.creating
+val robolectricOfflineDir = layout.buildDirectory.dir("robolectric/offline")
+val stageRobolectricAndroidAll = tasks.register<Copy>("stageRobolectricAndroidAll") {
+    from(robolectricAndroidAll)
+    into(robolectricOfflineDir)
+}
+
 android {
     namespace = "com.englishmaster.academy"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -86,6 +95,9 @@ android {
             isReturnDefaultValues = true
             all { test ->
                 test.maxHeapSize = "2g"
+                test.dependsOn(stageRobolectricAndroidAll)
+                test.systemProperty("robolectric.offline", "true")
+                test.systemProperty("robolectric.dependency.dir", robolectricOfflineDir.get().asFile.absolutePath)
                 test.testLogging {
                     events("passed", "failed", "skipped")
                     showStandardStreams = System.getenv("CI") == "true"
@@ -171,6 +183,7 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.robolectric)
+    robolectricAndroidAll(libs.robolectric.android.all)
     testImplementation(libs.androidx.room.testing)
     testImplementation(libs.androidx.navigation.testing)
     testImplementation(platform(libs.androidx.compose.bom))
