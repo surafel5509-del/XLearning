@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -71,33 +72,46 @@ fun ComposeContentTestRule.awaitDisplayedWithScroll(
 ) {
     val deadline = wallNowMs() + wallTimeoutMs
     var lastFailure: String? = null
+    // On a Column(verticalScroll).padding().testTag(rootTag) chain, ScrollBy lives on the inner scroll node,
+    // not the tagged outer node; LazyColumn(modifier = ...testTag(rootTag)) owns it directly. Support both.
+    val scrollOwner = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy) and
+        (hasTestTag(rootTag) or hasAnyAncestor(hasTestTag(rootTag)))
     for (step in 0..maxSteps) {
         if (wallNowMs() >= deadline) break
         pumpUi(stepMs = 100L, wallSleepMs = 20L)
         val composed = runCatching {
             onAllNodesWithTag(targetTag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }.getOrDefault(false)
+        val owners = runCatching {
+            onAllNodes(scrollOwner, useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false)
+        }.getOrDefault(emptyList())
+        val viewportBounds = owners.firstOrNull()?.boundsInRoot
+            ?: runCatching { onNodeWithTag(rootTag).fetchSemanticsNode().boundsInRoot }.getOrNull()
         var delta = if (step % 2 == 0) stepPx else -stepPx
         if (composed) {
             val shown = runCatching { onNodeWithTag(targetTag).assertIsDisplayed() }
             if (shown.isSuccess) return
             lastFailure = shown.exceptionOrNull()?.message?.lineSequence()?.firstOrNull()
-            // For already-composed nodes, scroll toward the target whether it sits below OR above the root
+            // For already-composed nodes, scroll toward the target whether it sits below OR above the viewport
             // (e.g. returning from palette_CRIMSON_ROSE back up to theme_mode_LIGHT in Settings).
             val targetBounds = runCatching { onNodeWithTag(targetTag).fetchSemanticsNode().boundsInRoot }.getOrNull()
-            val rootBounds = runCatching { onNodeWithTag(rootTag).fetchSemanticsNode().boundsInRoot }.getOrNull()
-            if (targetBounds != null && rootBounds != null && rootBounds.height > 0f) {
+            if (targetBounds != null && viewportBounds != null && viewportBounds.height > 0f) {
                 delta = when {
-                    targetBounds.bottom <= rootBounds.top + 2f -> -stepPx
-                    targetBounds.top >= rootBounds.bottom - 2f -> stepPx
-                    else -> if (targetBounds.center.y < rootBounds.center.y) -stepPx else stepPx
+                    targetBounds.bottom <= viewportBounds.top + 2f -> -stepPx
+                    targetBounds.top >= viewportBounds.bottom - 2f -> stepPx
+                    else -> if (targetBounds.center.y < viewportBounds.center.y) -stepPx else stepPx
                 }
             }
         }
+        if (owners.isEmpty()) {
+            lastFailure = "no SemanticsActions.ScrollBy node at or beneath '$rootTag'"
+            continue
+        }
         runCatching {
-            onNodeWithTag(rootTag).performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, delta) }
+            onAllNodes(scrollOwner, useUnmergedTree = true)[0]
+                .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, delta) }
         }.onFailure { t ->
-            lastFailure = "root '$rootTag' ScrollBy failed: ${t.message?.lineSequence()?.firstOrNull()}"
+            lastFailure = "ScrollBy under '$rootTag' failed: ${t.message?.lineSequence()?.firstOrNull()}"
         }
     }
     throw AssertionError(
