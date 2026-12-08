@@ -13,6 +13,7 @@ import com.englishmaster.academy.domain.model.Achievement
 import com.englishmaster.academy.domain.model.LearnerProfile
 import com.englishmaster.academy.ui.util.AcademyViewModel
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -128,6 +129,9 @@ class PictureQuizViewModel(
     private var usedConcepts = mutableSetOf<String>()
     private var startedAtMillis = 0L
     private var advancing = false
+    private var saveJob: Job? = null
+    private var replayPending = false
+    internal val isAdvancing: Boolean get() = advancing || saveJob?.isActive == true
     private val audioCache = ConcurrentHashMap<Long, String?>()
 
     init {
@@ -191,7 +195,32 @@ class PictureQuizViewModel(
     }
 
     fun startNewSession(initial: Boolean = false) {
-        if (!initial && advancing) return
+        if (initial) {
+            resetSessionState(initial = true)
+            return
+        }
+        val currentPhase = _state.value.phase
+        if (currentPhase != PictureQuizPhase.FINISHED && currentPhase != PictureQuizPhase.EMPTY) return
+        val pendingSave = saveJob
+        if (advancing || (pendingSave != null && pendingSave.isActive)) {
+            // Never silently drop a child's "Play again" tap while XP/achievement persistence finishes:
+            // queue exactly one replay behind the in-flight save.
+            if (replayPending) return
+            replayPending = true
+            launchJob {
+                try {
+                    pendingSave?.join()
+                } finally {
+                    replayPending = false
+                }
+                resetSessionState(initial = false)
+            }
+            return
+        }
+        resetSessionState(initial = false)
+    }
+
+    private fun resetSessionState(initial: Boolean) {
         val sessionNo = if (initial) 1 else _state.value.sessionNumber + 1
         usedConcepts = mutableSetOf()
         startedAtMillis = container.clock.nowMillis()
@@ -291,7 +320,7 @@ class PictureQuizViewModel(
         if (s.saving || s.phase == PictureQuizPhase.FINISHED) return
         advancing = true
         _state.update { it.copy(saving = true) }
-        launchSafe {
+        saveJob = launchJob {
             try {
                 val score = PictureQuizPlanner.scoreSession(s.results)
                 val pid = s.profile?.id

@@ -2,6 +2,8 @@ package com.englishmaster.academy.ui
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -157,8 +159,21 @@ class PictureStudioWorkflowTest {
             }
 
             compose.awaitDisplayedWithScroll("picture_result_root", "picture_play_again")
-            compose.onNodeWithTag("picture_play_again").performClick()
-            compose.awaitCondition("replay resets round state", wallTimeoutMs = 10_000L) {
+            val playAgainNode = compose.onNodeWithTag("picture_play_again").fetchSemanticsNode()
+            val beforeClick = vm.state.value
+            println(
+                "[XL-STEP] play_again displayed: bounds=${playAgainNode.boundsInRoot} " +
+                    "hasOnClick=${playAgainNode.config.contains(SemanticsActions.OnClick)} " +
+                    "before=(phase=${beforeClick.phase}, session=${beforeClick.sessionNumber}, " +
+                    "saving=${beforeClick.saving}, advancing=${vm.isAdvancing})"
+            )
+            compose.onNodeWithTag("picture_play_again").assertHasClickAction().performClick()
+            compose.awaitCondition(
+                "replay resets round state (after click: phase=${vm.state.value.phase}, " +
+                    "session=${vm.state.value.sessionNumber}, results=${vm.state.value.results.size}, " +
+                    "saving=${vm.state.value.saving}, advancing=${vm.isAdvancing})",
+                wallTimeoutMs = 10_000L
+            ) {
                 val s = vm.state.value
                 s.phase == PictureQuizPhase.PLAYING && s.sessionNumber == 2 && s.results.isEmpty() && s.round?.roundIndex == 0
             }

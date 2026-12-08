@@ -103,8 +103,20 @@ fun ComposeContentTestRule.awaitDisplayedWithScroll(
         var delta = if (step % 2 == 0) stepPx else -stepPx
         if (composed) {
             val shown = runCatching { onNodeWithTag(targetTag).assertIsDisplayed() }
-            if (shown.isSuccess) return
-            lastFailure = shown.exceptionOrNull()?.message?.lineSequence()?.firstOrNull()
+            if (shown.isSuccess) {
+                val centerInViewport = targetBounds != null && (
+                    viewportBounds == null || (
+                        targetBounds.center.x >= viewportBounds.left + 2f &&
+                            targetBounds.center.x <= viewportBounds.right - 2f &&
+                            targetBounds.center.y >= viewportBounds.top + 6f &&
+                            targetBounds.center.y <= viewportBounds.bottom - 6f
+                        )
+                    )
+                if (centerInViewport) return
+                lastFailure = "assertIsDisplayed passed but center ${targetBounds?.center} not safely inside $viewportBounds"
+            } else {
+                lastFailure = shown.exceptionOrNull()?.message?.lineSequence()?.firstOrNull()
+            }
             if (targetBounds == null) {
                 delta = stepPx
             } else if (viewportBounds != null && viewportBounds.height > 0f) {
