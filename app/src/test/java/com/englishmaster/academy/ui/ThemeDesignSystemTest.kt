@@ -15,11 +15,26 @@ import androidx.test.core.app.ApplicationProvider
 import com.englishmaster.academy.RobolectricTestSupport
 import com.englishmaster.academy.core.common.AppThemePalette
 import com.englishmaster.academy.core.common.CefrLevel
+import androidx.compose.ui.test.assertHasClickAction
 import com.englishmaster.academy.core.common.ThemeMode
+import com.englishmaster.academy.domain.engine.path.WordMatchPlanner
+import com.englishmaster.academy.ui.components.ColorfulChunkyButton
+import com.englishmaster.academy.ui.components.MarkerHeadline
+import com.englishmaster.academy.ui.components.OutlineChunkyButton
+import com.englishmaster.academy.ui.components.ScoreFeedbackPill
+import com.englishmaster.academy.ui.components.StepArrowHeader
+import com.englishmaster.academy.ui.components.TonePill
+import com.englishmaster.academy.ui.components.VibrantIconBadge
+import com.englishmaster.academy.ui.components.VibrantTone
+import com.englishmaster.academy.ui.components.WaveformRoundButton
+import com.englishmaster.academy.ui.components.WordMatchHighlight
+import com.englishmaster.academy.ui.components.vibrantSpecFor
+import com.englishmaster.academy.ui.components.AcademyBoldIcons
 import com.englishmaster.academy.ui.more.SettingsScreen
 import com.englishmaster.academy.ui.more.SettingsViewModel
 import com.englishmaster.academy.ui.theme.AcademyBrandColors
 import com.englishmaster.academy.ui.theme.AcademyTheme
+import com.englishmaster.academy.ui.theme.AcademyUiConfig
 import com.englishmaster.academy.ui.theme.academyColorScheme
 import com.englishmaster.academy.ui.theme.badgeContentColor
 import com.englishmaster.academy.ui.theme.brandColorsFor
@@ -95,6 +110,133 @@ class ThemeDesignSystemTest {
         assertAa("$label pastelPeach", b.onPastelPeach, b.pastelPeach)
         assertAa("$label pastelLemon", b.onPastelLemon, b.pastelLemon)
         assertAa("$label pastelLavender", b.onPastelLavender, b.pastelLavender)
+        assertAa("$label violet/onViolet", b.onViolet, b.violet)
+        assertAa("$label violetContainer", b.onVioletContainer, b.violetContainer)
+        assertAa("$label coral/onCoral", b.onCoral, b.coral)
+        assertAa("$label coralContainer", b.onCoralContainer, b.coralContainer)
+        assertAa("$label sky/onSky", b.onSky, b.sky)
+        assertAa("$label vividGreen/onVividGreen", b.onVividGreen, b.vividGreen)
+        assertAa("$label wordNeutral", b.wordNeutralInk, b.wordNeutralBg)
+        assertAa("$label pageBlue headline", b.inkStrong, b.pageBlue)
+        assertAa("$label pageMint headline", b.inkStrong, b.pageMint)
+        assertAa("$label pagePeach headline", b.inkStrong, b.pagePeach)
+        assertAa("$label pageLavender headline", b.inkStrong, b.pageLavender)
+    }
+
+    private fun checkVibrantTone(
+        label: String,
+        spec: com.englishmaster.academy.ui.components.VibrantToneSpec,
+        scheme: ColorScheme,
+        brand: AcademyBrandColors,
+        dark: Boolean
+    ) {
+        assertAa("$label onFill/fill", spec.onFill, spec.fill)
+        assertAa("$label onSoft/soft", spec.onSoft, spec.soft)
+        // Text inks keep >= 5.0:1 on soft wells (margin above AA) and >= 4.5:1 on Material surfaces.
+        assertAa("$label strongInk/soft", spec.strongInk, spec.soft, min = 5.0)
+        assertAa("$label strongInk/surface", spec.strongInk, scheme.surface)
+        assertAa("$label strongInk/surfaceContainerLow", spec.strongInk, scheme.surfaceContainerLow)
+        assertAa("$label lightInk/white", spec.lightInk, Color.White)
+        assertAa("$label inkStrong/page", brand.inkStrong, spec.page)
+        assertAa("$label wordNeutralInk/surface", brand.wordNeutralInk, scheme.surface)
+        val stepCircle = if (dark) Color(0xFFF8FAFC) else Color(0xFF111318)
+        val stepOnCircle = if (dark) Color(0xFF111318) else Color.White
+        assertAa("$label stepArrow circle", stepOnCircle, stepCircle)
+    }
+
+    @Test
+    fun everyVibrantToneMeetsWcagAaAcrossAllPalettesLightAndDark() {
+        AppThemePalette.entries.forEach { palette ->
+            for (dark in listOf(false, true)) {
+                val mode = if (dark) "DARK" else "LIGHT"
+                val brand = brandColorsFor(palette, dark)
+                val scheme = academyColorScheme(palette, dark)
+                VibrantTone.entries.forEach { tone ->
+                    checkVibrantTone(
+                        "${palette.name} $mode ${tone.name}",
+                        vibrantSpecFor(tone, brand, dark),
+                        scheme, brand, dark
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun vibrantWordMatchMarkerAndTactileControlsWorkInLightDarkAndReducedMotion() {
+        var primaryClicks = 0
+        var outlineClicks = 0
+        var waveClicks = 0
+        val tokens = WordMatchPlanner.tokenize(
+            target = "Me gustaría una hamburguesa",
+            matchedWords = listOf("me", "una"),
+            missedWords = listOf("gustaría")
+        )
+        for (dark in listOf(false, true)) {
+            compose.setContent {
+                AcademyTheme(
+                    themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT,
+                    palette = if (dark) AppThemePalette.VIOLET_NOVA else AppThemePalette.ROYAL_INDIGO,
+                    uiConfig = AcademyUiConfig(reduceMotion = true)
+                ) {
+                    MarkerHeadline(
+                        lead = "Master your", highlight = "speaking", tail = "skills",
+                        tone = if (dark) VibrantTone.VIOLET else VibrantTone.BLUE, testTag = "mode_marker"
+                    )
+                    WordMatchHighlight(tokens = tokens)
+                }
+            }
+            compose.awaitMatcher(androidx.compose.ui.test.hasTestTag("mode_marker"), wallTimeoutMs = 8_000L)
+            compose.onNodeWithTag("mode_marker").assertIsDisplayed()
+            compose.onNodeWithTag("word_token_1_missed").assertIsDisplayed()
+        }
+        // Separate interactive composition so each test tag stays unique in the semantics tree.
+        compose.setContent {
+            AcademyTheme(themeMode = ThemeMode.LIGHT, uiConfig = AcademyUiConfig(reduceMotion = true)) {
+                androidx.compose.foundation.layout.Column {
+                    StepArrowHeader(step = 2, testTag = "vibrant_step")
+                    MarkerHeadline(
+                        lead = "Check your", highlight = "pronunciation", tail = "below",
+                        tone = VibrantTone.GREEN, testTag = "vibrant_marker"
+                    )
+                    WordMatchHighlight(tokens = tokens, activeTone = VibrantTone.BLUE)
+                    WordMatchHighlight(tokens = tokens.take(2), emphasizeIndex = 1)
+                    ScoreFeedbackPill(percentLabel = WordMatchPlanner.formatPercent(50), positive = true)
+                    TonePill("32.3%", VibrantTone.CORAL, icon = AcademyBoldIcons.Close, testTag = "vibrant_pill")
+                    VibrantIconBadge(AcademyBoldIcons.Mic, VibrantTone.TANGERINE, filled = true)
+                    ColorfulChunkyButton(
+                        text = "Continue", onClick = { primaryClicks++ },
+                        tone = VibrantTone.LIME, testTag = "vibrant_primary", minHeight = 44.dp
+                    )
+                    OutlineChunkyButton(
+                        text = "Try again", onClick = { outlineClicks++ },
+                        tone = VibrantTone.VIOLET, testTag = "vibrant_outline", minHeight = 44.dp
+                    )
+                    WaveformRoundButton(
+                        onClick = { waveClicks++ }, contentDescription = "Record",
+                        tone = VibrantTone.BLUE, size = 52.dp, testTag = "vibrant_wave"
+                    )
+                }
+            }
+        }
+        compose.awaitMatcher(androidx.compose.ui.test.hasTestTag("vibrant_primary"), wallTimeoutMs = 8_000L)
+        compose.onNodeWithTag("vibrant_step").assertIsDisplayed()
+        compose.onNodeWithTag("vibrant_marker").assertIsDisplayed()
+        compose.onNodeWithTag("word_token_0_matched").assertIsDisplayed()
+        compose.onNodeWithTag("word_token_1_missed").assertIsDisplayed()
+        compose.onNodeWithTag("word_token_2_matched").assertIsDisplayed()
+        compose.onNodeWithTag("word_token_3_neutral").assertIsDisplayed()
+        compose.onNodeWithTag("word_token_1_active").assertIsDisplayed()
+        compose.onNodeWithTag("score_feedback_pill").assertIsDisplayed()
+        compose.onNodeWithTag("vibrant_primary").assertHasClickAction()
+        compose.clickAtBoundsCenter("vibrant_primary")
+        compose.clickAtBoundsCenter("vibrant_outline")
+        compose.clickAtBoundsCenter("vibrant_wave")
+        compose.runOnIdle {
+            assertThat(primaryClicks).isEqualTo(1)
+            assertThat(outlineClicks).isEqualTo(1)
+            assertThat(waveClicks).isEqualTo(1)
+        }
     }
 
     @Test
