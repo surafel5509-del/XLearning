@@ -3,6 +3,8 @@ package com.englishmaster.academy.ui.lexicon
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,9 +21,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.core.common.Accent
 import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.core.common.PhraseKind
+import com.englishmaster.academy.domain.engine.path.WordMatchPlanner
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.IllustrationArt
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
+import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.tr
+import androidx.compose.ui.platform.testTag
 
 @Composable
 fun PhrasesScreen(
@@ -67,18 +74,26 @@ fun PhrasesScreen(
                 if (!state.loading && state.items.isEmpty()) {
                     item { EmptyStateCard(tr("No entries match", "ውጤት የለም"), tr("Clear the level or search filter.", "የደረጃ ወይም የፍለጋ ማጣሪያውን ያጽዱ።"), icon = Icons.Default.FormatQuote) }
                 }
-                items(state.items, key = { it.id }) { p ->
+                val phraseTones = listOf(VibrantTone.VIOLET, VibrantTone.BLUE, VibrantTone.TANGERINE, VibrantTone.GREEN)
+                items(state.items.size, key = { state.items[it].id }) { pIdx ->
+                    val p = state.items[pIdx]
+                    val pTone = phraseTones[pIdx % phraseTones.size]
                     var expanded by remember(p.id) { mutableStateOf(false) }
-                    ElevatedCard(onClick = { expanded = !expanded }) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    AcademyCard(
+                        onClick = { expanded = !expanded },
+                        contentPadding = PaddingValues(14.dp),
+                        borderColor = vibrantSpec(pTone).fill.copy(alpha = 0.28f)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(p.phrase, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                VibrantIconBadge(Icons.Default.FormatQuote, pTone, size = 36.dp)
+                                Text(p.phrase, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                                 CefrChip(p.level)
                                 IconButton(onClick = { vm.toggleBookmark(p) }, modifier = Modifier.size(32.dp)) {
                                     Icon(Icons.Default.BookmarkAdd, tr("Bookmark", "ምልክት"), modifier = Modifier.size(20.dp))
                                 }
                                 IconButton(onClick = { vm.play(p) }, modifier = Modifier.size(32.dp)) {
-                                    Icon(Icons.Default.VolumeUp, tr("Listen", "አዳምጥ"), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                    Icon(AcademyBoldIcons.Volume, tr("Listen", "አዳምጥ"), tint = vibrantSpec(pTone).strongInk, modifier = Modifier.size(20.dp))
                                 }
                             }
                             if (p.meaningAm.isNotBlank() && ui.showAmharic) {
@@ -115,6 +130,8 @@ fun PronunciationScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
+    val pronArt = rememberIllustrationSnapshot()
+    val brand = academyBrand
     val snackbarHost = remember { SnackbarHostState() }
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) vm.toggleSelfRecording(hasPermission = true) else vm.clearMicDenied()
@@ -122,53 +139,133 @@ fun PronunciationScreen(
     LaunchedEffect(Unit) { vm.messages.collect { snackbarHost.showSnackbar(it) } }
 
     Scaffold(
+        containerColor = brand.pageMint,
         snackbarHost = { SnackbarHost(snackbarHost) },
         topBar = { AcademyTopBar(tr("Pronunciation Lab", "የአጠራር ላብ"), tr("${state.allItems.size} items · US & GB model audio", "${state.allItems.size} ንጥሎች · US እና GB ድምፅ"), onBack = onBack) }
     ) { padding ->
+        val sampleLine = state.items.firstOrNull()?.exampleWords?.take(6)?.joinToString(" ")
+            ?: state.items.firstOrNull()?.titleEn?.takeIf { it.isNotBlank() }
+            ?: "Listen · shadow · compare"
+        val sampleTokens = WordMatchPlanner.tokenize(sampleLine, emptyList(), emptyList())
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding).background(vibrantPageBrush(VibrantTone.GREEN)).testTag("pronunciation_root"),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                ChipSelectorRow(items = vm.kinds, selected = state.kind, label = { kindLabel(it) }, onSelect = { k -> k?.let(vm::setKind) })
+            item(key = "pron_step") {
+                StepArrowHeader(step = 2, label = tr("PRONUNCIATION LAB", "የአጠራር ላብ"), testTag = "pronunciation_step_header")
             }
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f))) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(tr("Shadow & compare (self-recording)", "አዳምጥ፣ ተከተል፣ አነጻጽር"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text(
-                            tr("Listen to a US or GB model above/below, record yourself, then play both side by side. Self-recording never claims an acoustic phoneme score; on-device speech word-match is available in Speaking when Android provides an offline recognizer.",
-                                "የUS ወይም GB ናሙናውን አዳምጥ፣ ራስህን ቅረፅ፣ ከዚያ ሁለቱን አነጻጽር።"),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = {
-                                if (state.recording || vm.hasMicPermission()) vm.toggleSelfRecording(true)
-                                else micLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                            }) {
-                                Icon(if (state.recording) Icons.Default.Stop else Icons.Default.Mic, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(if (state.recording) tr("Stop recording", "ቅርጻ አቁም") else tr("Record myself", "ራሴን እቅረፅ"))
+            item(key = "pron_headline") {
+                MarkerHeadline(
+                    lead = tr("Improve your", "አጠራርዎን"),
+                    highlight = tr("pronunciation", "ያሻሽሉ"),
+                    tail = tr("by shadowing", "በመከተል"),
+                    tone = VibrantTone.GREEN,
+                    testTag = "pronunciation_marker_headline"
+                )
+            }
+            item(key = "pron_showcase") {
+                CharacterShowcaseCard(
+                    tone = VibrantTone.GREEN,
+                    character = pronArt.coach("ill_232_lion", "pronunciation_lab"),
+                    tokens = sampleTokens,
+                    progressFraction = when {
+                        state.recording -> 0.55f
+                        state.lastRecording != null -> 1f
+                        else -> 0.2f
+                    },
+                    emphasizeIndex = if (sampleTokens.isNotEmpty()) 0 else null,
+                    caption = tr("Shadow & compare: hear a US or GB model, record yourself, then play both. Self-recording never claims an acoustic phoneme score; on-device word-match lives in Speaking when Android provides an offline recognizer.",
+                        "አዳምጥ፣ ተከተል፣ አነጻጽር፦ የUS ወይም GB ናሙናውን ያዳምጡ፣ ራስዎን ይቅረጹ፣ ከዚያ ሁለቱን ያነጻጽሩ። በራስ-ቅርጻ የድምፅ ነጥብ አይሰጥም።"),
+                    characterSize = 148.dp,
+                    testTag = "pronunciation_showcase_card",
+                    actionContent = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                            state.items.firstOrNull()?.let { first ->
+                                WaveformRoundButton(
+                                    onClick = { vm.play(first, Accent.US) },
+                                    contentDescription = tr("Play US model", "የUS ናሙና አሰማ"),
+                                    tone = VibrantTone.SKY,
+                                    icon = AcademyBoldIcons.Volume,
+                                    size = 50.dp,
+                                    testTag = "pronunciation_play_model"
+                                )
                             }
-                            OutlinedButton(onClick = vm::playRecording, enabled = state.lastRecording != null && !state.recording) {
-                                Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Play mine", "የእኔን አሰማ"))
-                            }
+                            WaveformRoundButton(
+                                onClick = {
+                                    if (state.recording || vm.hasMicPermission()) vm.toggleSelfRecording(true)
+                                    else micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                },
+                                contentDescription = if (state.recording) tr("Stop recording", "ቅርጻ አቁም") else tr("Record myself", "ራሴን እቅረፅ"),
+                                tone = if (state.recording) VibrantTone.CORAL else VibrantTone.GREEN,
+                                icon = if (state.recording) AcademyBoldIcons.Stop else AcademyBoldIcons.Waveform,
+                                size = 72.dp,
+                                testTag = "pronunciation_record_toggle"
+                            )
+                            WaveformRoundButton(
+                                onClick = vm::playRecording,
+                                contentDescription = tr("Play mine", "የእኔን አሰማ"),
+                                tone = VibrantTone.VIOLET,
+                                icon = AcademyBoldIcons.Play,
+                                size = 50.dp,
+                                enabled = state.lastRecording != null && !state.recording,
+                                testTag = "pronunciation_play_mine"
+                            )
                         }
-                        if (state.recording) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                )
+            }
+            item(key = "pron_record_status") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TonePill(
+                        if (state.recording) tr("● Recording… tap to stop", "● በመቅረጽ ላይ…")
+                        else if (state.lastRecording != null) tr("Recording ready to compare", "ቅርጻ ለማነጻጸር ዝግጁ")
+                        else tr("Self-record & compare", "ራስህን ቅረፅና አነጻጽር"),
+                        if (state.recording) VibrantTone.CORAL else VibrantTone.GREEN,
+                        icon = if (state.lastRecording != null && !state.recording) AcademyBoldIcons.Check else AcademyBoldIcons.Mic
+                    )
+                    if (state.lastRecording != null && !state.recording) {
+                        OutlineChunkyButton(
+                            text = tr("Play mine", "የእኔን አሰማ"),
+                            onClick = vm::playRecording,
+                            tone = VibrantTone.VIOLET,
+                            icon = AcademyBoldIcons.Play,
+                            minHeight = 40.dp,
+                            testTag = "pronunciation_play_mine_text"
+                        )
                     }
                 }
             }
-            items(state.items, key = { it.id }) { item ->
-                ElevatedCard {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                ChipSelectorRow(items = vm.kinds, selected = state.kind, label = { kindLabel(it) }, onSelect = { k -> k?.let(vm::setKind) })
+            }
+            val itemTones = listOf(VibrantTone.GREEN, VibrantTone.VIOLET, VibrantTone.SKY, VibrantTone.TANGERINE)
+            items(state.items.size, key = { state.items[it].id }) { itemIdx ->
+                val item = state.items[itemIdx]
+                val itemTone = itemTones[itemIdx % itemTones.size]
+                AcademyCard(
+                    contentPadding = PaddingValues(14.dp),
+                    borderColor = vibrantSpec(itemTone).fill.copy(alpha = 0.28f)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (item.symbol.isNotBlank()) {
-                                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(10.dp)) {
-                                    Text(item.symbol, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Surface(color = vibrantSpec(itemTone).fill, shape = RoundedCornerShape(12.dp)) {
+                                    Text(
+                                        item.symbol,
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
+                                        color = vibrantSpec(itemTone).onFill
+                                    )
                                 }
+                            } else {
+                                VibrantIconBadge(AcademyBoldIcons.Waveform, itemTone, size = 38.dp)
                             }
-                            BilingualBlock(item.titleEn, item.titleAm, modifier = Modifier.weight(1f), enStyle = MaterialTheme.typography.titleSmall, enWeight = FontWeight.SemiBold)
+                            BilingualBlock(item.titleEn, item.titleAm, modifier = Modifier.weight(1f), enStyle = MaterialTheme.typography.titleSmall, enWeight = FontWeight.ExtraBold)
                         }
                         if (item.descriptionEn.isNotBlank()) BilingualBlock(item.descriptionEn, item.descriptionAm, enStyle = MaterialTheme.typography.bodyMedium)
                         if (item.exampleWords.isNotEmpty()) {
@@ -178,9 +275,17 @@ fun PronunciationScreen(
                                 style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium
                             )
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = { vm.play(item, Accent.US) }) { Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("US") }
-                            FilledTonalButton(onClick = { vm.play(item, Accent.GB) }) { Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("GB") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ColorfulChunkyButton(
+                                text = "🇺🇸 US model", onClick = { vm.play(item, Accent.US) },
+                                tone = VibrantTone.SKY, icon = AcademyBoldIcons.Volume,
+                                minHeight = 44.dp, modifier = Modifier.weight(1f)
+                            )
+                            OutlineChunkyButton(
+                                text = "🇬🇧 GB model", onClick = { vm.play(item, Accent.GB) },
+                                tone = VibrantTone.VIOLET, icon = AcademyBoldIcons.Volume,
+                                minHeight = 44.dp, modifier = Modifier.weight(1f)
+                            )
                         }
                         item.tips.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }

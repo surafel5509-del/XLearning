@@ -24,6 +24,9 @@ import com.englishmaster.academy.core.common.PhraseKind
 import com.englishmaster.academy.core.common.Skill
 import com.englishmaster.academy.domain.engine.analytics.SkillSummary
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.AcademyAnimatedProgress
+import com.englishmaster.academy.ui.illustrations.IllustrationArt
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.tr
@@ -45,6 +48,7 @@ fun SkillsHubScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
     val brand = academyBrand
+    val skillsArt = rememberIllustrationSnapshot()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -64,7 +68,12 @@ fun SkillsHubScreen(
         ) {
             item(key = "skills_hero") {
                 AcademyHeroCard {
-                    OverlineLabel(tr("SKILL STUDIO", "የክህሎት ስቱዲዮ"), color = brand.onHeroMuted)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        OverlineLabel(tr("SKILL STUDIO", "የክህሎት ስቱዲዮ"), modifier = Modifier.weight(1f), color = brand.onHeroMuted)
+                        skillsArt.coach("ill_170_girl", "skills_hero")?.let { c ->
+                            IllustrationArt(c, Modifier.size(48.dp), targetPx = 144, showHalo = false, contentDescription = null)
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
@@ -94,10 +103,10 @@ fun SkillsHubScreen(
                         )
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        HeroPill(Icons.AutoMirrored.Filled.MenuBook, "${state.readingDone}/${state.readingCount}", iconTint = brand.onHero)
-                        HeroPill(Icons.Default.Headphones, "${state.listeningDone}/${state.listeningCount}", iconTint = brand.onHero)
-                        HeroPill(Icons.Default.RecordVoiceOver, "${state.speakingDone}/${state.speakingCount}", iconTint = brand.onHero)
-                        HeroPill(Icons.Default.EditNote, tr("${state.writingCount} saved", "${state.writingCount} ጽሑፍ"))
+                        HeroPill(AcademyBoldIcons.BookOpen, "${state.readingDone}/${state.readingCount}", iconTint = brand.onHero)
+                        HeroPill(AcademyBoldIcons.Headphones, "${state.listeningDone}/${state.listeningCount}", iconTint = brand.onHero)
+                        HeroPill(AcademyBoldIcons.Mic, "${state.speakingDone}/${state.speakingCount}", iconTint = brand.onHero)
+                        HeroPill(AcademyBoldIcons.Pen, tr("${state.writingCount} saved", "${state.writingCount} ጽሑፍ"))
                     }
                 }
             }
@@ -122,8 +131,8 @@ fun SkillsHubScreen(
             item(key = "reading") {
                 val next = state.nextReading
                 SkillStudioCard(
-                    icon = Icons.AutoMirrored.Filled.MenuBook,
-                    tint = MaterialTheme.colorScheme.primary,
+                    icon = AcademyBoldIcons.BookOpen,
+                    tone = VibrantTone.BLUE,
                     title = tr("Reading Library", "የንባብ ቤተ መጽሐፍት"),
                     body = tr("Graded stories, science, history & classics with WPM tracking.", "የተደረጁ ተረቶች፣ ሳይንስና ታሪክ ከWPM መለኪያ ጋር።"),
                     done = state.readingDone, total = state.readingCount,
@@ -137,8 +146,8 @@ fun SkillsHubScreen(
             item(key = "listening") {
                 val next = state.nextListening
                 SkillStudioCard(
-                    icon = Icons.Default.Headphones,
-                    tint = MaterialTheme.colorScheme.secondary,
+                    icon = AcademyBoldIcons.Headphones,
+                    tone = VibrantTone.VIOLET,
                     title = tr("Listening Studio", "የማዳመጥ ስቱዲዮ"),
                     body = tr("Conversations, news & lectures with speed control, A/B loop & dictation.", "ውይይቶች፣ ዜናና ንግግሮች ከፍጥነት ቁልፍ፣ A/B loop እና ዲክቴሽን ጋር።"),
                     done = state.listeningDone, total = state.listeningCount,
@@ -152,8 +161,8 @@ fun SkillsHubScreen(
             item(key = "speaking") {
                 val next = state.nextSpeaking
                 SkillStudioCard(
-                    icon = Icons.Default.RecordVoiceOver,
-                    tint = MaterialTheme.colorScheme.tertiary,
+                    icon = AcademyBoldIcons.Mic,
+                    tone = VibrantTone.TANGERINE,
                     title = tr("Speaking & Role-Play", "ንግግር እና ሚና መጫወት"),
                     body = tr("Bilingual model dialogues, branching simulator & honest speech checks.", "ድርብ ናሙና ውይይቶች፣ ተሳታፊ ውይይትና የንግግር ልምምድ።"),
                     done = state.speakingDone, total = state.speakingCount,
@@ -166,8 +175,8 @@ fun SkillsHubScreen(
             }
             item(key = "writing") {
                 SkillStudioCard(
-                    icon = Icons.Default.EditNote,
-                    tint = MaterialTheme.colorScheme.primary,
+                    icon = AcademyBoldIcons.Pen,
+                    tone = VibrantTone.CORAL,
                     title = tr("Writing Studio", "የጽሑፍ ስቱዲዮ"),
                     body = tr("Sentences to essays, letters & emails with transparent rubric feedback and models.", "ከዓረፍተ ነገር እስከ ጽሑፍ፣ ደብዳቤዎችና ኢሜይሎች ከምዘናና ናሙናዎች ጋር።"),
                     done = 0, total = 0,
@@ -182,8 +191,8 @@ fun SkillsHubScreen(
             }
             item(key = "pronunciation") {
                 SkillStudioCard(
-                    icon = Icons.Default.GraphicEq,
-                    tint = MaterialTheme.colorScheme.secondary,
+                    icon = AcademyBoldIcons.Waveform,
+                    tone = VibrantTone.GREEN,
                     title = tr("Pronunciation Lab", "የአጠራር ላብ"),
                     body = tr("Alphabet, IPA vowels & consonants, minimal pairs, stress & intonation.", "ፊደላት፣ IPA ድምፆች፣ ሚኒማል ፔር እና ማጉላት።"),
                     done = 0, total = 0,
@@ -211,7 +220,9 @@ fun SkillsHubScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                IconBadge(
+                                val phraseTones = listOf(VibrantTone.BLUE, VibrantTone.VIOLET, VibrantTone.TANGERINE, VibrantTone.GREEN, VibrantTone.SKY, VibrantTone.CORAL)
+                                VibrantIconBadge(
+                                    tone = phraseTones[idx % phraseTones.size],
                                     icon = when (kind) {
                                         PhraseKind.PHRASAL_VERB -> Icons.Default.CallSplit
                                         PhraseKind.IDIOM -> Icons.Default.FormatQuote
@@ -220,13 +231,12 @@ fun SkillsHubScreen(
                                         PhraseKind.COLLOCATION -> Icons.Default.Link
                                         PhraseKind.CONFUSED_WORDS -> Icons.Default.CompareArrows
                                     },
-                                    size = 36.dp, iconSize = 19.dp, corner = 11.dp,
-                                    tint = if (idx % 2 == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+                                    size = 38.dp, iconSize = 19.dp
                                 )
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         if (ui.isAmharicUi) kind.titleAm else kind.titleEn,
-                                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2
+                                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, maxLines = 2
                                     )
                                     if (!ui.isAmharicUi && ui.showAmharic) {
                                         Text(kind.titleAm, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -248,7 +258,7 @@ fun SkillsHubScreen(
 @Composable
 private fun SkillStudioCard(
     icon: ImageVector,
-    tint: Color,
+    tone: VibrantTone,
     title: String,
     body: String,
     done: Int,
@@ -261,11 +271,17 @@ private fun SkillStudioCard(
     statFallback: String? = null,
     resumeLabel: String? = null
 ) {
-    AcademyCard(onClick = onBrowse, contentPadding = PaddingValues(16.dp)) {
+    val spec = vibrantSpec(tone)
+    val tint = spec.strongInk
+    AcademyCard(
+        onClick = onBrowse,
+        contentPadding = PaddingValues(16.dp),
+        borderColor = spec.fill.copy(alpha = 0.28f)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconBadge(icon = icon, tint = tint, size = 46.dp, corner = 14.dp)
+            VibrantIconBadge(icon = icon, tone = tone, size = 48.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     if (total > 0) tr("$done of $total completed", "$done ከ$total ተጠናቅቀዋል") else statFallback.orEmpty(),
                     style = MaterialTheme.typography.labelMedium, color = tint, fontWeight = FontWeight.SemiBold
@@ -273,7 +289,10 @@ private fun SkillStudioCard(
             }
             if (summary != null && summary.total > 0) {
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("${summary.accuracyPercent}%", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (summary.accuracyPercent >= 75) academyBrand.success else tint)
+                    Text(
+                        "${summary.accuracyPercent}%", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold,
+                        color = if (summary.accuracyPercent >= 75) vibrantSpec(VibrantTone.GREEN).strongInk else tint
+                    )
                     Text(tr("accuracy", "ትክክል"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
@@ -285,10 +304,10 @@ private fun SkillStudioCard(
         if (total > 0) {
             Spacer(Modifier.height(10.dp))
             val fraction = done.toFloat() / total
-            LinearProgressIndicator(
-                progress = { if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f },
-                modifier = Modifier.fillMaxWidth().height(6.dp),
-                color = tint, trackColor = tint.copy(alpha = 0.15f)
+            AcademyAnimatedProgress(
+                fraction = fraction,
+                modifier = Modifier.fillMaxWidth(),
+                color = spec.fill, trackColor = spec.soft, height = 7.dp
             )
         }
         if (nextTitle != null && onResume != null) {
@@ -310,15 +329,13 @@ private fun SkillStudioCard(
                             Text(nextMeta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    FilledTonalButton(
+                    ColorfulChunkyButton(
+                        text = resumeLabel ?: tr("Resume", "ቀጥል"),
                         onClick = onResume,
-                        shape = RoundedCornerShape(11.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Icon(Icons.Default.PlayArrow, null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(resumeLabel ?: tr("Resume", "ቀጥል"), maxLines = 1)
-                    }
+                        tone = tone,
+                        icon = AcademyBoldIcons.Play,
+                        minHeight = 42.dp
+                    )
                 }
             }
         }
