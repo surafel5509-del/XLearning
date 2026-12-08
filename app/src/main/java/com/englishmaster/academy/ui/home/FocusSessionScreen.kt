@@ -61,7 +61,7 @@ fun FocusSessionScreen(
                             modifier = Modifier.testTag("focus_pause_toggle")
                         ) {
                             Icon(
-                                if (s.running && s.started) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                if (s.running && s.started) AcademyBoldIcons.Pause else AcademyBoldIcons.Play,
                                 contentDescription = if (s.running && s.started) tr("Pause timer", "አቁም") else tr("Resume timer", "ቀጥል")
                             )
                         }
@@ -75,27 +75,29 @@ fun FocusSessionScreen(
                     AcademyBottomActionBar {
                         AcademyPrimaryButton(
                             text = tr("Back to dashboard", "ወደ ዋና ገጽ ተመለስ"),
-                            icon = Icons.Default.Home,
+                            icon = AcademyBoldIcons.Home,
+                            tone = VibrantTone.BLUE,
                             onClick = onBack,
                             modifier = Modifier.fillMaxWidth().testTag("focus_finish_back")
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (!prog.allComplete && s.remainingCount > 0) {
-                                OutlinedButton(
+                                OutlineChunkyButton(
+                                    text = tr("Resume (${s.remainingCount})", "ቀጥል (${s.remainingCount})"),
                                     onClick = vm::resumeRemaining,
-                                    modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) { Text(tr("Resume (${s.remainingCount})", "ቀጥል (${s.remainingCount})"), maxLines = 1) }
+                                    tone = VibrantTone.VIOLET,
+                                    minHeight = 44.dp,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
-                            FilledTonalButton(
+                            ColorfulChunkyButton(
+                                text = tr("Daily challenge", "የዕለቱ ፈተና"),
                                 onClick = onOpenDaily,
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Default.Bolt, null, Modifier.size(17.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(tr("Daily challenge", "የዕለቱ ፈተና"), maxLines = 1)
-                            }
+                                tone = VibrantTone.SUNNY,
+                                icon = AcademyBoldIcons.Bolt,
+                                minHeight = 44.dp,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
                 } else {
@@ -107,7 +109,8 @@ fun FocusSessionScreen(
                                 isLastOpen -> tr("Complete & finish", "ጨርስና አጠናቅቅ")
                                 else -> tr("Mark done & next", "ተጠናቅቋል · ቀጣይ")
                             },
-                            icon = if (isLastOpen) Icons.Default.CheckCircle else Icons.Default.Check,
+                            icon = AcademyBoldIcons.Check,
+                            tone = if (task.completed) VibrantTone.BLUE else VibrantTone.LIME,
                             onClick = vm::completeCurrentAndAdvance,
                             loading = s.updatingTask,
                             modifier = Modifier.fillMaxWidth().testTag("focus_complete_next")
@@ -117,15 +120,15 @@ fun FocusSessionScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            OutlinedButton(
+                            OutlineChunkyButton(
+                                text = tr("Open activity", "ተግባሩን ክፈት"),
                                 onClick = { onOpenTask(task) },
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp).testTag("focus_open_activity"),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Default.OpenInNew, null, Modifier.size(16.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(tr("Open activity", "ተግባሩን ክፈት"), maxLines = 1)
-                            }
+                                tone = VibrantTone.BLUE,
+                                icon = AcademyBoldIcons.Play,
+                                minHeight = 44.dp,
+                                testTag = "focus_open_activity",
+                                modifier = Modifier.weight(1f)
+                            )
                             TextButton(onClick = vm::skipCurrent, enabled = !s.updatingTask, modifier = Modifier.testTag("focus_skip")) {
                                 Text(tr("Skip", "ዝለል"), maxLines = 1)
                             }
@@ -202,9 +205,9 @@ fun FocusSessionScreen(
                                 )
                             }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                HeroPill(Icons.Default.TaskAlt, "${prog.completedTasks}/${prog.totalTasks} ${tr("tasks", "ተግባራት")}")
-                                HeroPill(Icons.Default.Schedule, "${prog.completedMinutes}/${prog.targetMinutes}m", iconTint = brand.onHero)
-                                HeroPill(Icons.Default.Bolt, tr("${s.todayXp}/${s.dailyXpGoal} XP today", "ዛሬ ${s.todayXp}/${s.dailyXpGoal} XP"))
+                                HeroPill(AcademyBoldIcons.Check, "${prog.completedTasks}/${prog.totalTasks} ${tr("tasks", "ተግባራት")}")
+                                HeroPill(AcademyBoldIcons.Clock, "${prog.completedMinutes}/${prog.targetMinutes}m", iconTint = brand.onHero)
+                                HeroPill(AcademyBoldIcons.Bolt, tr("${s.todayXp}/${s.dailyXpGoal} XP today", "ዛሬ ${s.todayXp}/${s.dailyXpGoal} XP"))
                             }
                         }
                     }
@@ -275,8 +278,9 @@ fun FocusSessionScreen(
                             borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
                             contentPadding = PaddingValues(18.dp)
                         ) {
+                            val activeTone = focusQueueTones[Math.floorMod(s.currentIndex, focusQueueTones.size)]
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                IconBadge(task.type.taskIcon(), size = 48.dp, iconSize = 25.dp, corner = 15.dp)
+                                VibrantIconBadge(task.type.taskIcon(), activeTone, size = 50.dp, filled = task.completed)
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     OverlineLabel(tr(task.type.labelEn, task.type.labelAm))
                                     Text(
@@ -366,6 +370,8 @@ fun FocusSessionScreen(
     }
 }
 
+private val focusQueueTones = listOf(VibrantTone.BLUE, VibrantTone.GREEN, VibrantTone.TANGERINE, VibrantTone.VIOLET)
+
 @Composable
 private fun FocusQueueRow(
     task: PlanTask,
@@ -397,10 +403,12 @@ private fun FocusQueueRow(
                 onCheckedChange = { onToggle() },
                 enabled = enabled
             )
-            IconBadge(
-                task.type.taskIcon(),
-                size = 34.dp, iconSize = 18.dp, corner = 10.dp,
-                tint = if (task.completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+            VibrantIconBadge(
+                icon = task.type.taskIcon(),
+                tone = if (task.completed) VibrantTone.GREEN
+                    else focusQueueTones[Math.floorMod(task.id.hashCode(), focusQueueTones.size)],
+                size = 36.dp,
+                filled = task.completed
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -419,15 +427,7 @@ private fun FocusQueueRow(
                 )
             }
             if (isCurrent) {
-                Surface(color = MaterialTheme.colorScheme.primary, shape = CircleShape) {
-                                    Text(
-                                        tr("Now", "አሁን"),
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                }
+                TonePill(tr("Now", "አሁን"), VibrantTone.TANGERINE, filled = true)
             } else {
                 Icon(
                     if (task.completed) Icons.Default.CheckCircle else Icons.Default.ChevronRight,

@@ -35,27 +35,27 @@ fun MoreScreen(
     val ui = LocalAcademyUi.current
     val groups = listOf(
         tr("Study & Review", "ጥናትና ድግግሞሽ") to listOf(
-            MoreLink(routes.focus, "Guided Focus Session", "የተመራ የትኩረት ክፍለ ጊዜ", "Step-by-step daily plan with timer & queue", Icons.Default.CenterFocusStrong),
+            MoreLink(routes.focus, "Guided Focus Session", "የተመራ የትኩረት ክፍለ ጊዜ", "Step-by-step daily plan with timer & queue", AcademyBoldIcons.Target),
             MoreLink(routes.pictures, "Picture Studio", "የስዕል ስቱዲዮ", "A–Z, verified digits & 205 unambiguous picture words", Icons.Default.PhotoLibrary),
-            MoreLink(routes.flashcards, "Flashcards & SRS" + if (dueCount > 0) " ($dueCount due)" else "", "ፍላሽ ካርዶች ($dueCount)", "SM-2 review queue & new words", Icons.Default.Style),
+            MoreLink(routes.flashcards, "Flashcards & SRS" + if (dueCount > 0) " ($dueCount due)" else "", "ፍላሽ ካርዶች ($dueCount)", "SM-2 review queue & new words", AcademyBoldIcons.Cards),
             MoreLink(routes.decks, "Custom Decks", "የግል ዴኮች", "Build your own exam & work decks", Icons.Default.LibraryAdd),
             MoreLink(routes.notebook, "Study Notebook", "የጥናት ማስታወሻ", "Mistakes, word notes, notes & bookmarks", Icons.Default.Bookmarks),
-            MoreLink(routes.writing, "Saved Writing", "የተቀመጡ ጽሑፎች", "Drafts, rubric scores & model answers", Icons.Default.EditNote)
+            MoreLink(routes.writing, "Saved Writing", "የተቀመጡ ጽሑፎች", "Drafts, rubric scores & model answers", AcademyBoldIcons.Pen)
         ),
         tr("Assess & Play", "ፈተናና ጨዋታ") to listOf(
             MoreLink(routes.exams, "Exams & Placement", "ፈተናዎች", "62 unit, final, grammar & IELTS/TOEFL-style exams", Icons.Default.Assignment),
             MoreLink(routes.customQuiz, "Custom Quiz", "ብጁ ፈተና", "Choose skills, CEFR levels & length", Icons.Default.Tune),
-            MoreLink(routes.dailyQuiz, "Daily Challenge", "የዕለቱ ፈተና", "10 deterministic questions every day", Icons.Default.CalendarToday),
-            MoreLink(routes.games, "Game Arcade", "ጨዋታዎች", "13 offline modes incl. crossword & local rivals", Icons.Default.SportsEsports)
+            MoreLink(routes.dailyQuiz, "Daily Challenge", "የዕለቱ ፈተና", "10 deterministic questions every day", AcademyBoldIcons.Star),
+            MoreLink(routes.games, "Game Arcade", "ጨዋታዎች", "13 offline modes incl. crossword & local rivals", AcademyBoldIcons.Gamepad)
         ),
         tr("Offline Assistants", "ከመስመር ውጭ ረዳቶች") to listOf(
             MoreLink(routes.translator, "EN ↔ AM Translator", "ተርጓሚ", "Phrase bank + inflection-aware dictionary glosses", Icons.Default.Translate),
-            MoreLink(routes.tutor, "MASTER Tutor", "MASTER አማካሪ", "Deterministic offline grammar & study coach", Icons.Default.SmartToy),
+            MoreLink(routes.tutor, "MASTER Tutor", "MASTER አማካሪ", "Deterministic offline grammar & study coach", AcademyBoldIcons.Sparkles),
             MoreLink(routes.search, "Global Search", "አጠቃላይ ፍለጋ", "FTS4 across words, grammar, phrases & notes", Icons.Default.ManageSearch)
         ),
         tr("Progress & App", "እድገትና ማቀነባበሪያ") to listOf(
             MoreLink(routes.stats, "Progress & Study Plan", "እድገትና ዕቅድ", "Ranks, 7–90d trends, skill mastery & daily plan", Icons.Default.Insights),
-            MoreLink(routes.achievements, "Badge Hall & Ranks", "የስልማት አዳራሽ", "40 Bronze–Platinum badges & one-time bonus XP", Icons.Default.WorkspacePremium),
+            MoreLink(routes.achievements, "Badge Hall & Ranks", "የስልማት አዳራሽ", "40 Bronze–Platinum badges & one-time bonus XP", AcademyBoldIcons.Trophy),
             MoreLink(routes.profiles, "Learner Profiles", "መገለጫዎች", "Separate progress for family or classmates", Icons.Default.People),
             MoreLink(routes.backup, "Backup & Restore", "ምትኬ እና መመለስ", "Checksum-verified JSON export & restore", Icons.Default.Backup),
             MoreLink(routes.settings, "Settings & Reminders", "ቅንብሮች", "Theme, Amharic UI, accent, TTS & local study reminders", Icons.Default.Settings),
@@ -94,7 +94,9 @@ fun MoreScreen(
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            TextButton(onClick = { onNavigate(routes.profiles) }) { Text(tr("Switch", "ቀይር")) }
+                            TextButton(onClick = { onNavigate(routes.profiles) }) {
+                                Text(tr("Switch", "ቀይር"), fontWeight = FontWeight.ExtraBold)
+                            }
                         }
                         Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -104,7 +106,8 @@ fun MoreScreen(
                     }
                 }
             }
-            groups.forEach { (header, links) ->
+            val groupTones = listOf(VibrantTone.BLUE, VibrantTone.TANGERINE, VibrantTone.VIOLET, VibrantTone.GREEN)
+            groups.forEachIndexed { groupIdx, (header, links) ->
                 item(key = "header_$header") { SectionHeader(header, header) }
                 item(key = "group_$header") {
                     AcademyCard(contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp)) {
@@ -119,11 +122,13 @@ fun MoreScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    IconBadge(l.icon, size = 36.dp, iconSize = 19.dp, corner = 11.dp)
+                                    val rowTone = if (idx == 0) groupTones[groupIdx % groupTones.size]
+                                        else groupTones[(groupIdx + idx) % groupTones.size]
+                                    VibrantIconBadge(l.icon, rowTone, size = 38.dp, iconSize = 20.dp)
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(
                                             if (ui.isAmharicUi) l.titleAm else l.titleEn,
-                                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold,
                                             maxLines = 2
                                         )
                                         if (!ui.isAmharicUi) {
@@ -134,8 +139,8 @@ fun MoreScreen(
                                         }
                                     }
                                     Icon(
-                                        Icons.Default.ChevronRight, contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)
+                                        AcademyBoldIcons.ArrowRight, contentDescription = null,
+                                        tint = vibrantSpec(rowTone).strongInk, modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
