@@ -14,7 +14,11 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import kotlin.math.abs
 import org.robolectric.Shadows.shadowOf
 
 /**
@@ -72,6 +76,9 @@ fun ComposeContentTestRule.awaitDisplayedWithScroll(
 ) {
     val deadline = wallNowMs() + wallTimeoutMs
     var lastFailure: String? = null
+    var prevTargetTop: Float? = null
+    var stillSteps = 0
+    val trace = ArrayDeque<String>()
     // On a Column(verticalScroll).padding().testTag(rootTag) chain, ScrollBy lives on the inner scroll node,
     // not the tagged outer node; LazyColumn(modifier = ...testTag(rootTag)) owns it directly. Support both.
     val scrollOwner = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy) and
@@ -87,36 +94,65 @@ fun ComposeContentTestRule.awaitDisplayedWithScroll(
         }.getOrDefault(emptyList())
         val viewportBounds = owners.firstOrNull()?.boundsInRoot
             ?: runCatching { onNodeWithTag(rootTag).fetchSemanticsNode().boundsInRoot }.getOrNull()
+        val targetBounds = if (composed) {
+            runCatching { onNodeWithTag(targetTag).fetchSemanticsNode().boundsInRoot }.getOrNull()
+        } else null
         var delta = if (step % 2 == 0) stepPx else -stepPx
         if (composed) {
             val shown = runCatching { onNodeWithTag(targetTag).assertIsDisplayed() }
             if (shown.isSuccess) return
             lastFailure = shown.exceptionOrNull()?.message?.lineSequence()?.firstOrNull()
-            // For already-composed nodes, scroll toward the target whether it sits below OR above the viewport
-            // (e.g. returning from palette_CRIMSON_ROSE back up to theme_mode_LIGHT in Settings).
-            val targetBounds = runCatching { onNodeWithTag(targetTag).fetchSemanticsNode().boundsInRoot }.getOrNull()
             if (targetBounds != null && viewportBounds != null && viewportBounds.height > 0f) {
+                // Exact clamped distance to bring the target just inside the viewport (+margin), avoiding
+                // fixed-step overshoot whether the target sits below OR above (e.g. theme_mode_LIGHT).
+                val margin = 24f
                 delta = when {
-                    targetBounds.bottom <= viewportBounds.top + 2f -> -stepPx
-                    targetBounds.top >= viewportBounds.bottom - 2f -> stepPx
-                    else -> if (targetBounds.center.y < viewportBounds.center.y) -stepPx else stepPx
+                    targetBounds.top > viewportBounds.bottom - 2f ->
+                        (targetBounds.bottom - viewportBounds.bottom + margin).coerceIn(32f, stepPx)
+                    targetBounds.bottom < viewportBounds.top + 2f ->
+                        (targetBounds.top - viewportBounds.top - margin).coerceIn(-stepPx, -32f)
+                    targetBounds.center.y >= viewportBounds.center.y ->
+                        (targetBounds.bottom - viewportBounds.bottom + margin).coerceIn(32f, stepPx)
+                    else -> (targetBounds.top - viewportBounds.top - margin).coerceIn(-stepPx, -32f)
                 }
+                val top = targetBounds.top
+                stillSteps = if (prevTargetTop != null && abs(top - prevTargetTop!!) < 0.5f) stillSteps + 1 else 0
+                prevTargetTop = top
             }
         }
-        if (owners.isEmpty()) {
-            lastFailure = "no SemanticsActions.ScrollBy node at or beneath '$rootTag'"
-            continue
-        }
-        runCatching {
-            onAllNodes(scrollOwner, useUnmergedTree = true)[0]
-                .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, delta) }
-        }.onFailure { t ->
-            lastFailure = "ScrollBy under '$rootTag' failed: ${t.message?.lineSequence()?.firstOrNull()}"
+        trace.addLast(
+            "s$step top=${targetBounds?.top?.toInt()} bot=${targetBounds?.bottom?.toInt()} " +
+                "vp=${viewportBounds?.top?.toInt()}..${viewportBounds?.bottom?.toInt()} d=${delta.toInt()} owners=${owners.size}"
+        )
+        while (trace.size > 4) trace.removeFirst()
+
+        val useTouchSwipe = owners.isEmpty() || stillSteps >= 2
+        if (useTouchSwipe) {
+            // Real user drag on the visible container: works regardless of which inner layout node owns scroll.
+            runCatching {
+                onNodeWithTag(rootTag).performTouchInput {
+                    if (delta >= 0f) swipeUp(startY = bottom - 24f, endY = top + height * 0.35f, durationMillis = 300L)
+                    else swipeDown(startY = top + 24f, endY = bottom - height * 0.35f, durationMillis = 300L)
+                }
+                repeat(6) { pumpUi(stepMs = 100L, wallSleepMs = 15L) }
+                stillSteps = 0
+            }.onFailure { t ->
+                lastFailure = "swipe on '$rootTag' failed: ${t.message?.lineSequence()?.firstOrNull()}"
+            }
+        } else {
+            runCatching {
+                onAllNodes(scrollOwner, useUnmergedTree = true)[0]
+                    .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, delta) }
+            }.onFailure { t ->
+                lastFailure = "ScrollBy under '$rootTag' failed: ${t.message?.lineSequence()?.firstOrNull()}"
+            }
         }
     }
     throw AssertionError(
         "Could not bring '$targetTag' into view inside '$rootTag' within $maxSteps steps / ${wallTimeoutMs}ms" +
-            (lastFailure?.let { " ($it)" } ?: "") + "; visible texts: ${visibleTextSummary()}"
+            (lastFailure?.let { " ($it)" } ?: "") +
+            " | trace: ${trace.joinToString(" ; ")}" +
+            "; visible texts: ${visibleTextSummary()}"
     )
 }
 
