@@ -76,12 +76,14 @@ class IllustrationCatalogIntegrationTest {
         }
 
         // Stock-watermarked JPGs live only in docs/illustrations/excluded, never under app assets.
-        val topEntries = app.assets.list("illustrations")?.toSet().orEmpty()
+        // Robolectric's AssetManager.list("illustrations") returns nested relative paths (abcd/001_…webp)
+        // rather than directory stubs, so compare top-level path segments.
+        val rawEntries = app.assets.list("illustrations")?.toList().orEmpty()
+        val topEntries = rawEntries.map { it.substringBefore('/') }.toSet()
         assertThat(topEntries).isEqualTo(
             setOf("manifest.json", "abcd", "animals", "characters", "fruits", "numbers", "objects", "tools", "vegetables")
         )
-        val excludedDirRun = runCatching { app.assets.list("illustrations/excluded")?.toList().orEmpty() }.getOrDefault(emptyList())
-        assertThat(excludedDirRun).isEmpty()
+        assertThat(rawEntries.none { it == "excluded" || it.startsWith("excluded/") }).isTrue()
     }
 
     @Test
@@ -93,8 +95,8 @@ class IllustrationCatalogIntegrationTest {
         // A–Z primaries in strict alphabetical order; X anchored to FINAL sound in box.
         val letters = snap.quizPool("abcd")
         assertThat(letters.map { it.choiceLabel }).isEqualTo(('A'..'Z').map { it.toString() })
-        val x = letters.last()
-        assertThat(x.choiceLabel).isEqualTo("X")
+        val x = letters.single { it.choiceLabel == "X" }
+        assertThat(letters.indexOf(x)).isEqualTo(23)
         assertThat(x.anchorWord).isEqualTo("box")
         assertThat(x.anchorPosition).isEqualTo("FINAL")
         assertThat(x.wordId).isNull()

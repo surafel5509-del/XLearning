@@ -134,8 +134,8 @@ class PictureQuizPlannerTest {
         val ordered = PictureQuizPlanner.primaryQuizPool(letters)
         assertThat(ordered.map { it.choiceLabel }).isEqualTo(('A'..'Z').map { it.toString() })
         assertThat(ordered).hasSize(26)
-        val x = ordered.last()
-        assertThat(x.choiceLabel).isEqualTo("X")
+        val x = ordered.single { it.choiceLabel == "X" }
+        assertThat(ordered.indexOf(x)).isEqualTo(23) // X stays 24th in strict A–Z teaching order
         assertThat(x.anchorWord).isEqualTo("box")
         assertThat(x.anchorPosition).isEqualTo("FINAL")
         val xRound = PictureQuizPlanner.buildRound(x, letters, 0, 8, mode = PicturePromptMode.NAME_TO_PICTURE)

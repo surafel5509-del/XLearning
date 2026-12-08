@@ -132,13 +132,22 @@ for xml in sorted(Path("app/build/test-results").rglob("TEST-*.xml")):
         for fail in list(case.findall("failure")) + list(case.findall("error")):
             body_lines = [l.strip() for l in (fail.text or "").splitlines() if l.strip()]
             attr_lines = [l.strip() for l in (fail.get("message") or "").splitlines() if l.strip()]
+            exc_prefix = re.compile(r"^(?:Caused by:\s*)?(?:[a-zA-Z_$][\w$]*\.)*(?:AssertionError|AssertionFailedError|ComparisonFailure|IllegalStateException|IllegalArgumentException|RuntimeException|TimeoutException|ComposeTimeoutException|NullPointerException|Exception|Error):\s*")
+
             def is_noise(line: str) -> bool:
                 return line.startswith((
                     "at ", "java.", "org.", "com.google.common.truth", "kotlin.",
-                    "Semantics tree:", "Printing with ", "Node #", "|-", "`-", "Caused by: java.",
+                    "Semantics tree:", "Printing with ", "Node #", "|-", "`-",
                 )) or set(line) <= set("|-`'# .()")
-            # Prefer the headline exception/timeout message over multi-line semantics dumps and stack frames.
-            candidates = [l for l in attr_lines + body_lines if not is_noise(l)]
+            # Prefer the headline exception/timeout message over multi-line semantics dumps and stack frames;
+            # strip "java.lang.AssertionError: " / "Caused by: ..." prefixes so real timeout messages survive.
+            candidates: list[str] = []
+            for l in attr_lines + body_lines:
+                if is_noise(l):
+                    continue
+                cleaned = exc_prefix.sub("", l).strip()
+                if cleaned and not is_noise(cleaned) and cleaned not in candidates:
+                    candidates.append(cleaned)
             dump_hint = next((l for l in attr_lines + body_lines if l.startswith(("Node #", "|-Node"))), "")
             if not candidates and dump_hint:
                 candidates = [attr_lines[0] if attr_lines else "test failed", dump_hint]

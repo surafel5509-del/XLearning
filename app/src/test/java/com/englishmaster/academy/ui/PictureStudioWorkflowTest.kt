@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.englishmaster.academy.RobolectricTestSupport
 import com.englishmaster.academy.core.common.AppResult
@@ -57,6 +58,7 @@ class PictureStudioWorkflowTest {
             }
             val xpBefore = runBlocking { container.learnerRepository.getProfile(profile.id)!!.totalXp }
             val vm = PictureQuizViewModel(container, "animals")
+            compose.mainClock.autoAdvance = false
             compose.setContent {
                 val services = IllustrationUiServices(container.illustrationCatalog, container.illustrationBitmaps)
                 CompositionLocalProvider(LocalIllustrationServices provides services) {
@@ -69,7 +71,6 @@ class PictureStudioWorkflowTest {
                     }
                 }
             }
-            compose.mainClock.autoAdvance = false
             compose.awaitCondition("first picture round ready", wallTimeoutMs = 20_000L) {
                 vm.state.value.phase == PictureQuizPhase.PLAYING && vm.state.value.round != null
             }
@@ -100,6 +101,8 @@ class PictureStudioWorkflowTest {
                 assertThat(vm.state.value.results).hasSize(roundNo + 1)
                 answered += Answered(round.target, answerCorrectly)
 
+                // Let the modal feedback sheet finish its ~350ms slide-in before asserting viewport visibility.
+                repeat(6) { compose.pumpUi(stepMs = 100L, wallSleepMs = 15L) }
                 compose.onNodeWithTag("feedback_continue").assertIsDisplayed().performClick()
                 if (roundNo + 1 < totalRounds) {
                     compose.awaitCondition("advanced past round $roundNo", wallTimeoutMs = 10_000L) {
@@ -167,6 +170,7 @@ class PictureStudioWorkflowTest {
         val container = RobolectricTestSupport.container(app, db)
         try {
             val vm = PictureBrowseViewModel(container)
+            compose.mainClock.autoAdvance = false
             compose.setContent {
                 val services = IllustrationUiServices(container.illustrationCatalog, container.illustrationBitmaps)
                 CompositionLocalProvider(LocalIllustrationServices provides services) {
@@ -184,17 +188,18 @@ class PictureStudioWorkflowTest {
                     }
                 }
             }
-            compose.mainClock.autoAdvance = false
             compose.awaitMatcher(hasTestTag("picture_item_ill_022_letter_a"), wallTimeoutMs = 15_000L, description = "primary letter A tile")
             compose.awaitCondition("A-Z primaries ordered", wallTimeoutMs = 10_000L) {
                 val primaries = vm.state.value.catalog.category("abcd").filter { it.primaryForConcept && it.conceptOrder != null }
                 primaries.map { it.choiceLabel } == ('A'..'Z').map { it.toString() }
             }
 
-            compose.onNodeWithTag("picture_item_ill_036_letter_x")
-                .performScrollTo().assertIsDisplayed().performClick()
+            compose.onNodeWithTag("picture_category_root")
+                .performScrollToNode(hasTestTag("picture_item_ill_036_letter_x"))
+            compose.onNodeWithTag("picture_item_ill_036_letter_x").assertIsDisplayed().performClick()
             compose.awaitText("X is the last sound in box", wallTimeoutMs = 10_000L, substring = true)
-            compose.onNodeWithTag("picture_detail_listen").assertIsDisplayed()
+            repeat(6) { compose.pumpUi(stepMs = 100L, wallSleepMs = 15L) }
+            compose.onNodeWithTag("picture_detail_listen").performScrollTo().assertIsDisplayed()
             compose.runOnIdle { }
         } finally {
             compose.runOnIdle { }

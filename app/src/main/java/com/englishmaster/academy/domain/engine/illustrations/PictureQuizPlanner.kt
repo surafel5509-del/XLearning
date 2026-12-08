@@ -57,15 +57,19 @@ object PictureQuizPlanner {
         }
     }
 
+    private val hypernymMemberGroups = setOf("bird_hypernym", "bird_member", "fish_hypernym", "fish_member")
+
     fun compatible(a: PictureConceptItem, b: PictureConceptItem): Boolean {
         if (a.concept.equals(b.concept, ignoreCase = true)) return false
         if (a.wordId != null && a.wordId == b.wordId) return false
         val ga = a.choiceGroup
         val gb = b.choiceGroup
-        if (ga != null && ga == gb) return false
         val pair = setOfNotNull(ga, gb)
-        if (pair.size == 2 && "bird_hypernym" in pair && "bird_member" in pair) return false
-        if (pair.size == 2 && "fish_hypernym" in pair && "fish_member" in pair) return false
+        if ("bird_hypernym" in pair && "bird_member" in pair) return false
+        if ("fish_hypernym" in pair && "fish_member" in pair) return false
+        // Hypernym tags mark set membership: two distinct specific birds (toucan + pigeon) are valid answers,
+        // while lookalike groups (big_cat, orange_citrus, writing_tool) block any same-group pairing.
+        if (ga != null && ga == gb && ga !in hypernymMemberGroups) return false
         return true
     }
 
