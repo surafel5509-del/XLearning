@@ -279,6 +279,14 @@ for xml in sorted(Path("app/build/test-results").rglob("TEST-*.xml")):
             dump_hint = next((l for l in attr_lines + body_lines if l.startswith(("Node #", "|-Node"))), "")
             if not candidates and dump_hint:
                 candidates = [attr_lines[0] if attr_lines else "test failed", dump_hint]
+            if not candidates:
+                # Never mask an infrastructure/bootstrap failure (e.g. Robolectric SDK jar resolution) as
+                # "test failed": keep the raw JUnit message + Caused-by / non-frame body lines verbatim.
+                raw_pool = attr_lines + [
+                    l for l in body_lines
+                    if not l.startswith("at ") and not set(l) <= set("|-`'# .()")
+                ]
+                candidates = list(dict.fromkeys(raw_pool))[:4] or ["test failed (empty JUnit failure element)"]
             head = " | ".join(dict.fromkeys(candidates))[:600] or "test failed"
             where = next((l for l in body_lines if l.startswith("at com.englishmaster.academy")), "")
             add(f"{case.get('classname')} > {case.get('name')}: {head}" + (f" [{where}]" if where else ""))
@@ -332,6 +340,9 @@ if not any(v[0] is not None for v in by_location.values()):
     if tasks:
         add("Task failed: " + ", ".join(dict.fromkeys(tasks)))
 
+ci_notes = [l.strip() for l in text.splitlines() if l.strip().startswith("[XL-CI]")]
+for note in ci_notes[-2:]:
+    print("::notice::" + esc(note))
 if not by_location:
     tail = [l for l in text.splitlines() if l.strip()][-12:]
     add("Gradle step failed (no parsed diagnostic): " + " | ".join(tail)[:850])

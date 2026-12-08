@@ -13,6 +13,10 @@ val robolectricOfflineDir = layout.buildDirectory.dir("robolectric/offline")
 val stageRobolectricAndroidAll = tasks.register<Copy>("stageRobolectricAndroidAll") {
     from(robolectricAndroidAll)
     into(robolectricOfflineDir)
+    doLast {
+        val staged = destinationDir.listFiles().orEmpty().joinToString { "${it.name} (${it.length()} B)" }
+        println("[XL-CI] staged Robolectric offline jars in $destinationDir: $staged")
+    }
 }
 
 android {
@@ -101,6 +105,11 @@ android {
                 test.testLogging {
                     events("passed", "failed", "skipped")
                     showStandardStreams = System.getenv("CI") == "true"
+                    if (System.getenv("CI") == "true") {
+                        showStackTraces = true
+                        showCauses = true
+                        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
+                    }
                 }
                 // Deterministic single-line markers let ci_run_gradle.sh's live heartbeat pinpoint any hung test
                 // even when Actions kills the step at timeout-minutes (before JUnit XML / post-step parsers run).
