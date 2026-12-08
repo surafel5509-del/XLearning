@@ -114,6 +114,9 @@ fun ChunkyButton(
         modifier = modifier
             .heightIn(min = minHeight + depth)
             .padding(bottom = depth)
+            // Tag the sized component root (face + lip), not the spring-offset inner face which can report
+            // zero LayoutCoordinates bounds while off-screen in scroll containers under Robolectric NATIVE.
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
     ) {
         Box(
             Modifier
@@ -127,7 +130,6 @@ fun ChunkyButton(
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
                 .offset(y = travel)
-                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
                 .clip(shape)
                 .background(faceColor)
                 .clickable(

@@ -94,15 +94,20 @@ fun ComposeContentTestRule.awaitDisplayedWithScroll(
         }.getOrDefault(emptyList())
         val viewportBounds = owners.firstOrNull()?.boundsInRoot
             ?: runCatching { onNodeWithTag(rootTag).fetchSemanticsNode().boundsInRoot }.getOrNull()
-        val targetBounds = if (composed) {
+        val rawTargetBounds = if (composed) {
             runCatching { onNodeWithTag(targetTag).fetchSemanticsNode().boundsInRoot }.getOrNull()
         } else null
+        // Zero-area bounds carry no position information: default to forward (+stepPx) exploration rather than
+        // mistaking Rect(0,0,0,0) for a target above the viewport.
+        val targetBounds = rawTargetBounds?.takeIf { it.width > 0f && it.height > 0f }
         var delta = if (step % 2 == 0) stepPx else -stepPx
         if (composed) {
             val shown = runCatching { onNodeWithTag(targetTag).assertIsDisplayed() }
             if (shown.isSuccess) return
             lastFailure = shown.exceptionOrNull()?.message?.lineSequence()?.firstOrNull()
-            if (targetBounds != null && viewportBounds != null && viewportBounds.height > 0f) {
+            if (targetBounds == null) {
+                delta = stepPx
+            } else if (viewportBounds != null && viewportBounds.height > 0f) {
                 // Exact clamped distance to bring the target just inside the viewport (+margin), avoiding
                 // fixed-step overshoot whether the target sits below OR above (e.g. theme_mode_LIGHT).
                 val margin = 24f
@@ -121,7 +126,7 @@ fun ComposeContentTestRule.awaitDisplayedWithScroll(
             }
         }
         trace.addLast(
-            "s$step top=${targetBounds?.top?.toInt()} bot=${targetBounds?.bottom?.toInt()} " +
+            "s$step raw=${rawTargetBounds?.top?.toInt()}..${rawTargetBounds?.bottom?.toInt()} " +
                 "vp=${viewportBounds?.top?.toInt()}..${viewportBounds?.bottom?.toInt()} d=${delta.toInt()} owners=${owners.size}"
         )
         while (trace.size > 4) trace.removeFirst()
