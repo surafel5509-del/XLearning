@@ -36,6 +36,8 @@ import com.englishmaster.academy.ui.theme.accentColor
 import com.englishmaster.academy.ui.theme.badgeContentColor
 import com.englishmaster.academy.ui.theme.tr
 import com.englishmaster.academy.ui.util.AcademyViewModel
+import androidx.compose.ui.platform.testTag
+import com.englishmaster.academy.ui.illustrations.AcademyAnimatedProgress
 
 /** Squircle icon container used across cards, list rows and metrics for a consistent visual language. */
 @Composable
@@ -49,10 +51,17 @@ fun IconBadge(
     corner: Dp = (size.value * 0.32f).dp
 ) {
     Box(
-        modifier = modifier.size(size).clip(RoundedCornerShape(corner)).background(containerColor),
+        modifier = modifier.size(size).clip(RoundedCornerShape(corner))
+            .background(tint.copy(alpha = if (isDarkSurface()) 0.32f else 0.20f))
+            .padding(bottom = 2.dp),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
+        Box(
+            modifier = Modifier.size(size - 2.dp).clip(RoundedCornerShape(corner - 1.dp)).background(containerColor),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
+        }
     }
 }
 
@@ -93,24 +102,28 @@ fun AcademyActionRow(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.primary,
     trailingText: String? = null,
-    showChevron: Boolean = true
+    showChevron: Boolean = true,
+    tone: VibrantTone? = null
 ) {
+    val spec = tone?.let { vibrantSpec(it) }
+    val accent = spec?.strongInk ?: tint
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+        border = BorderStroke(1.2.dp, if (spec != null) spec.fill.copy(alpha = 0.25f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            IconBadge(icon = icon, tint = tint)
+            if (spec != null) VibrantIconBadge(icon = icon, tone = tone!!, size = 44.dp)
+            else IconBadge(icon = icon, tint = tint)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                    title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
                 if (!subtitle.isNullOrBlank()) {
@@ -123,12 +136,12 @@ fun AcademyActionRow(
             }
             if (trailingText != null) {
                 Surface(
-                    color = tint.copy(alpha = if (isDarkSurface()) 0.22f else 0.10f),
+                    color = spec?.soft ?: tint.copy(alpha = if (isDarkSurface()) 0.22f else 0.10f),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
-                        trailingText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                        color = tint, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        trailingText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold,
+                        color = spec?.onSoft ?: tint, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -195,17 +208,20 @@ fun AcademyPrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loading: Boolean = false,
-    icon: ImageVector? = null
+    icon: ImageVector? = AcademyBoldIcons.ArrowRight,
+    tone: VibrantTone = VibrantTone.BLUE,
+    testTag: String? = null
 ) {
-    com.englishmaster.academy.ui.illustrations.ChunkyButton(
+    ColorfulChunkyButton(
         text = text,
         onClick = onClick,
+        tone = tone,
         modifier = modifier,
         enabled = enabled,
         loading = loading,
         icon = icon,
-        minHeight = 50.dp,
-        corner = 15.dp
+        testTag = testTag,
+        minHeight = 52.dp
     )
 }
 
@@ -306,7 +322,7 @@ fun SectionHeader(
             Text(
                 tr(titleEn, titleAm),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -351,14 +367,20 @@ fun <T> ChipSelectorRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (allLabel != null) {
-            FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(allLabel) })
+            FilterChip(
+                selected = selected == null,
+                onClick = { onSelect(null) },
+                shape = RoundedCornerShape(12.dp),
+                label = { Text(allLabel, fontWeight = FontWeight.ExtraBold) }
+            )
         }
         items.forEach { item ->
             val isSelected = selected == item
             FilterChip(
                 selected = isSelected,
                 onClick = { onSelect(if (isSelected && allLabel != null) null else item) },
-                label = { Text(label(item), maxLines = 1) },
+                shape = RoundedCornerShape(12.dp),
+                label = { Text(label(item), maxLines = 1, fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold) },
                 leadingIcon = if (isSelected && allLabel == null) {
                     { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                 } else null
@@ -384,7 +406,8 @@ fun <T> MultiSelectChipRow(
             FilterChip(
                 selected = isSel,
                 onClick = { onToggle(item) },
-                label = { Text(label(item), maxLines = 1) },
+                shape = RoundedCornerShape(12.dp),
+                label = { Text(label(item), maxLines = 1, fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.Bold) },
                 leadingIcon = if (isSel) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null
             )
         }
@@ -418,7 +441,7 @@ fun EmptyStateCard(
             )
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.height(2.dp))
-                FilledTonalButton(onClick = onAction) { Text(actionLabel) }
+                ColorfulChunkyButton(text = actionLabel, onClick = onAction, tone = VibrantTone.BLUE)
             }
         }
     }
@@ -591,7 +614,7 @@ fun AcademyTopBar(
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
-                    title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 if (subtitle != null) {

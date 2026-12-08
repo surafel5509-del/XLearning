@@ -54,7 +54,27 @@ data class AcademyBrandColors(
     val pastelLemon: Color = Color(0xFFFEF9C3),
     val onPastelLemon: Color = Color(0xFF713F12),
     val pastelLavender: Color = Color(0xFFF1ECFF),
-    val onPastelLavender: Color = Color(0xFF4C1D95)
+    val onPastelLavender: Color = Color(0xFF4C1D95),
+    /** v1.4 vibrant marker/button/word-feedback tokens — every fill/ink & soft/ink pair is >= 4.5:1 light & dark. */
+    val violet: Color = Color(0xFF6D28D9),
+    val onViolet: Color = Color.White,
+    val violetContainer: Color = Color(0xFFEDE9FE),
+    val onVioletContainer: Color = Color(0xFF4C1D95),
+    val coral: Color = Color(0xFFE11D48),
+    val onCoral: Color = Color.White,
+    val coralContainer: Color = Color(0xFFFFE4E6),
+    val onCoralContainer: Color = Color(0xFF9F1239),
+    val sky: Color = Color(0xFF0369A1),
+    val onSky: Color = Color.White,
+    val vividGreen: Color = Color(0xFF22C55E),
+    val onVividGreen: Color = Color(0xFF052E16),
+    val inkStrong: Color = Color(0xFF0B1528),
+    val pageBlue: Color = Color(0xFFEAF3FF),
+    val pageMint: Color = Color(0xFFEDFBF1),
+    val pagePeach: Color = Color(0xFFFFF4E8),
+    val pageLavender: Color = Color(0xFFF4F0FF),
+    val wordNeutralBg: Color = Color(0xFFF1F5F9),
+    val wordNeutralInk: Color = Color(0xFF475569)
 )
 
 val LocalAcademyBrand = staticCompositionLocalOf { defaultBrandColors(dark = false) }
@@ -98,7 +118,26 @@ internal fun defaultBrandColors(dark: Boolean): AcademyBrandColors = AcademyBran
     pastelLemon = if (dark) Color(0xFF383014) else Color(0xFFFEF9C3),
     onPastelLemon = if (dark) Color(0xFFFEF08A) else Color(0xFF713F12),
     pastelLavender = if (dark) Color(0xFF2B2248) else Color(0xFFF1ECFF),
-    onPastelLavender = if (dark) Color(0xFFDDD6FE) else Color(0xFF4C1D95)
+    onPastelLavender = if (dark) Color(0xFFDDD6FE) else Color(0xFF4C1D95),
+    violet = if (dark) Color(0xFFC4B5FD) else Color(0xFF6D28D9),
+    onViolet = if (dark) Color(0xFF2E1065) else Color.White,
+    violetContainer = if (dark) Color(0xFF2E1065) else Color(0xFFEDE9FE),
+    onVioletContainer = if (dark) Color(0xFFDDD6FE) else Color(0xFF4C1D95),
+    coral = if (dark) Color(0xFFFDA4AF) else Color(0xFFE11D48),
+    onCoral = if (dark) Color(0xFF4C0519) else Color.White,
+    coralContainer = if (dark) Color(0xFF4C0519) else Color(0xFFFFE4E6),
+    onCoralContainer = if (dark) Color(0xFFFECDD3) else Color(0xFF9F1239),
+    sky = if (dark) Color(0xFF7DD3FC) else Color(0xFF0369A1),
+    onSky = if (dark) Color(0xFF082F49) else Color.White,
+    vividGreen = if (dark) Color(0xFF4ADE80) else Color(0xFF22C55E),
+    onVividGreen = Color(0xFF052E16),
+    inkStrong = if (dark) Color(0xFFF8FAFC) else Color(0xFF0B1528),
+    pageBlue = if (dark) Color(0xFF0E1B33) else Color(0xFFEAF3FF),
+    pageMint = if (dark) Color(0xFF0D2419) else Color(0xFFEDFBF1),
+    pagePeach = if (dark) Color(0xFF2A1C10) else Color(0xFFFFF4E8),
+    pageLavender = if (dark) Color(0xFF1C1633) else Color(0xFFF4F0FF),
+    wordNeutralBg = if (dark) Color(0xFF1E293B) else Color(0xFFF1F5F9),
+    wordNeutralInk = if (dark) Color(0xFFCBD5E1) else Color(0xFF475569)
 )
 
 internal fun brandColorsFor(palette: AppThemePalette, dark: Boolean): AcademyBrandColors {

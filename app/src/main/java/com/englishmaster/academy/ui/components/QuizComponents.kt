@@ -1,6 +1,7 @@
 package com.englishmaster.academy.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,13 +13,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.englishmaster.academy.core.common.QuestionType
+import com.englishmaster.academy.core.common.Skill
 import com.englishmaster.academy.domain.model.Question
 import com.englishmaster.academy.ui.illustrations.IllustrationArt
 import com.englishmaster.academy.ui.illustrations.PastelTone
@@ -28,6 +30,8 @@ import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.tr
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.testTag
 
 @Composable
 fun QuestionCard(
@@ -46,14 +50,30 @@ fun QuestionCard(
     val ui = LocalAcademyUi.current
     val options = remember(question.id, shuffleSeed) { question.shuffledOptions(shuffleSeed) }
     val isChoice = question.type == QuestionType.MCQ || question.type == QuestionType.TRUE_FALSE
-    val locked = forceLocked || (revealFeedback && selectedAnswer != null && (isChoice || onLockAnswer == null))
+    val hasAnswer = !selectedAnswer.isNullOrBlank()
+    val locked = forceLocked || (revealFeedback && hasAnswer && (isChoice || onLockAnswer == null))
     var draft by remember(question.id) { mutableStateOf(selectedAnswer.orEmpty()) }
-    val answeredCorrectly = revealFeedback && selectedAnswer != null && question.isCorrect(selectedAnswer)
+    val answeredCorrectly = revealFeedback && hasAnswer && question.isCorrect(selectedAnswer.orEmpty())
+    val headerTone = when (question.skill) {
+        Skill.READING -> VibrantTone.BLUE
+        Skill.LISTENING -> VibrantTone.VIOLET
+        Skill.SPEAKING, Skill.PRONUNCIATION -> VibrantTone.TANGERINE
+        Skill.WRITING -> VibrantTone.CORAL
+        Skill.VOCABULARY, Skill.PHRASES -> VibrantTone.SKY
+        Skill.GRAMMAR -> VibrantTone.GREEN
+        Skill.MIXED -> VibrantTone.BLUE
+    }
+    val headerSpec = vibrantSpec(headerTone)
+    val quizArt = rememberIllustrationSnapshot()
 
     AcademyCard(
-        modifier = modifier.fillMaxWidth(),
-        borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f),
-        contentPadding = PaddingValues(18.dp)
+        modifier = modifier.fillMaxWidth().testTag("question_card_${question.id}"),
+        borderColor = when {
+            revealFeedback && hasAnswer && answeredCorrectly -> vibrantSpec(VibrantTone.GREEN).fill.copy(alpha = 0.45f)
+            revealFeedback && hasAnswer -> vibrantSpec(VibrantTone.CORAL).fill.copy(alpha = 0.45f)
+            else -> headerSpec.fill.copy(alpha = 0.25f)
+        },
+        contentPadding = PaddingValues(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
@@ -61,31 +81,53 @@ fun QuestionCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     CefrChip(question.level)
-                    AssistChip(
-                        onClick = {},
-                        enabled = false,
-                        label = { Text(tr("${question.skill.labelEn} · ${index + 1}/$total", "${question.skill.labelAm} · ${index + 1}/$total")) }
+                    TonePill(
+                        text = tr("${question.skill.labelEn} · ${index + 1}/$total", "${question.skill.labelAm} · ${index + 1}/$total"),
+                        tone = headerTone,
+                        icon = question.skill.skillIcon()
                     )
                 }
                 if (onSpeakContext != null && question.contextText.isNotBlank()) {
                     IconButton(onClick = { onSpeakContext(question.contextText) }) {
-                        Icon(Icons.Default.VolumeUp, contentDescription = tr("Listen", "አዳምጥ"), tint = MaterialTheme.colorScheme.primary)
+                        Icon(AcademyBoldIcons.Volume, contentDescription = tr("Listen", "አዳምጥ"), tint = headerSpec.strongInk)
                     }
                 }
             }
 
             if (question.contextText.isNotBlank()) {
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                    shape = RoundedCornerShape(10.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        question.contextText,
-                        modifier = Modifier.padding(10.dp),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    if (onSpeakContext != null) {
+                        val buddy = quizArt.coach("ill_263_fox", "question_${question.skill.name}")
+                        if (buddy != null) {
+                            IllustrationArt(
+                                item = buddy, modifier = Modifier.size(48.dp), targetPx = 144,
+                                showHalo = false, contentDescription = null
+                            )
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        color = headerSpec.soft,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, headerSpec.fill.copy(alpha = 0.20f))
+                    ) {
+                        Text(
+                            question.contextText,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = headerSpec.onSoft
+                        )
+                    }
                 }
             }
 
@@ -93,7 +135,7 @@ fun QuestionCard(
                 en = question.promptEn,
                 am = question.promptAm,
                 enStyle = MaterialTheme.typography.titleMedium,
-                enWeight = FontWeight.SemiBold
+                enWeight = FontWeight.ExtraBold
             )
 
             if (isChoice) {
@@ -104,30 +146,43 @@ fun QuestionCard(
                     val container = when {
                         revealFeedback && isSelected && isCorrectOpt -> brand.successContainer
                         revealFeedback && isSelected && !isCorrectOpt -> brand.dangerContainer
-                        revealFeedback && selectedAnswer != null && isCorrectOpt -> brand.successContainer.copy(alpha = 0.75f)
+                        revealFeedback && hasAnswer && isCorrectOpt -> brand.successContainer.copy(alpha = 0.75f)
                         isSelected -> MaterialTheme.colorScheme.primaryContainer
                         else -> MaterialTheme.colorScheme.surface
                     }
                     val optionTextColor = when {
                         revealFeedback && isSelected && isCorrectOpt -> brand.onSuccessContainer
                         revealFeedback && isSelected && !isCorrectOpt -> brand.onDangerContainer
-                        revealFeedback && selectedAnswer != null && isCorrectOpt -> brand.onSuccessContainer
+                        revealFeedback && hasAnswer && isCorrectOpt -> brand.onSuccessContainer
                         isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
                         else -> MaterialTheme.colorScheme.onSurface
                     }
                     val border = BorderStroke(
-                        width = if (isSelected || (revealFeedback && selectedAnswer != null && isCorrectOpt)) 2.dp else 1.2.dp,
+                        width = if (isSelected || (revealFeedback && hasAnswer && isCorrectOpt)) 2.dp else 1.2.dp,
                         color = when {
-                            revealFeedback && selectedAnswer != null && isCorrectOpt -> brand.success
+                            revealFeedback && hasAnswer && isCorrectOpt -> brand.success
                             revealFeedback && isSelected -> brand.danger
                             isSelected -> MaterialTheme.colorScheme.primary
                             else -> MaterialTheme.colorScheme.outlineVariant
                         }
                     )
-                    val (slotPastel, onSlotPastel) = pastelColors(PastelTone.entries[optIndex % PastelTone.entries.size])
+                    val slotTone = listOf(VibrantTone.BLUE, VibrantTone.GREEN, VibrantTone.TANGERINE, VibrantTone.VIOLET)[optIndex % 4]
+                    val slotSpec = vibrantSpec(slotTone)
+                    val slotPastel = slotSpec.soft
+                    val onSlotPastel = slotSpec.onSoft
+                    val lipColor = when {
+                        revealFeedback && hasAnswer && isCorrectOpt -> vibrantSpec(VibrantTone.GREEN).fill.copy(alpha = 0.45f)
+                        revealFeedback && isSelected && !isCorrectOpt -> vibrantSpec(VibrantTone.CORAL).fill.copy(alpha = 0.45f)
+                        isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                        locked -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        else -> slotSpec.fill.copy(alpha = if (isDarkSurface()) 0.35f else 0.25f)
+                    }
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(bottom = 3.dp)
+                            .background(lipColor, RoundedCornerShape(16.dp))
+                            .padding(bottom = 2.5.dp)
                             .selectable(
                                 selected = isSelected,
                                 enabled = !locked,
@@ -137,8 +192,7 @@ fun QuestionCard(
                         shape = RoundedCornerShape(16.dp),
                         color = container,
                         contentColor = optionTextColor,
-                        border = border,
-                        shadowElevation = if (isSelected) 0.dp else 1.dp
+                        border = border
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -148,13 +202,13 @@ fun QuestionCard(
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = when {
-                                    revealFeedback && selectedAnswer != null && isCorrectOpt -> brand.success.copy(alpha = 0.18f)
+                                    revealFeedback && hasAnswer && isCorrectOpt -> brand.success.copy(alpha = 0.18f)
                                     revealFeedback && isSelected && !isCorrectOpt -> brand.danger.copy(alpha = 0.16f)
                                     isSelected -> MaterialTheme.colorScheme.primary
                                     else -> slotPastel
                                 },
                                 contentColor = when {
-                                    revealFeedback && selectedAnswer != null && isCorrectOpt -> brand.onSuccessContainer
+                                    revealFeedback && hasAnswer && isCorrectOpt -> brand.onSuccessContainer
                                     revealFeedback && isSelected && !isCorrectOpt -> brand.onDangerContainer
                                     isSelected -> MaterialTheme.colorScheme.onPrimary
                                     else -> onSlotPastel
@@ -163,14 +217,20 @@ fun QuestionCard(
                                 Text(
                                     ('A' + optIndex).toString(),
                                     modifier = Modifier.size(28.dp).wrapContentSize(Alignment.Center),
-                                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold
                                 )
                             }
-                            Text(opt, style = MaterialTheme.typography.bodyLarge, color = optionTextColor, modifier = Modifier.weight(1f))
-                            if (revealFeedback && selectedAnswer != null && isCorrectOpt) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = brand.success)
+                            Text(
+                                opt,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (isSelected || (revealFeedback && hasAnswer && isCorrectOpt)) FontWeight.ExtraBold else FontWeight.Bold,
+                                color = optionTextColor,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (revealFeedback && hasAnswer && isCorrectOpt) {
+                                Icon(AcademyBoldIcons.Check, contentDescription = null, tint = optionTextColor, modifier = Modifier.size(22.dp))
                             } else if (revealFeedback && isSelected) {
-                                Icon(Icons.Default.Cancel, contentDescription = null, tint = brand.danger)
+                                Icon(AcademyBoldIcons.Close, contentDescription = null, tint = optionTextColor, modifier = Modifier.size(22.dp))
                             }
                         }
                     }
@@ -201,35 +261,43 @@ fun QuestionCard(
                         text = tr("Check answer", "መልስ ፈትሽ"),
                         onClick = { onAnswer(draft.trim()) },
                         enabled = draft.isNotBlank(),
+                        tone = headerTone,
+                        icon = AcademyBoldIcons.Check,
                         modifier = Modifier.align(Alignment.End)
                     )
                 }
             }
 
-            if (revealFeedback && selectedAnswer != null) {
+            if (revealFeedback && hasAnswer) {
                 HorizontalDivider()
-                val fbBrand = academyBrand
-                val fbBg = if (answeredCorrectly) fbBrand.successContainer else fbBrand.dangerContainer
-                val fbInk = if (answeredCorrectly) fbBrand.onSuccessContainer else fbBrand.onDangerContainer
+                val fbSpec = vibrantSpec(if (answeredCorrectly) VibrantTone.GREEN else VibrantTone.CORAL)
+                val fbBg = fbSpec.soft
+                val fbInk = fbSpec.onSoft
                 Surface(
                     color = fbBg,
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, (if (answeredCorrectly) fbBrand.success else fbBrand.danger).copy(alpha = 0.30f))
+                    border = BorderStroke(1.2.dp, fbSpec.fill.copy(alpha = 0.30f))
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                if (answeredCorrectly) Icons.Default.CheckCircle else Icons.Default.Favorite,
-                                contentDescription = null,
-                                tint = if (answeredCorrectly) fbBrand.success else fbBrand.danger,
-                                modifier = Modifier.size(20.dp)
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(fbSpec.fill),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    if (answeredCorrectly) AcademyBoldIcons.Check else AcademyBoldIcons.Close,
+                                    contentDescription = null,
+                                    tint = fbSpec.onFill,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                             Text(
-                                if (answeredCorrectly) tr("Correct!", "ትክክል ነው!")
+                                if (answeredCorrectly) tr("Good Job! Correct!", "በጣም ጥሩ! ትክክል ነው!")
                                 else tr("Not quite — correct answer: ${question.correctAnswer}", "የተሳሳተ — ትክክለኛ መልስ፦ ${question.correctAnswer}"),
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = fbInk
+                                fontWeight = FontWeight.ExtraBold,
+                                color = fbInk,
+                                modifier = Modifier.weight(1f)
                             )
                         }
                         if (question.explanationEn.isNotBlank()) {
@@ -263,7 +331,8 @@ fun QuizResultCard(
     val passed = passingPercent == null || percent >= passingPercent
     val artSnap = rememberIllustrationSnapshot()
     val reward = artSnap.reward(percent)
-    val stars = when { total <= 0 -> 0; percent >= 90 -> 3; percent >= 60 -> 2; else -> 1 }
+    val passMark = passingPercent ?: 60
+    val stars = when { total <= 0 -> 0; percent >= 90 -> 3; percent >= passMark -> 2; passed -> 2; else -> if (percent > 0) 1 else 0 }
     AcademyCard(
         modifier = modifier.fillMaxWidth(),
         borderColor = (if (passed) academyBrand.sunny else MaterialTheme.colorScheme.primary).copy(alpha = 0.55f),
@@ -275,6 +344,8 @@ fun QuizResultCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            val cheer = artSnap.coach("ill_228_boy", "result_${percent}")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (reward != null) {
                 IllustrationArt(
                     item = reward,
@@ -283,16 +354,28 @@ fun QuizResultCard(
                     corner = 22.dp,
                     tintPastel = academyBrand.pastelLemon
                 )
+                if (cheer != null && passed) {
+                    IllustrationArt(
+                        item = cheer, modifier = Modifier.size(76.dp), targetPx = 192,
+                        showHalo = false, contentDescription = null
+                    )
+                }
             } else {
-                IconBadge(
-                    if (passed && percent >= 80) Icons.Default.EmojiEvents else if (passed) Icons.Default.TaskAlt else Icons.Default.Replay,
-                    size = 64.dp, iconSize = 34.dp, corner = 20.dp,
-                    tint = if (passed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+                VibrantIconBadge(
+                    icon = if (passed && percent >= 80) AcademyBoldIcons.Trophy else if (passed) AcademyBoldIcons.Check else AcademyBoldIcons.Refresh,
+                    tone = if (passed) VibrantTone.SUNNY else VibrantTone.BLUE,
+                    size = 64.dp, iconSize = 34.dp, filled = passed
                 )
+            }
             }
             StarRatingRow(earned = stars, total = 3, size = 26.dp)
             Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-            Text("$percent%", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "$percent%",
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Black,
+                color = vibrantSpec(if (passed) VibrantTone.GREEN else VibrantTone.CORAL).strongInk
+            )
             Text(tr("$correct of $total correct · +$xpEarned XP", "ከ$total $correct ትክክል · +$xpEarned XP"), style = MaterialTheme.typography.bodyLarge)
             if (passingPercent != null) {
                 Text(
@@ -305,13 +388,18 @@ fun QuizResultCard(
             extraLines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (secondaryLabel != null && onSecondary != null) {
-                    OutlinedButton(
-                        onClick = onSecondary, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(14.dp)
-                    ) { Text(secondaryLabel, maxLines = 2, textAlign = TextAlign.Center) }
+                    OutlineChunkyButton(
+                        text = secondaryLabel,
+                        onClick = onSecondary,
+                        tone = VibrantTone.VIOLET,
+                        icon = AcademyBoldIcons.Refresh,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-                AcademyPrimaryButton(
-                    text = primaryLabel, onClick = onPrimary,
+                ColorfulChunkyButton(
+                    text = primaryLabel,
+                    onClick = onPrimary,
+                    tone = if (passed) VibrantTone.GREEN else VibrantTone.BLUE,
                     modifier = if (secondaryLabel != null && onSecondary != null) Modifier.weight(1f) else Modifier.fillMaxWidth()
                 )
             }

@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -132,21 +131,21 @@ internal fun academyTypography(scale: Float): Typography {
         letterSpacing = tracking.sp
     )
     return Typography(
-        displayLarge = style(42, 49, FontWeight.ExtraBold, -0.6f),
-        displayMedium = style(34, 41, FontWeight.ExtraBold, -0.45f),
-        displaySmall = style(30, 37, FontWeight.Bold, -0.3f),
-        headlineLarge = style(28, 35, FontWeight.ExtraBold, -0.25f),
-        headlineMedium = style(24, 31, FontWeight.Bold, -0.15f),
-        headlineSmall = style(21, 27, FontWeight.Bold),
-        titleLarge = style(19, 26, FontWeight.Bold),
-        titleMedium = style(16, 23, FontWeight.Bold),
-        titleSmall = style(14, 20, FontWeight.SemiBold),
-        bodyLarge = style(16, 24, FontWeight.Normal),
+        displayLarge = style(40, 46, FontWeight.Black, -0.7f),
+        displayMedium = style(33, 39, FontWeight.Black, -0.5f),
+        displaySmall = style(29, 35, FontWeight.ExtraBold, -0.35f),
+        headlineLarge = style(28, 34, FontWeight.ExtraBold, -0.3f),
+        headlineMedium = style(24, 30, FontWeight.ExtraBold, -0.2f),
+        headlineSmall = style(21, 27, FontWeight.ExtraBold, -0.1f),
+        titleLarge = style(19, 25, FontWeight.ExtraBold),
+        titleMedium = style(16, 22, FontWeight.ExtraBold),
+        titleSmall = style(14, 20, FontWeight.Bold),
+        bodyLarge = style(16, 24, FontWeight.Medium),
         bodyMedium = style(14, 21, FontWeight.Normal),
         bodySmall = style(12, 17, FontWeight.Normal),
-        labelLarge = style(14, 20, FontWeight.Bold),
-        labelMedium = style(12, 16, FontWeight.Medium),
-        labelSmall = style(11, 15, FontWeight.Medium)
+        labelLarge = style(14, 19, FontWeight.ExtraBold, 0.1f),
+        labelMedium = style(12, 16, FontWeight.Bold),
+        labelSmall = style(11, 15, FontWeight.Bold, 0.2f)
     )
 }
 

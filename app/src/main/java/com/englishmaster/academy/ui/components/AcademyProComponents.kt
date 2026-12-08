@@ -5,6 +5,8 @@ package com.englishmaster.academy.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +45,7 @@ import com.englishmaster.academy.ui.theme.badgeContentColor
 import com.englishmaster.academy.ui.theme.tr
 import java.time.DayOfWeek
 import java.time.LocalDate
+import androidx.compose.ui.semantics.Role
 
 /** Compact uppercase section overline used above titles, heroes and card headers. */
 @Composable
@@ -55,7 +58,7 @@ fun OverlineLabel(
         text = text,
         modifier = modifier,
         style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.ExtraBold,
         letterSpacing = 1.1.sp,
         color = color,
         maxLines = 1,
@@ -135,7 +138,7 @@ fun HeroPill(
                 text,
                 color = brand.onHero,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -187,7 +190,7 @@ fun HeroButton(
                 Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(7.dp))
             }
-            Text(text, maxLines = 2, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+            Text(text, maxLines = 2, textAlign = TextAlign.Center, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -494,8 +497,64 @@ fun QuickActionTile(
     subtitle: String? = null,
     tint: Color = MaterialTheme.colorScheme.primary,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    contentColor: Color? = null
+    contentColor: Color? = null,
+    tone: VibrantTone? = null
 ) {
+    if (tone != null) {
+        val spec = vibrantSpec(tone)
+        val shape = RoundedCornerShape(18.dp)
+        val interaction = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        Box(
+            modifier = modifier
+                .clip(shape)
+                .background(spec.fill.copy(alpha = if (isDarkSurface()) 0.40f else 0.26f))
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    role = androidx.compose.ui.semantics.Role.Button,
+                    onClick = onClick
+                )
+                .padding(bottom = 3.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(BorderStroke(1.2.dp, spec.fill.copy(alpha = 0.24f)), RoundedCornerShape(16.dp))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    VibrantIconBadge(icon = icon, tone = tone, size = 36.dp, iconSize = 20.dp)
+                    if (subtitle != null) {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = spec.strongInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Text(
+                    title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    minLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        return
+    }
     val foreground = contentColor ?: tint
     Surface(
         onClick = onClick,
@@ -520,7 +579,7 @@ fun QuickActionTile(
                     Text(
                         subtitle,
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         color = foreground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -530,7 +589,7 @@ fun QuickActionTile(
             Text(
                 title,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.ExtraBold,
                 color = contentColor ?: LocalContentColor.current,
                 maxLines = 2,
                 minLines = 1,
@@ -587,27 +646,27 @@ fun StatusBanner(
 }
 
 fun PlanTaskType.taskIcon(): ImageVector = when (this) {
-    PlanTaskType.LESSON -> Icons.AutoMirrored.Filled.MenuBook
-    PlanTaskType.SRS_REVIEW -> Icons.Default.Style
-    PlanTaskType.NEW_WORDS -> Icons.Default.AutoAwesome
-    PlanTaskType.GRAMMAR_FIX -> Icons.Default.Healing
-    PlanTaskType.READING -> Icons.AutoMirrored.Filled.MenuBook
-    PlanTaskType.LISTENING -> Icons.Default.Headphones
-    PlanTaskType.SPEAKING -> Icons.Default.RecordVoiceOver
-    PlanTaskType.WRITING -> Icons.Default.EditNote
-    PlanTaskType.GAME -> Icons.Default.SportsEsports
+    PlanTaskType.LESSON -> AcademyBoldIcons.BookOpen
+    PlanTaskType.SRS_REVIEW -> AcademyBoldIcons.Cards
+    PlanTaskType.NEW_WORDS -> AcademyBoldIcons.Sparkles
+    PlanTaskType.GRAMMAR_FIX -> AcademyBoldIcons.ShieldCheck
+    PlanTaskType.READING -> AcademyBoldIcons.BookOpen
+    PlanTaskType.LISTENING -> AcademyBoldIcons.Headphones
+    PlanTaskType.SPEAKING -> AcademyBoldIcons.Mic
+    PlanTaskType.WRITING -> AcademyBoldIcons.Pen
+    PlanTaskType.GAME -> AcademyBoldIcons.Gamepad
 }
 
 fun Skill.skillIcon(): ImageVector = when (this) {
-    Skill.GRAMMAR -> Icons.Default.AutoFixHigh
-    Skill.VOCABULARY -> Icons.Default.Style
-    Skill.READING -> Icons.AutoMirrored.Filled.MenuBook
-    Skill.LISTENING -> Icons.Default.Headphones
-    Skill.SPEAKING -> Icons.Default.RecordVoiceOver
-    Skill.WRITING -> Icons.Default.EditNote
-    Skill.PRONUNCIATION -> Icons.Default.GraphicEq
+    Skill.GRAMMAR -> AcademyBoldIcons.Sparkles
+    Skill.VOCABULARY -> AcademyBoldIcons.Cards
+    Skill.READING -> AcademyBoldIcons.BookOpen
+    Skill.LISTENING -> AcademyBoldIcons.Headphones
+    Skill.SPEAKING -> AcademyBoldIcons.Mic
+    Skill.WRITING -> AcademyBoldIcons.Pen
+    Skill.PRONUNCIATION -> AcademyBoldIcons.Waveform
     Skill.PHRASES -> Icons.Default.FormatQuote
-    Skill.MIXED -> Icons.Default.Layers
+    Skill.MIXED -> AcademyBoldIcons.Target
 }
 
 /** Short EN/AM coaching hint shown inside Focus Session for each task type. */

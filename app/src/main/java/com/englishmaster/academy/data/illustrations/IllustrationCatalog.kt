@@ -130,8 +130,14 @@ data class IllustrationCatalogSnapshot(
     fun quizPool(categoryKey: String): List<PictureConceptItem> = PictureQuizPlanner.primaryQuizPool(items.filter { it.category == categoryKey })
     fun mixedQuizPool(categoryKeys: Set<String>): List<PictureConceptItem> =
         PictureQuizPlanner.primaryQuizPool(items.filter { it.category in categoryKeys })
+    val itemsById: Map<String, PictureConceptItem> by lazy { items.associateBy { it.id } }
+
     fun forWordId(wordId: Long): PictureConceptItem? = itemsByWordId[wordId]
     fun forConcept(concept: String): PictureConceptItem? = primaryByConcept[concept]
+    fun byId(id: String): PictureConceptItem? = itemsById[id]
+    /** Expressive bundled character pose (cheer/point/thinker) with safe fallback to deterministic mascot picker. */
+    fun coach(preferredId: String, contextKey: String): PictureConceptItem? =
+        byId(preferredId)?.takeIf { !it.framed } ?: mascot(contextKey)
     fun mascot(contextKey: String): PictureConceptItem? = PictureQuizPlanner.pickMascot(items, contextKey)
     fun reward(percent: Int): PictureConceptItem? = PictureQuizPlanner.pickReward(items, percent)
     fun banner(preferredConcept: String): PictureConceptItem? =

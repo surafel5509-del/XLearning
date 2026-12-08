@@ -57,7 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -66,7 +65,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.englishmaster.academy.core.audio.AudioPlaybackState
 import com.englishmaster.academy.domain.engine.illustrations.PictureConceptItem
+import com.englishmaster.academy.ui.components.AcademyBoldIcons
 import com.englishmaster.academy.ui.components.isDarkSurface
+import com.englishmaster.academy.ui.components.VibrantTone
+import com.englishmaster.academy.ui.components.vibrantSpec
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.tr
@@ -98,10 +100,10 @@ fun CharacterCoachCard(
         CoachTone.CELEBRATE -> brand.pastelLemon to brand.onPastelLemon
     }
     val toneIcon: ImageVector = when (tone) {
-        CoachTone.TIP -> Icons.Default.Lightbulb
-        CoachTone.ENCOURAGE -> Icons.Default.Favorite
-        CoachTone.THINK -> Icons.Default.Psychology
-        CoachTone.CELEBRATE -> Icons.Default.Celebration
+        CoachTone.TIP -> AcademyBoldIcons.Sparkles
+        CoachTone.ENCOURAGE -> AcademyBoldIcons.Star
+        CoachTone.THINK -> AcademyBoldIcons.Target
+        CoachTone.CELEBRATE -> AcademyBoldIcons.Trophy
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -140,7 +142,7 @@ fun CharacterCoachCard(
                         CoachTone.CELEBRATE -> tr("Great work!", "ግሩም ሥራ!")
                     }
                 }
-                Text(heading, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = ink, maxLines = 1)
+                Text(heading, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 1)
                 Text(
                     messageEn,
                     style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
@@ -191,9 +193,10 @@ fun AnswerFeedbackPanel(
     val brand = academyBrand
     val ui = LocalAcademyUi.current
     val correct = outcome == AnswerOutcome.CORRECT
-    val accent = if (correct) brand.success else brand.danger
-    val container = if (correct) brand.successContainer else brand.dangerContainer
-    val onContainer = if (correct) brand.onSuccessContainer else brand.onDangerContainer
+    val fbSpec = vibrantSpec(if (correct) VibrantTone.GREEN else VibrantTone.CORAL)
+    val accent = fbSpec.fill
+    val container = fbSpec.soft
+    val onContainer = fbSpec.onSoft
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -233,16 +236,16 @@ fun AnswerFeedbackPanel(
                     Surface(shape = CircleShape, color = accent, modifier = Modifier.size(38.dp)) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = if (correct) Icons.Default.CheckCircle else Icons.Default.Favorite,
+                                imageVector = if (correct) AcademyBoldIcons.Check else AcademyBoldIcons.Close,
                                 contentDescription = null,
-                                tint = if (correct) brand.onSuccess else brand.onDanger,
+                                tint = fbSpec.onFill,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            if (correct) tr("Awesome! Correct", "በጣም ጥሩ! ትክክል") else tr("Good try — keep learning!", "ጥሩ ሙከራ — ይቀጥሉ!"),
+                            if (correct) tr("Good Job!", "በጣም ጥሩ ሥራ!") else tr("Keep practicing!", "ለማተኮር ጥሩ ሙከራ!"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = onContainer
@@ -282,9 +285,10 @@ fun AnswerFeedbackPanel(
                     text = tr(primaryLabelEn, primaryLabelAm),
                     onClick = onPrimary,
                     modifier = Modifier.weight(1f).padding(bottom = 0.dp),
-                    icon = if (correct) Icons.Default.ArrowForward else Icons.Default.PlayArrow,
-                    containerColor = if (correct) brand.success else MaterialTheme.colorScheme.primary,
-                    contentColor = if (correct) brand.onSuccess else MaterialTheme.colorScheme.onPrimary,
+                    icon = if (correct) AcademyBoldIcons.ArrowRight else AcademyBoldIcons.Refresh,
+                    containerColor = if (correct) vibrantSpec(VibrantTone.LIME).fill else fbSpec.fill,
+                    contentColor = if (correct) vibrantSpec(VibrantTone.LIME).onFill else fbSpec.onFill,
+                    lipColor = if (correct) vibrantSpec(VibrantTone.LIME).lip else fbSpec.lip,
                     testTag = primaryTestTag
                 )
             }
@@ -378,11 +382,11 @@ fun MicPracticeButton(
 ) {
     val brand = academyBrand
     val spec = when (state) {
-        MicUiState.IDLE -> MicSpec("Hold-free tap to speak", "ለመናገር ይንኩ", Icons.Default.Mic, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
-        MicUiState.LISTENING -> MicSpec("Listening… tap to stop", "እያዳመጥኩ ነው… ለማቆም ይንኩ", Icons.Default.Stop, brand.tangerine, brand.onTangerine)
-        MicUiState.RECORDING -> MicSpec("Recording… tap to stop", "ቀረጻ ላይ… ለማቆም ይንኩ", Icons.Default.Stop, brand.danger, brand.onDanger)
-        MicUiState.PROCESSING -> MicSpec("Checking words…", "ቃላትን በመመርመር ላይ…", Icons.Default.GraphicEq, MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant)
-        MicUiState.SELF_RECORD_ONLY -> MicSpec("Record & compare", "ቀርጸው ያነጻጽሩ", Icons.Default.Mic, brand.tangerine, brand.onTangerine)
+        MicUiState.IDLE -> MicSpec("Hold-free tap to speak", "ለመናገር ይንኩ", AcademyBoldIcons.Mic, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
+        MicUiState.LISTENING -> MicSpec("Listening… tap to stop", "እያዳመጥኩ ነው… ለማቆም ይንኩ", AcademyBoldIcons.Stop, brand.tangerine, brand.onTangerine)
+        MicUiState.RECORDING -> MicSpec("Recording… tap to stop", "ቀረጻ ላይ… ለማቆም ይንኩ", AcademyBoldIcons.Stop, brand.danger, brand.onDanger)
+        MicUiState.PROCESSING -> MicSpec("Checking words…", "ቃላትን በመመርመር ላይ…", AcademyBoldIcons.Waveform, MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant)
+        MicUiState.SELF_RECORD_ONLY -> MicSpec("Record & compare", "ቀርጸው ያነጻጽሩ", AcademyBoldIcons.Waveform, brand.tangerine, brand.onTangerine)
         MicUiState.UNAVAILABLE -> MicSpec("Microphone unavailable", "ማይክሮፎን የለም", Icons.Default.MicOff, MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant)
     }
     ChunkyButton(

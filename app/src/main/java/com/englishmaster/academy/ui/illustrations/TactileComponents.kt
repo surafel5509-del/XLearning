@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.englishmaster.academy.domain.engine.illustrations.PictureConceptItem
+import com.englishmaster.academy.ui.components.AcademyBoldIcons
 import com.englishmaster.academy.ui.components.isDarkSurface
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.academyBrand
@@ -155,7 +156,7 @@ fun ChunkyButton(
                         text = text,
                         color = inkColor,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         maxLines = 2,
                         textAlign = TextAlign.Center,
                         overflow = TextOverflow.Ellipsis
@@ -174,7 +175,7 @@ fun SunnyChunkyButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loading: Boolean = false,
-    icon: ImageVector? = Icons.Default.Star,
+    icon: ImageVector? = AcademyBoldIcons.Star,
     testTag: String? = null
 ) {
     val brand = academyBrand
@@ -498,11 +499,11 @@ fun XpPill(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = brand.onSunnyContainer, modifier = Modifier.size(14.dp))
+            Icon(AcademyBoldIcons.Bolt, contentDescription = null, tint = brand.onSunnyContainer, modifier = Modifier.size(15.dp))
             Text(
                 "${if (showPlus && xp > 0) "+" else ""}$xp $label",
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 color = brand.onSunnyContainer,
                 maxLines = 1
             )
@@ -539,11 +540,11 @@ fun StreakPill(days: Int, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = brand.tangerine, modifier = Modifier.size(15.dp))
+            Icon(AcademyBoldIcons.Flame, contentDescription = null, tint = brand.onTangerineContainer, modifier = Modifier.size(15.dp))
             Text(
                 tr("$days day streak", "$days ቀን ተከታታይ"),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 color = brand.onTangerineContainer,
                 maxLines = 1
             )
@@ -574,7 +575,7 @@ fun StarRatingRow(
                 }
             }
             Icon(
-                imageVector = if (filled) Icons.Default.Star else Icons.Outlined.StarOutline,
+                imageVector = if (filled) AcademyBoldIcons.Star else Icons.Outlined.StarOutline,
                 contentDescription = null,
                 tint = if (filled) Color(0xFFF59E0B) else MaterialTheme.colorScheme.outline,
                 modifier = Modifier
