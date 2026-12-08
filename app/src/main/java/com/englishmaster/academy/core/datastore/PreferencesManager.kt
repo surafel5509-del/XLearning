@@ -27,6 +27,7 @@ data class AppPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val themePalette: AppThemePalette = AppThemePalette.ROYAL_INDIGO,
     val dynamicColor: Boolean = false,
+    val reduceMotion: Boolean = false,
     val uiLanguage: UiLanguage = UiLanguage.ENGLISH,
     val learningMode: LearningMode = LearningMode.BILINGUAL,
     val accent: Accent = Accent.US,
@@ -48,6 +49,7 @@ class PreferencesManager(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val THEME_PALETTE = stringPreferencesKey("theme_palette")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val UI_LANGUAGE = stringPreferencesKey("ui_language")
         val LEARNING_MODE = stringPreferencesKey("learning_mode")
         val ACCENT = stringPreferencesKey("accent")
@@ -70,6 +72,7 @@ class PreferencesManager(private val context: Context) {
                 themeMode = p[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
                 themePalette = AppThemePalette.fromName(p[Keys.THEME_PALETTE]),
                 dynamicColor = p[Keys.DYNAMIC_COLOR] ?: false,
+                reduceMotion = p[Keys.REDUCE_MOTION] ?: false,
                 uiLanguage = p[Keys.UI_LANGUAGE]?.let { runCatching { UiLanguage.valueOf(it) }.getOrNull() } ?: UiLanguage.ENGLISH,
                 learningMode = p[Keys.LEARNING_MODE]?.let { runCatching { LearningMode.valueOf(it) }.getOrNull() } ?: LearningMode.BILINGUAL,
                 accent = p[Keys.ACCENT]?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: Accent.US,
@@ -91,6 +94,7 @@ class PreferencesManager(private val context: Context) {
     suspend fun setThemeMode(mode: ThemeMode) = update { it[Keys.THEME_MODE] = mode.name }
     suspend fun setThemePalette(palette: AppThemePalette) = update { it[Keys.THEME_PALETTE] = palette.name }
     suspend fun setDynamicColor(enabled: Boolean) = update { it[Keys.DYNAMIC_COLOR] = enabled }
+    suspend fun setReduceMotion(enabled: Boolean) = update { it[Keys.REDUCE_MOTION] = enabled }
     suspend fun setUiLanguage(lang: UiLanguage) = update { it[Keys.UI_LANGUAGE] = lang.name }
     suspend fun setLearningMode(mode: LearningMode) = update { it[Keys.LEARNING_MODE] = mode.name }
     suspend fun setAccent(accent: Accent) = update { it[Keys.ACCENT] = accent.name }

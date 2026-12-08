@@ -91,7 +91,8 @@ class MainActivity : ComponentActivity() {
                     uiLanguage = prefs.uiLanguage,
                     learningMode = prefs.learningMode,
                     accent = prefs.accent,
-                    textScale = prefs.textScale
+                    textScale = prefs.textScale,
+                    reduceMotion = prefs.reduceMotion
                 )
             ) {
                 when {

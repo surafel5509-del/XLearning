@@ -10,13 +10,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.core.common.GameType
+import com.englishmaster.academy.domain.engine.illustrations.PictureConceptItem
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.CharacterCoachCard
+import com.englishmaster.academy.ui.illustrations.CoachTone
+import com.englishmaster.academy.ui.illustrations.IllustrationArt
+import com.englishmaster.academy.ui.illustrations.SunnyChunkyButton
+import com.englishmaster.academy.ui.illustrations.categoryPreviewItem
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
 import com.englishmaster.academy.ui.study.SrsHomeViewModel
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.academyBrand
@@ -36,9 +44,11 @@ fun PracticeHubScreen(
     onSearch: () -> Unit,
     overview: PracticeHubOverviewState = PracticeHubOverviewState(loading = false),
     onOpenExam: (String) -> Unit = {},
-    onPlayGame: (GameType) -> Unit = {}
+    onPlayGame: (GameType) -> Unit = {},
+    onPictures: () -> Unit = {}
 ) {
     val s by srsVm.state.collectAsStateWithLifecycle()
+    val artSnap = rememberIllustrationSnapshot()
     val brand = academyBrand
     val ui = LocalAcademyUi.current
 
@@ -97,6 +107,58 @@ fun PracticeHubScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                }
+            }
+
+            if (artSnap.isReady) {
+                item(key = "picture_studio") {
+                    AcademyCard(
+                        onClick = onPictures,
+                        modifier = Modifier.fillMaxWidth().testTag("practice_picture_studio"),
+                        containerColor = brand.pastelMint,
+                        borderColor = brand.success.copy(alpha = 0.25f),
+                        shape = RoundedCornerShape(24.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            IllustrationArt(
+                                item = categoryPreviewItem(artSnap.items, PictureConceptItem.CATEGORY_ANIMALS),
+                                modifier = Modifier.size(76.dp),
+                                targetPx = 256,
+                                corner = 18.dp,
+                                showHalo = false
+                            )
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                OverlineLabel(tr("VISUAL VOCABULARY", "የስዕል ቃላት"), color = brand.onPastelMint)
+                                Text(
+                                    tr("Picture Studio", "የስዕል ስቱዲዮ"),
+                                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = brand.onPastelMint
+                                )
+                                Text(
+                                    tr("8 tactile rounds · A–Z, digits & 205 clear picture concepts", "8 ዙሮች · A–Z፣ ቁጥሮችና 205 ግልጽ ስዕሎች"),
+                                    style = MaterialTheme.typography.bodySmall, color = brand.onPastelMint.copy(alpha = 0.9f)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        SunnyChunkyButton(
+                            text = tr("Play picture round", "የስዕል ዙር ጫወት"),
+                            onClick = onPictures,
+                            icon = Icons.Default.PlayArrow,
+                            modifier = Modifier.fillMaxWidth().testTag("practice_picture_play")
+                        )
+                    }
+                }
+                item(key = "practice_coach") {
+                    CharacterCoachCard(
+                        mascot = artSnap.mascot("practice_hub"),
+                        messageEn = if (overview.unresolvedMistakes > 0)
+                            "Mix one repair quiz with one picture round: fix tricky rules, then reward your memory with clear visuals."
+                        else
+                            "Short, varied practice beats cramming: pair flashcards with a picture round to strengthen recall.",
+                        messageAm = "ካርዶችንና የስዕል ዙርን አዋህደው ይለማመዱ — ማየትና መስማት ትውስታን ያጠናክራል።",
+                        tone = CoachTone.ENCOURAGE,
+                        compact = true
+                    )
                 }
             }
 

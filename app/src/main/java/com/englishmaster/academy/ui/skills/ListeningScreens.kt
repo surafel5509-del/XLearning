@@ -21,10 +21,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.core.common.ListeningGenre
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.MiniAudioTransport
+import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.tr
 import com.englishmaster.academy.ui.util.formatClock
-import com.englishmaster.academy.ui.util.formatMs
 
 @Composable
 fun ListeningListScreen(
@@ -157,28 +158,19 @@ fun ListeningDetailScreen(
                             Text(l.titleEn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             InfoPill(Icons.Default.RecordVoiceOver, "${l.accent}", tint = MaterialTheme.colorScheme.primary)
                         }
-                        Slider(
-                            value = pos.toFloat(),
-                            onValueChange = { vm.seek(it.toInt()) },
-                            valueRange = 0f..duration.coerceAtLeast(1).toFloat()
+                        val transportState = if (isThisTrack) pb else pb.copy(
+                            sourceKey = "asset:${l.audioPath}", isPlaying = false,
+                            positionMs = pos, durationMs = duration, speed = 1.0f
                         )
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(formatMs(pos.toLong()), style = MaterialTheme.typography.labelSmall)
-                            Text(formatMs(duration.toLong()), style = MaterialTheme.typography.labelSmall)
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(onClick = { vm.skipBy(-10_000) }) { Icon(Icons.Default.Replay10, "-10s") }
-                            FilledIconButton(onClick = vm::playPause, modifier = Modifier.size(54.dp)) {
-                                Icon(if (isThisTrack && pb.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, tr("Play/pause", "አጫውት/አቁም"), modifier = Modifier.size(30.dp))
-                            }
-                            IconButton(onClick = { vm.skipBy(10_000) }) { Icon(Icons.Default.Forward10, "+10s") }
-                        }
+                        MiniAudioTransport(
+                            playback = transportState,
+                            onPlayPause = vm::playPause,
+                            onSeek = vm::seek,
+                            onSkipBy = vm::skipBy,
+                            onCycleSpeed = { vm.cycleSpeed() },
+                            speedLabel = "${if (isThisTrack) pb.speed else 1.0f}× speed"
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedButton(onClick = { vm.cycleSpeed() }) { Text("${if (isThisTrack) pb.speed else 1.0f}× speed") }
                             FilterChip(
                                 selected = state.loopPointA != null,
                                 onClick = {
@@ -212,12 +204,14 @@ fun ListeningDetailScreen(
                 itemsIndexed(l.transcript, key = { i, _ -> "line_$i" }) { i, line ->
                     val active = i == state.activeLineIndex && isThisTrack
                     Surface(
-                        color = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        shape = RoundedCornerShape(10.dp),
+                        color = if (active) academyBrand.pastelBlue else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        contentColor = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.onSurface,
+                        shape = RoundedCornerShape(14.dp),
+                        border = if (active) androidx.compose.foundation.BorderStroke(1.2.dp, academyBrand.onPastelBlue.copy(alpha = 0.4f)) else null,
                         onClick = { vm.seekToLine(line) }
                     ) {
                         Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(formatClock(line.startSeconds), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(formatClock(line.startSeconds), style = MaterialTheme.typography.labelSmall, color = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text("${line.speaker}: ${line.text}", style = MaterialTheme.typography.bodyMedium, fontWeight = if (active) FontWeight.SemiBold else null)
                             }

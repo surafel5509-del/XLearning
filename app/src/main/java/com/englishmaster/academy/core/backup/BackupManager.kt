@@ -61,6 +61,7 @@ data class SerializablePreferences(
     val themeMode: String = "SYSTEM",
     val themePalette: String = "ROYAL_INDIGO",
     val dynamicColor: Boolean = false,
+    val reduceMotion: Boolean = false,
     val uiLanguage: String = "ENGLISH",
     val learningMode: String = "BILINGUAL",
     val accent: String = "US",
@@ -390,6 +391,7 @@ class BackupManager(
             ?.let { preferences.setThemeMode(it) }
         preferences.setThemePalette(com.englishmaster.academy.core.common.AppThemePalette.fromName(sp.themePalette))
         preferences.setDynamicColor(sp.dynamicColor)
+        preferences.setReduceMotion(sp.reduceMotion)
         runCatching { com.englishmaster.academy.core.common.UiLanguage.valueOf(sp.uiLanguage) }.getOrNull()
             ?.let { preferences.setUiLanguage(it) }
         runCatching { com.englishmaster.academy.core.common.LearningMode.valueOf(sp.learningMode) }.getOrNull()
@@ -404,7 +406,7 @@ class BackupManager(
     }
 
     private fun AppPreferences.toSerializable() = SerializablePreferences(
-        themeMode = themeMode.name, themePalette = themePalette.name, dynamicColor = dynamicColor,
+        themeMode = themeMode.name, themePalette = themePalette.name, dynamicColor = dynamicColor, reduceMotion = reduceMotion,
         uiLanguage = uiLanguage.name, learningMode = learningMode.name, accent = accent.name,
         soundEffectsEnabled = soundEffectsEnabled, autoPlayAudio = autoPlayAudio, textScale = textScale,
         ttsSpeechRate = ttsSpeechRate, remindersEnabled = remindersEnabled,

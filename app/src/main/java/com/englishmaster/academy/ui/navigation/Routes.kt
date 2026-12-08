@@ -15,6 +15,9 @@ object Routes {
     const val MORE = "more"
     const val SEARCH = "search"
     const val FOCUS = "focus"
+    const val PICTURES = "pictures"
+    fun pictureCategory(category: String) = "pictures/${Uri.encode(category)}"
+    fun pictureQuiz(category: String = "mixed") = "picture_quiz?category=${Uri.encode(category)}"
 
     fun level(code: String) = "level/$code"
     fun lesson(id: String) = "lesson/${Uri.encode(id)}"

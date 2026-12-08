@@ -156,25 +156,19 @@ fun HeroButton(
     val brand = academyBrand
     val shape = RoundedCornerShape(14.dp)
     if (primary) {
-        Button(
+        com.englishmaster.academy.ui.illustrations.ChunkyButton(
+            text = text,
             onClick = onClick,
-            modifier = modifier.heightIn(min = 46.dp),
+            modifier = modifier,
             enabled = enabled,
-            shape = shape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = brand.onHero,
-                contentColor = brand.heroStart,
-                disabledContainerColor = brand.onHero.copy(alpha = 0.45f),
-                disabledContentColor = brand.heroStart.copy(alpha = 0.7f)
-            ),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-        ) {
-            if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(7.dp))
-            }
-            Text(text, maxLines = 2, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
-        }
+            icon = icon,
+            containerColor = brand.sunny,
+            contentColor = brand.onSunny,
+            lipColor = Color(0xFFD97706),
+            minHeight = 46.dp,
+            corner = 14.dp,
+            depth = 3.dp
+        )
     } else {
         OutlinedButton(
             onClick = onClick,
@@ -498,27 +492,36 @@ fun QuickActionTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    tint: Color = MaterialTheme.colorScheme.primary
+    tint: Color = MaterialTheme.colorScheme.primary,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    contentColor: Color? = null
 ) {
+    val foreground = contentColor ?: tint
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+        shape = RoundedCornerShape(18.dp),
+        color = containerColor,
+        contentColor = contentColor ?: LocalContentColor.current,
+        border = BorderStroke(1.dp, foreground.copy(alpha = if (containerColor == MaterialTheme.colorScheme.surfaceContainerLow) 0.16f else 0.22f))
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                IconBadge(icon = icon, tint = tint, size = 34.dp, iconSize = 18.dp, corner = 11.dp)
+                IconBadge(
+                    icon = icon,
+                    tint = foreground,
+                    containerColor = foreground.copy(alpha = 0.12f),
+                    size = 34.dp, iconSize = 18.dp, corner = 11.dp
+                )
                 if (subtitle != null) {
                     Text(
                         subtitle,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = tint,
+                        color = foreground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -528,6 +531,7 @@ fun QuickActionTile(
                 title,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
+                color = contentColor ?: LocalContentColor.current,
                 maxLines = 2,
                 minLines = 1,
                 overflow = TextOverflow.Ellipsis

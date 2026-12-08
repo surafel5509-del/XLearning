@@ -23,6 +23,12 @@ import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.domain.model.ChoiceQuality
 import com.englishmaster.academy.core.common.SpeakingCategory
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.CharacterCoachCard
+import com.englishmaster.academy.ui.illustrations.CoachTone
+import com.englishmaster.academy.ui.illustrations.MicPracticeButton
+import com.englishmaster.academy.ui.illustrations.MicUiState
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
+import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.tr
 
@@ -82,6 +88,7 @@ fun SpeakingDetailScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val sc = state.scenario
     val ui = LocalAcademyUi.current
+    val speakArt = rememberIllustrationSnapshot()
     val snackbarHost = remember { SnackbarHostState() }
     var accent by remember { mutableStateOf(Accent.US) }
     var pendingMicAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -258,6 +265,17 @@ fun SpeakingDetailScreen(
                     2 -> {
                         val target = sc.dialogue.firstOrNull { it.speaker.equals("You", true) }?.textEn ?: sc.dialogue.firstOrNull()?.textEn.orEmpty()
                         item {
+                            CharacterCoachCard(
+                                mascot = speakArt.mascot("speaking_${sc.id}"),
+                                titleEn = "Shadow, record, compare",
+                                titleAm = "ከተለው፣ ቅረፅ፣ አነጻጽር",
+                                messageEn = "Listen once, speak along with the model, then record yourself. Word-match uses only your device's recognizer — never a guessed score.",
+                                messageAm = "ናሙናውን ያዳምጡ፣ አብረው ይንገሩ፣ ከዚያ ራስዎን ይቅረጹ። የቃል ግምገማው በስልክዎ መለያ ብቻ ይሠራል።",
+                                tone = CoachTone.ENCOURAGE,
+                                compact = true
+                            )
+                        }
+                        item {
                             Text(tr("Shadow line", "የመከተል ዓረፍተ ነገር"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             Text(target, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             FilledTonalButton(onClick = { vm.playAssetOrText(null, target) }) {
@@ -268,16 +286,35 @@ fun SpeakingDetailScreen(
                             Card {
                                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text(tr("Self-record & compare", "ራስህን ቅረፅና አነጻጽር"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Button(onClick = { withMic { vm.toggleRecording(target, accent) } }) {
-                                            Icon(if (state.recording) Icons.Default.Stop else Icons.Default.Mic, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                                            Text(if (state.recording) tr("Stop", "አቁም") else tr("Record", "ቅረፅ"))
-                                        }
-                                        OutlinedButton(onClick = vm::playRecording, enabled = state.lastRecording != null && !state.recording) {
-                                            Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Play mine", "የእኔን አሰማ"))
+                                    MicPracticeButton(
+                                        state = if (state.recording) MicUiState.RECORDING else MicUiState.SELF_RECORD_ONLY,
+                                        onClick = { withMic { vm.toggleRecording(target, accent) } },
+                                        labelEn = if (state.recording) "Stop" else "Record",
+                                        labelAm = if (state.recording) "አቁም" else "ቅረፅ",
+                                        modifier = Modifier.fillMaxWidth(),
+                                        testTag = "speaking_record_toggle"
+                                    )
+                                    OutlinedButton(
+                                        onClick = vm::playRecording,
+                                        enabled = state.lastRecording != null && !state.recording,
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                                    ) {
+                                        Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Play mine", "የእኔን አሰማ"))
+                                    }
+                                    if (state.recording) {
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = academyBrand.dangerContainer,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                tr("● Recording on this device — tap Stop when you finish the line.", "● በመቅረጽ ላይ — መስመሩን ሲጨርሱ Stop ይንኩ።"),
+                                                modifier = Modifier.padding(10.dp),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = academyBrand.onDangerContainer
+                                            )
                                         }
                                     }
-                                    if (state.recording) LinearProgressIndicator(Modifier.fillMaxWidth())
                                 }
                             }
                         }
@@ -304,8 +341,8 @@ fun SpeakingDetailScreen(
                                         HorizontalDivider()
                                         Text(tr("Word match: ${a.wordMatchPercent}%", "የቃል ግምገማ፦ ${a.wordMatchPercent}%"), fontWeight = FontWeight.Bold)
                                         Text(tr("Heard: ${a.recognizedTranscript}", "የተሰማው፦ ${a.recognizedTranscript}"), style = MaterialTheme.typography.bodySmall)
-                                        if (a.matchedWords.isNotEmpty()) Text("✓ ${a.matchedWords.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-                                        if (a.missedWords.isNotEmpty()) Text(tr("Not heard: ", "ያልተሰሙ፦ ") + a.missedWords.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                        if (a.matchedWords.isNotEmpty()) Text("✓ ${a.matchedWords.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = academyBrand.success)
+                                        if (a.missedWords.isNotEmpty()) Text(tr("Not heard: ", "ያልተሰሙ፦ ") + a.missedWords.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = academyBrand.danger)
                                         Text(a.notice, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }

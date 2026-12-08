@@ -66,7 +66,7 @@ fun AcademyCard(
     onClick: (() -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
-    shape: RoundedCornerShape = RoundedCornerShape(18.dp),
+    shape: RoundedCornerShape = RoundedCornerShape(20.dp),
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -197,23 +197,16 @@ fun AcademyPrimaryButton(
     loading: Boolean = false,
     icon: ImageVector? = null
 ) {
-    Button(
+    com.englishmaster.academy.ui.illustrations.ChunkyButton(
+        text = text,
         onClick = onClick,
-        modifier = modifier.heightIn(min = 50.dp),
-        enabled = enabled && !loading,
-        shape = RoundedCornerShape(14.dp),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
-    ) {
-        if (loading) {
-            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
-        } else {
-            if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(text, maxLines = 2, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
-        }
-    }
+        modifier = modifier,
+        enabled = enabled,
+        loading = loading,
+        icon = icon,
+        minHeight = 50.dp,
+        corner = 15.dp
+    )
 }
 
 @Composable
@@ -481,12 +474,12 @@ fun LinearMeter(
             Spacer(Modifier.width(10.dp))
             Text(valueText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
         }
-        val safeFraction = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
-        LinearProgressIndicator(
-            progress = { safeFraction },
-            modifier = Modifier.fillMaxWidth().height(height).clip(CircleShape),
+        com.englishmaster.academy.ui.illustrations.AcademyAnimatedProgress(
+            fraction = fraction,
+            modifier = Modifier.fillMaxWidth(),
             color = color,
-            trackColor = color.copy(alpha = if (isDarkSurface()) 0.22f else 0.14f)
+            trackColor = color.copy(alpha = if (isDarkSurface()) 0.22f else 0.14f),
+            height = height
         )
     }
 }

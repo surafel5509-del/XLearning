@@ -6,7 +6,7 @@ Native Kotlin + Jetpack Compose (Material 3), Room + FTS4, DataStore, `AlarmMana
 Python content + Piper TTS audio pipeline. The app **does not declare `android.permission.INTERNET`**: lessons,
 dictionary, grammar, skills, exams, games, SRS, translator, MASTER Tutor, analytics, and backups all work on-device.
 
-Current version: **`1.2.0` (`versionCode = 3`)** — guided Focus Sessions, redesigned learning hubs, richer analytics & Badge Hall, and a six-palette Material 3 design system.
+Current version: **`1.3.0` (`versionCode = 4`)** — **Picture Studio** built from all 274 audited uploads (269 shipped), tactile press-depth controls, character coaching, 2×2 picture rounds with bottom feedback, bounded celebrations, Reduce motion, and WCAG-checked pastel/sunny/success/danger tokens across light & dark.
 
 ## Shipped offline bundle (`offline-seed-piper-audio-build-1256ffcf`)
 
@@ -23,22 +23,36 @@ Current version: **`1.2.0` (`versionCode = 3`)** — guided Focus Sessions, rede
 | Pronunciation | **119** items (alphabet, phonemes, minimal pairs, word/sentence stress, intonation) with US/GB clips |
 | Bundled audio | **2,724 Piper MP3s (42.23 MB)** — 908 headwords + listening, speaking & pronunciation; `AssetManager.openFd`-compatible (`noCompress`) |
 | Translator pack | **896** exact EN↔AM phrase pairs + inflection-aware dictionary glossing |
+| Picture Studio art | **274 audited uploads → 269 shipped / 5 excluded** across `abcd` (40), `animals` (68), `characters` (27), `fruits` (21), `numbers` (10), `objects` (70), `tools` (18), `vegetables` (15); **205** unambiguous quiz concepts & **132** sense-checked `wordId` bindings ([inventory](docs/illustrations/README.md)) |
 
 ## Features
 
-- **Modern Material 3 design system (v1.2.0):** six curated palettes — **Royal Indigo**, **Emerald Scholar**,
-  **Ocean Blue**, **Terracotta**, **Violet Nova**, and **Crimson Rose** — each in Light/Dark/System modes, plus optional
-  **Android 12+ dynamic color**. Every palette passes automated WCAG-AA checks (scheme pairs, hero gradients/muted text,
-  CEFR badges, and success/warning/info containers). Refined 8/12/16/22/28 dp shapes, `AcademySpacing` 4 dp grid, scaled
-  typography, gradient `AcademyHeroCard`s, `ProgressRing`s, `SegmentedSteps`, `WeeklyActivityStrip`, `CefrJourneyStepper`,
-  `QuickActionTile`s, contextual `StatusBanner`s, hairline + elevated bottom action bars, and edge-to-edge system-bar
-  icon contrast. Palette & dynamic-color choices back up and restore cleanly (including older v1 backups).
+- **Picture Studio (v1.3.0, `Routes.PICTURES`):** every uploaded illustration organized in deterministic recorded order
+  with zero-padded `globalOrder` filenames and a verified offline `manifest.json`. Explore all 8 folders with listen +
+  detail sheets and sense-checked dictionary deep links, or play **8-round 2×2 quizzes** rotating **Name → Picture**,
+  **Sound → Picture**, and **Picture → Name**. Distractors always come from the same category and never pair duplicate
+  concepts/`wordId`s, `bird`/`fish` hypernyms with members, or lookalike beginner sets; `characters` stay coaches/rewards,
+  never lookalike people options. A–Z primaries use one consistent set (**X is taught in final position: “X is the last
+  sound in box”**); verified standalone digits are **0, 2, 4–9** (1 & 3 shown honestly on the real 1–2–3 podium).
+  Rifle, radiation sign, Shutterstock-watermarked JPGs, and unicorn are kept out of shipped UI/MCQ; wrong-first-sense or
+  absent headwords keep `wordId = null` with curated EN/AM + offline TTS and **never** guess SRS rows. Completed rounds
+  persist real `PICTURE_QUIZ` activity, bounded XP (max 24 for 8/8), achievements, and missed-picture review.
+- **Child-friendly, CEFR-serious Material 3 system (v1.3.0):** vibrant **Academy Blue** primary (`ROYAL_INDIGO`) alongside
+  **Emerald Scholar**, **Ocean Blue**, **Terracotta**, **Violet Nova**, and **Crimson Rose**, each in Light/Dark/System
+  plus optional **Android 12+ dynamic color**. Tactile `ChunkyButton` / sunny-yellow CTAs with ~4dp press depth,
+  10/14/18/24/30dp shapes, ExtraBold display/headline type, finite `AcademyAnimatedProgress` meters, `CharacterCoachCard`
+  mascot tips, green success / red try-again choice & feedback surfaces, non-dismissible Continue sheets, clear
+  listen/record/stop/audio-transport states, tappable highlighted reading vocabulary, and single-pass 850ms bounded
+  celebrations (no infinite animations). Every palette passes WCAG-AA checks including sunny (`#451A03` ink, never
+  white), success/danger, warning/info, CEFR badges, and five light/dark pastel + `onPastel*` pairs. **Reduce motion &
+  celebrations** (`Settings`) snaps press/progress motion and skips sparkle bursts; palette, dynamic-color & reduce-motion
+  preferences back up and restore cleanly (older backups default `reduceMotion = false`).
 - **Adaptive UI:** filled/outlined state-aware icons in the phone `NavigationBar` and medium/expanded `NavigationRail`;
   adjustable text scale (0.85–1.4×), English or Amharic UI chrome, and `BILINGUAL` / `ENGLISH_ONLY` learning modes.
 - **Onboarding & placement:** multi-profile setup, goals, interests, accent, and prerequisite-gated CEFR placement.
 - **Home command center:** streak-at-risk / goal-reached banners (same ≥10 XP rule as `StreakCalculator`), rank +
   daily-goal ring hero, one-tap **Focus Session**, clickable SRS/mastery/lesson metrics, this-week XP & activity strip,
-  **Continue learning** with level ring, 6-mode Quick launch grid, Word of the Day with audio, interactive adaptive
+  **Continue learning** with level ring, Picture Studio feature card & coach tip, 6-pastel Quick launch grid, Word of the Day with art + audio, interactive adaptive
   plan, and prioritized mistake-repair cards.
 - **Guided Focus Sessions (`Routes.FOCUS`):** step-by-step runner over today's real `StudyPlan` from Home, More, or
   Stats — segmented step progress, 1s focus timer with pause/resume, bilingual per-task coaching hints, **Open activity**
@@ -80,7 +94,7 @@ dependency resolution (`google()` + `mavenCentral()`).
 
 ```bash
 ./gradlew :app:assembleDebug                 # app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest             # 58 tests: domain + Robolectric backup/seed/Focus/hubs/navigation/theme
+./gradlew :app:testDebugUnitTest             # v1.3.0 adds PictureQuizPlannerTest, IllustrationCatalogIntegrationTest & PictureStudioWorkflowTest
 ./gradlew :app:lintDebug
 ./gradlew :app:assembleRelease               # unsigned R8 + shrinkResources APK (sign with your release keystore)
 ./gradlew :app:connectedDebugAndroidTest     # emulator/device: offline manifest, openFd packaging, end-to-end import
@@ -116,14 +130,15 @@ Or open the repository root in **Android Studio Ladybug or newer** and run `app`
 ## Offline checks (no Android SDK required)
 
 ```bash
-# 1. Verify all 25 shard SHA-256 digests, FK/SQLite/FTS integrity & all 2,724 MP3s
+# 1. Verify all 25 shard SHA-256 digests, FK/SQLite/FTS integrity, all 2,724 MP3s & the 274-upload illustration manifest
 python3 -m venv tools/.venv && tools/.venv/bin/pip install espeakng_loader==0.2.4
 PYTHONPATH=tools/content_pipeline tools/.venv/bin/python tools/verify_packaged_assets.py
+python3 tools/illustrations/organize_illustrations.py --verify   # stdlib-only illustration audit
 
-# 2. Static Kotlin cross-check (imports, enums, named args, Compose import/opt-in guards)
+# 2. Static Kotlin cross-check (imports, enums, named args, Compose opt-in, LazyDSL composable reads)
 python3 tools/static_audit.py
 
-# 3. Compile core/common + domain and execute 43 pure-JVM tests (requires kotlinc + JDK 17;
+# 3. Compile core/common + domain and execute pure-JVM tests incl. PictureQuizPlannerTest (requires kotlinc + JDK 17;
 #    set KOTLINC_HOME/KOTLIN_LIB_DIR or use the cached tools/content_pipeline/cache/tools/kotlinc)
 tools/run_jvm_tests.sh
 ```
@@ -145,6 +160,8 @@ tools/run_jvm_tests.sh
 - `app/` — Android app (`core/`, `domain/`, `data/`, `di/`, `ui/`, `src/test/`, `src/androidTest/`, bundled `assets/`).
 - `tools/content_pipeline/` — `fetch_sources.py`, `build_all.py`, `vocab_builder.py`, `audio_builder.py`,
   `verify_seed.py`, and curated bilingual/exam/curriculum modules (`curated/`).
+- `tools/illustrations/` — `catalog_spec.py` + `organize_illustrations.py` (`--apply` / `--rebuild` / `--verify`)
+  for the 274-upload inventory; `docs/illustrations/` — generated provenance README + 5 excluded files.
 - `tools/verify_packaged_assets.py`, `tools/static_audit.py`, `tools/run_jvm_tests.sh`, `tools/jvm_harness/` —
   SDK-independent verification tools.
 - `docs/ARCHITECTURE.md` — layers, offline import, DI/lifecycle, audio fallback, engines, backup, reminders.

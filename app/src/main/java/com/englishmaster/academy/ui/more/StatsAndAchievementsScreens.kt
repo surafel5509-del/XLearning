@@ -20,6 +20,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.domain.engine.analytics.FocusSessionPlanner
 import com.englishmaster.academy.domain.model.PlanTask
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.IllustrationArt
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.tr
@@ -492,8 +494,20 @@ fun AchievementsScreen(vm: StatsViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "ach_hero") {
+                val achArt = rememberIllustrationSnapshot()
                 AcademyHeroCard {
-                    OverlineLabel(tr("MILESTONES & MASTERY", "ምልክቶች እና ብቃት"), color = brand.onHeroMuted)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        OverlineLabel(tr("MILESTONES & MASTERY", "ምልክቶች እና ብቃት"), color = brand.onHeroMuted)
+                        achArt.reward(100)?.let { star ->
+                            IllustrationArt(
+                                item = star,
+                                modifier = Modifier.size(44.dp),
+                                targetPx = 160,
+                                corner = 14.dp,
+                                showHalo = false
+                            )
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(

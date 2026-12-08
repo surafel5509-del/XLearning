@@ -15,12 +15,15 @@ class EnglishMasterApp : Application() {
     lateinit var container: AppContainer
         private set
 
+    val isContainerReady: Boolean get() = ::container.isInitialized
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
         ReminderScheduler.ensureChannel(this)
+        container.illustrationCatalog.preload()
 
         // Keep local reminders in sync with DataStore changes (and after boot/package replace).
         appScope.launch {
@@ -29,6 +32,11 @@ class EnglishMasterApp : Application() {
                 .distinctUntilChanged { a, b -> a.second == b.second }
                 .collect { (prefs, _) -> ReminderScheduler.reschedule(this@EnglishMasterApp, prefs) }
         }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (::container.isInitialized) container.illustrationBitmaps.trim(level)
     }
 
     private data class ReminderSpec(val enabled: Boolean, val hour: Int, val minute: Int, val daysMask: Int)

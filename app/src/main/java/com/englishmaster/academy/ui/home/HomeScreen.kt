@@ -25,7 +25,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.domain.engine.analytics.FocusSessionPlanner
 import com.englishmaster.academy.domain.model.PlanTask
+import com.englishmaster.academy.domain.engine.illustrations.PictureConceptItem
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.AcademyAnimatedProgress
+import com.englishmaster.academy.ui.illustrations.CharacterCoachCard
+import com.englishmaster.academy.ui.illustrations.CoachTone
+import com.englishmaster.academy.ui.illustrations.IllustrationArt
+import com.englishmaster.academy.ui.illustrations.SunnyChunkyButton
+import com.englishmaster.academy.ui.illustrations.categoryPreviewItem
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.accentColor
@@ -52,7 +59,8 @@ fun HomeScreen(
     onOpenReading: () -> Unit = {},
     onOpenListening: () -> Unit = {},
     onOpenSpeaking: () -> Unit = {},
-    onOpenGames: () -> Unit = {}
+    onOpenGames: () -> Unit = {},
+    onOpenPictures: () -> Unit = {}
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
@@ -169,11 +177,12 @@ fun HomeScreen(
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     Spacer(Modifier.height(2.dp))
-                                    LinearProgressIndicator(
-                                        progress = { snap.rank.fraction },
-                                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                                    AcademyAnimatedProgress(
+                                        fraction = snap.rank.fraction,
+                                        modifier = Modifier.fillMaxWidth(),
                                         color = brand.heroHighlight,
-                                        trackColor = Color.White.copy(alpha = 0.18f)
+                                        trackColor = Color.White.copy(alpha = 0.20f),
+                                        height = 8.dp
                                     )
                                 }
                                 ProgressRing(
@@ -323,6 +332,84 @@ fun HomeScreen(
                         }
                     }
 
+                    // Picture Studio feature card (verified bundled illustrations)
+                    if (state.illustrations.isReady) {
+                        item(key = "picture_studio") {
+                            val art = state.illustrations
+                            val previews = listOfNotNull(
+                                categoryPreviewItem(art.items, PictureConceptItem.CATEGORY_ANIMALS),
+                                categoryPreviewItem(art.items, PictureConceptItem.CATEGORY_FRUITS),
+                                categoryPreviewItem(art.items, PictureConceptItem.CATEGORY_ABCD)
+                            )
+                            AcademyCard(
+                                onClick = onOpenPictures,
+                                modifier = Modifier.fillMaxWidth().testTag("home_picture_studio"),
+                                containerColor = brand.pastelBlue,
+                                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                shape = RoundedCornerShape(24.dp),
+                                contentPadding = PaddingValues(16.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        OverlineLabel(tr("NEW · PICTURE STUDIO", "አዲስ · የስዕል ስቱዲዮ"), color = brand.onPastelBlue)
+                                        Text(
+                                            tr("See it, hear it, match it", "ተመልከት፣ አዳምጥ፣ አማካይ"),
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = brand.onPastelBlue
+                                        )
+                                        Text(
+                                            tr("${art.shippedCount} illustrations across A–Z, numbers, animals, food, objects & tools.", "ከA–Z፣ ቁጥሮች፣ እንስሳት፣ ፍሬዎችና እቃዎች ጋር ${art.shippedCount} ስዕሎች።"),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = brand.onPastelBlue.copy(alpha = 0.88f)
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
+                                        previews.forEachIndexed { idx, item ->
+                                            Surface(
+                                                shape = RoundedCornerShape(16.dp),
+                                                color = MaterialTheme.colorScheme.surface,
+                                                border = BorderStroke(1.5.dp, Color.White),
+                                                shadowElevation = 2.dp
+                                            ) {
+                                                IllustrationArt(
+                                                    item = item,
+                                                    modifier = Modifier.size(if (idx == 0) 62.dp else 54.dp),
+                                                    targetPx = 192,
+                                                    corner = 14.dp,
+                                                    showHalo = false
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(12.dp))
+                                SunnyChunkyButton(
+                                    text = tr("Play a picture round", "የስዕል ዙር ጫወት"),
+                                    onClick = onOpenPictures,
+                                    icon = Icons.Default.PlayArrow,
+                                    modifier = Modifier.fillMaxWidth().testTag("home_picture_play")
+                                )
+                            }
+                        }
+                        item(key = "home_coach") {
+                            val (tipEn, tipAm) = if (snap.dueReviewCount > 0) {
+                                "You have ${snap.dueReviewCount} cards due. A short review first makes today's new words stick faster." to
+                                    "${snap.dueReviewCount} የመድገም ካርዶች አሉ። አጭር ግምገማ አዲስ ቃላትን ያጠናክራል።"
+                            } else {
+                                "Connect each new word to a picture and say it aloud once — seeing + hearing builds stronger memory." to
+                                    "እያንዳንዱን አዲስ ቃል ከስዕል ጋር ያያይዙና አንድ ጊዜ በድምፅ ይንገሩት።"
+                            }
+                            CharacterCoachCard(
+                                mascot = state.illustrations.mascot("home_${snap.today}"),
+                                messageEn = tipEn,
+                                messageAm = tipAm,
+                                tone = CoachTone.TIP,
+                                compact = true
+                            )
+                        }
+                    }
+
                     // Quick launch studio grid
                     item(key = "quick_header") {
                         SectionHeader(
@@ -342,12 +429,24 @@ fun HomeScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             tiles.chunked(3).forEach { rowItems ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val pastels = listOf(
+                                        brand.pastelLemon to brand.onPastelLemon,
+                                        brand.pastelMint to brand.onPastelMint,
+                                        brand.pastelBlue to brand.onPastelBlue,
+                                        brand.pastelLavender to brand.onPastelLavender,
+                                        brand.pastelPeach to brand.onPastelPeach,
+                                        brand.pastelBlue to brand.onPastelBlue
+                                    )
                                     rowItems.forEach { spec ->
+                                        val tileIdx = tiles.indexOf(spec).coerceAtLeast(0)
+                                        val (tileBg, tileInk) = pastels[tileIdx % pastels.size]
                                         QuickActionTile(
                                             icon = spec.icon,
                                             title = spec.title,
                                             subtitle = spec.badge,
                                             tint = spec.tint,
+                                            containerColor = tileBg,
+                                            contentColor = tileInk,
                                             onClick = spec.onClick,
                                             modifier = Modifier.weight(1f)
                                         )
@@ -395,8 +494,20 @@ fun HomeScreen(
                                             )
                                         }
                                     }
-                                    FilledTonalIconButton(onClick = vm::playWordOfDay, modifier = Modifier.size(44.dp)) {
-                                        Icon(Icons.Default.VolumeUp, tr("Pronounce ${w.word}", "አሰማ"))
+                                    val wotdArt = state.illustrations.forWordId(w.id) ?: state.illustrations.forConcept(w.normalizedWord)
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        if (wotdArt != null) {
+                                            IllustrationArt(
+                                                item = wotdArt,
+                                                modifier = Modifier.size(82.dp),
+                                                targetPx = 256,
+                                                corner = 18.dp,
+                                                tintPastel = brand.pastelLemon
+                                            )
+                                        }
+                                        FilledTonalIconButton(onClick = vm::playWordOfDay, modifier = Modifier.size(44.dp)) {
+                                            Icon(Icons.Default.VolumeUp, tr("Pronounce ${w.word}", "አሰማ"))
+                                        }
                                     }
                                 }
                             }

@@ -19,6 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.CharacterCoachCard
+import com.englishmaster.academy.ui.illustrations.CoachTone
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
+import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.tr
 
@@ -205,16 +209,36 @@ fun GrammarDetailScreen(
 
             if (t.commonMistakes.isNotEmpty()) {
                 item { SectionHeader(tr("Common mistakes (Amharic transfer)", "ተልሳሳ ስህተቶች"), "ተልሳሳ ስህተቶች") }
+                item {
+                    val gArt = rememberIllustrationSnapshot()
+                    CharacterCoachCard(
+                        mascot = gArt.mascot("grammar_${t.id}"),
+                        titleEn = "Spot the Amharic-transfer trap",
+                        titleAm = "ከአማርኛ የሚመጣ ስህተት",
+                        messageEn = "Compare each ✗ pattern with the ✓ natural English sentence before starting the practice below.",
+                        messageAm = "ከልምምዱ በፊት የ✗ ስህተቱን ከ✓ ትክክለኛው ዓረፍተ ነገር ጋር ያነጻጽሩ።",
+                        tone = CoachTone.THINK,
+                        compact = true
+                    )
+                }
                 items(t.commonMistakes) { m ->
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f))) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Default.Close, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-                                Text(m.wrong, style = MaterialTheme.typography.bodyMedium)
+                    Card(
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f))
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(color = academyBrand.dangerContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Close, null, tint = academyBrand.danger, modifier = Modifier.size(18.dp))
+                                    Text(m.wrong, style = MaterialTheme.typography.bodyMedium, color = academyBrand.onDangerContainer)
+                                }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
-                                Text(m.correct, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Surface(color = academyBrand.successContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Check, null, tint = academyBrand.success, modifier = Modifier.size(18.dp))
+                                    Text(m.correct, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = academyBrand.onSuccessContainer)
+                                }
                             }
                             BilingualBlock(m.explanationEn, m.explanationAm, enStyle = MaterialTheme.typography.bodySmall, amStyle = MaterialTheme.typography.bodySmall)
                         }

@@ -26,6 +26,7 @@ import com.englishmaster.academy.core.common.*
 import com.englishmaster.academy.core.notifications.ReminderScheduler
 import com.englishmaster.academy.domain.model.LearnerProfile
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.paletteSwatches
 import com.englishmaster.academy.ui.theme.tr
@@ -112,6 +113,11 @@ fun SettingsScreen(
                             modifier = Modifier.testTag("dynamic_color_switch")
                         )
                     }
+                    SettingSwitch(
+                        tr("Reduce motion & celebrations", "እንቅስቃሴ እና ምስጋና ቀንስ"),
+                        p.reduceMotion, vm::setReduceMotion,
+                        modifier = Modifier.testTag("reduce_motion_switch")
+                    )
                     val paletteEnabled = !dynamicAvailable || !p.dynamicColor
                     Text(
                         tr("Color theme", "የቀለም ገጽታ"),
@@ -344,9 +350,24 @@ fun ProfilesScreen(
                 val active = prof.id == s.activeId
                 ElevatedCard(
                     onClick = { if (!active) vm.switchTo(prof.id) },
-                    colors = CardDefaults.elevatedCardColors(containerColor = if (active) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface)
+                    shape = RoundedCornerShape(20.dp),
+                    border = androidx.compose.foundation.BorderStroke(
+                        if (active) 1.6.dp else 1.dp,
+                        if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                    ),
+                    colors = CardDefaults.elevatedCardColors(
+                        containerColor = if (active) academyBrand.pastelBlue else MaterialTheme.colorScheme.surface,
+                        contentColor = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.onSurface
+                    )
                 ) {
                     ListItem(
+                        colors = ListItemDefaults.colors(
+                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                            headlineColor = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.onSurface,
+                            supportingColor = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.onSurfaceVariant,
+                            leadingIconColor = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.primary,
+                            trailingIconColor = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
                         headlineContent = {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(prof.displayName, fontWeight = FontWeight.Bold)
@@ -356,12 +377,12 @@ fun ProfilesScreen(
                         supportingContent = {
                             Text("${prof.currentLevel.shortLabel} → ${prof.targetLevel.shortLabel} · ${prof.totalXp} XP · 🔥${prof.currentStreak}d · ${prof.dailyGoalMinutes} min/day · ${prof.preferredAccent.name}")
                         },
-                        leadingContent = { Icon(Icons.Default.AccountCircle, null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary) },
+                        leadingContent = { Icon(Icons.Default.AccountCircle, null, modifier = Modifier.size(40.dp), tint = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.primary) },
                         trailingContent = {
                             Row {
                                 if (!active) TextButton(onClick = { vm.switchTo(prof.id) }) { Text(tr("Switch", "ቀይር")) }
                                 IconButton(onClick = { renameTarget = prof }) { Icon(Icons.Default.Edit, tr("Rename", "አርትዕ")) }
-                                IconButton(onClick = { deleteTarget = prof }) { Icon(Icons.Default.DeleteOutline, tr("Delete", "ሰርዝ"), tint = MaterialTheme.colorScheme.error) }
+                                IconButton(onClick = { deleteTarget = prof }) { Icon(Icons.Default.DeleteOutline, tr("Delete", "ሰርዝ"), tint = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.error) }
                             }
                         }
                     )

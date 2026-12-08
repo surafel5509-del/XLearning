@@ -88,7 +88,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /** Selectable brand palettes (all pairs meet WCAG AA for primary/onPrimary and surface/onSurface). */
 enum class AppThemePalette(val labelEn: String, val labelAm: String) {
-    ROYAL_INDIGO("Royal Indigo", "ሮያል ኢንዲጎ"),
+    ROYAL_INDIGO("Academy Blue", "አካዳሚ ሰማያዊ"),
     EMERALD_SCHOLAR("Emerald Scholar", "ኤምራልድ"),
     OCEAN_BLUE("Ocean Blue", "ሰማያዊ"),
     TERRACOTTA("Terracotta", "ቴራኮታ"),

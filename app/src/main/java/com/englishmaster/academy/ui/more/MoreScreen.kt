@@ -17,6 +17,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.BuildConfig
 import com.englishmaster.academy.domain.model.LearnerProfile
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.StreakPill
+import com.englishmaster.academy.ui.illustrations.XpPill
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.tr
 import com.englishmaster.academy.ui.util.formatMinutes
@@ -34,6 +36,7 @@ fun MoreScreen(
     val groups = listOf(
         tr("Study & Review", "ጥናትና ድግግሞሽ") to listOf(
             MoreLink(routes.focus, "Guided Focus Session", "የተመራ የትኩረት ክፍለ ጊዜ", "Step-by-step daily plan with timer & queue", Icons.Default.CenterFocusStrong),
+            MoreLink(routes.pictures, "Picture Studio", "የስዕል ስቱዲዮ", "A–Z, verified digits & 205 unambiguous picture words", Icons.Default.PhotoLibrary),
             MoreLink(routes.flashcards, "Flashcards & SRS" + if (dueCount > 0) " ($dueCount due)" else "", "ፍላሽ ካርዶች ($dueCount)", "SM-2 review queue & new words", Icons.Default.Style),
             MoreLink(routes.decks, "Custom Decks", "የግል ዴኮች", "Build your own exam & work decks", Icons.Default.LibraryAdd),
             MoreLink(routes.notebook, "Study Notebook", "የጥናት ማስታወሻ", "Mistakes, word notes, notes & bookmarks", Icons.Default.Bookmarks),
@@ -95,11 +98,8 @@ fun MoreScreen(
                         }
                         Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            InfoPill(Icons.Default.Bolt, "${profile.totalXp} XP", modifier = Modifier.weight(1f, fill = false))
-                            InfoPill(
-                                Icons.Default.LocalFireDepartment, tr("${profile.currentStreak}d streak", "${profile.currentStreak} ቀን"),
-                                tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.weight(1f, fill = false)
-                            )
+                            XpPill(xp = profile.totalXp)
+                            StreakPill(days = profile.currentStreak)
                         }
                     }
                 }
@@ -159,7 +159,8 @@ data class MoreRoutes(
     val translator: String, val tutor: String, val search: String,
     val stats: String, val achievements: String, val profiles: String, val backup: String,
     val settings: String, val about: String,
-    val focus: String = "focus"
+    val focus: String = "focus",
+    val pictures: String = "pictures"
 )
 
 @Composable

@@ -13,6 +13,8 @@ import com.englishmaster.academy.core.common.DispatcherProvider
 import com.englishmaster.academy.core.common.SystemClockProvider
 import com.englishmaster.academy.core.database.AcademyDatabase
 import com.englishmaster.academy.core.datastore.PreferencesManager
+import com.englishmaster.academy.core.illustrations.IllustrationBitmapCache
+import com.englishmaster.academy.data.illustrations.IllustrationCatalog
 import com.englishmaster.academy.data.repository.*
 import com.englishmaster.academy.data.seed.SeedImporter
 import com.englishmaster.academy.domain.engine.tutor.MasterTutorEngine
@@ -51,6 +53,9 @@ class AppContainer(
     private val speechDelegate = lazy { SpeechPracticeManager(context) }
     val speechPracticeManager: SpeechPracticeManager by speechDelegate
 
+    val illustrationCatalog = IllustrationCatalog(context, dispatchers)
+    val illustrationBitmaps = IllustrationBitmapCache(context, dispatchers)
+
     fun createAudioController(scope: CoroutineScope): AudioPlaybackController =
         AudioPlaybackController(context, scope, dispatchers)
 
@@ -72,6 +77,8 @@ class AppContainer(
     )
 
     fun shutdown() {
+        illustrationCatalog.close()
+        illustrationBitmaps.clear()
         if (ttsDelegate.isInitialized()) runCatching { ttsDelegate.value.shutdown() }
     }
 }

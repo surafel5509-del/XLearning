@@ -27,24 +27,26 @@ import com.englishmaster.academy.core.common.LearningMode
 import com.englishmaster.academy.core.common.ThemeMode
 import com.englishmaster.academy.core.common.UiLanguage
 
-// Backward-compatible brand constants (default Royal Indigo palette).
-val Indigo900 = Color(0xFF1E1B4B)
-val VioletPrimary = Color(0xFF4F46E5)
-val VioletContainer = Color(0xFFE0E7FF)
-val TealSecondary = Color(0xFF0F766E)
-val TealContainer = Color(0xFFCCFBF1)
+// Backward-compatible brand constants (default Academy Blue palette).
+val Indigo900 = Color(0xFF0F2A5E)
+val VioletPrimary = Color(0xFF2563EB)
+val VioletContainer = Color(0xFFDBEAFE)
+val TealSecondary = Color(0xFF15803D)
+val TealContainer = Color(0xFFDCFCE7)
 val GoldTertiary = Color(0xFFB45309)
 val GoldContainer = Color(0xFFFEF3C7)
-val SurfaceLight = Color(0xFFF8FAFC)
-val SurfaceDark = Color(0xFF0F1629)
-val ErrorRed = Color(0xFFBA1A1A)
+val SurfaceLight = Color(0xFFF5F8FD)
+val SurfaceDark = Color(0xFF101A2E)
+val ErrorRed = Color(0xFFDC2626)
 
 @Immutable
 data class AcademyUiConfig(
     val uiLanguage: UiLanguage = UiLanguage.ENGLISH,
     val learningMode: LearningMode = LearningMode.BILINGUAL,
     val accent: Accent = Accent.US,
-    val textScale: Float = 1.0f
+    val textScale: Float = 1.0f,
+    /** Honors the learner's reduced-motion preference: tactile depth stays instant and celebrations stay bounded. */
+    val reduceMotion: Boolean = false
 ) {
     val isAmharicUi: Boolean get() = uiLanguage == UiLanguage.AMHARIC
     val showAmharic: Boolean get() = learningMode == LearningMode.BILINGUAL
@@ -97,11 +99,11 @@ fun CefrLevel.badgeContentColor(): Color {
 }
 
 val AcademyShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp)
 )
 
 /** 4dp-grid spacing scale shared by dashboards, hubs, cards and bottom action bars. */
@@ -130,19 +132,19 @@ internal fun academyTypography(scale: Float): Typography {
         letterSpacing = tracking.sp
     )
     return Typography(
-        displayLarge = style(44, 50, FontWeight.Bold, -0.5f),
-        displayMedium = style(36, 42, FontWeight.Bold, -0.4f),
+        displayLarge = style(42, 49, FontWeight.ExtraBold, -0.6f),
+        displayMedium = style(34, 41, FontWeight.ExtraBold, -0.45f),
         displaySmall = style(30, 37, FontWeight.Bold, -0.3f),
-        headlineLarge = style(28, 34, FontWeight.Bold, -0.2f),
-        headlineMedium = style(24, 30, FontWeight.Bold, -0.15f),
-        headlineSmall = style(20, 26, FontWeight.Bold),
-        titleLarge = style(19, 25, FontWeight.Bold),
-        titleMedium = style(16, 22, FontWeight.SemiBold),
-        titleSmall = style(14, 19, FontWeight.SemiBold),
+        headlineLarge = style(28, 35, FontWeight.ExtraBold, -0.25f),
+        headlineMedium = style(24, 31, FontWeight.Bold, -0.15f),
+        headlineSmall = style(21, 27, FontWeight.Bold),
+        titleLarge = style(19, 26, FontWeight.Bold),
+        titleMedium = style(16, 23, FontWeight.Bold),
+        titleSmall = style(14, 20, FontWeight.SemiBold),
         bodyLarge = style(16, 24, FontWeight.Normal),
         bodyMedium = style(14, 21, FontWeight.Normal),
         bodySmall = style(12, 17, FontWeight.Normal),
-        labelLarge = style(14, 19, FontWeight.SemiBold),
+        labelLarge = style(14, 20, FontWeight.Bold),
         labelMedium = style(12, 16, FontWeight.Medium),
         labelSmall = style(11, 15, FontWeight.Medium)
     )

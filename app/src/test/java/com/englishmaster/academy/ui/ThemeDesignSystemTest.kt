@@ -84,6 +84,18 @@ class ThemeDesignSystemTest {
         assertAa("$label successContainer", b.onSuccessContainer, b.successContainer)
         assertAa("$label warningContainer", b.onWarningContainer, b.warningContainer)
         assertAa("$label infoContainer", b.onInfoContainer, b.infoContainer)
+        assertAa("$label success/onSuccess", b.onSuccess, b.success)
+        assertAa("$label sunny/onSunny", b.onSunny, b.sunny)
+        assertAa("$label sunnyContainer", b.onSunnyContainer, b.sunnyContainer)
+        assertAa("$label tangerine/onTangerine", b.onTangerine, b.tangerine)
+        assertAa("$label tangerineContainer", b.onTangerineContainer, b.tangerineContainer)
+        assertAa("$label danger/onDanger", b.onDanger, b.danger)
+        assertAa("$label dangerContainer", b.onDangerContainer, b.dangerContainer)
+        assertAa("$label pastelBlue", b.onPastelBlue, b.pastelBlue)
+        assertAa("$label pastelMint", b.onPastelMint, b.pastelMint)
+        assertAa("$label pastelPeach", b.onPastelPeach, b.pastelPeach)
+        assertAa("$label pastelLemon", b.onPastelLemon, b.pastelLemon)
+        assertAa("$label pastelLavender", b.onPastelLavender, b.pastelLavender)
     }
 
     @Test
@@ -174,9 +186,15 @@ class ThemeDesignSystemTest {
                 wallTimeoutMs = 8_000L
             ) { observedPrimary == crimsonLight.primary && observedSurface == crimsonLight.surface }
 
+            compose.onNodeWithTag("reduce_motion_switch").performScrollTo().assertIsDisplayed().performClick()
+            compose.awaitCondition("reduce motion persisted", wallTimeoutMs = 8_000L) {
+                runBlocking { container.preferences.preferences.first().reduceMotion }
+            }
+
             val saved = runBlocking { container.preferences.preferences.first() }
             assertThat(saved.themeMode).isEqualTo(ThemeMode.LIGHT)
             assertThat(saved.themePalette).isEqualTo(AppThemePalette.CRIMSON_ROSE)
+            assertThat(saved.reduceMotion).isTrue()
         } finally {
             container.shutdown()
             db.close()

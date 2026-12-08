@@ -143,6 +143,7 @@ class SettingsViewModel(container: AppContainer) : AcademyViewModel(container) {
     fun setTheme(mode: ThemeMode) = launchSafe { container.preferences.setThemeMode(mode) }
     fun setThemePalette(palette: AppThemePalette) = launchSafe { container.preferences.setThemePalette(palette) }
     fun setDynamicColor(enabled: Boolean) = launchSafe { container.preferences.setDynamicColor(enabled) }
+    fun setReduceMotion(enabled: Boolean) = launchSafe { container.preferences.setReduceMotion(enabled) }
     fun setLanguage(lang: UiLanguage) = launchSafe { container.preferences.setUiLanguage(lang) }
     fun setLearningMode(mode: LearningMode) = launchSafe { container.preferences.setLearningMode(mode) }
 

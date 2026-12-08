@@ -10,9 +10,9 @@ import androidx.compose.ui.graphics.Color
 import com.englishmaster.academy.core.common.AppThemePalette
 
 /**
- * Brand-level tokens that intentionally sit outside Material's tonal roles (hero gradients, XP highlight,
- * success/warning accents). Unlike hard-coded dark-indigo gradients, these adapt to the selected palette
- * and keep white text at WCAG AA contrast in both light and dark mode.
+ * Brand-level tokens outside Material's tonal roles: hero gradients, XP/star highlights, fresh-green success,
+ * warm yellow-orange reward/action accents, red error/try-again, and soft pastel study surfaces.
+ * Every foreground/container pair is checked at >= 4.5:1 in `ThemeDesignSystemTest` across all palettes.
  */
 @Immutable
 data class AcademyBrandColors(
@@ -22,6 +22,7 @@ data class AcademyBrandColors(
     val onHeroMuted: Color,
     val heroHighlight: Color,
     val success: Color,
+    val onSuccess: Color = Color.White,
     val successContainer: Color,
     val onSuccessContainer: Color,
     val warning: Color,
@@ -29,7 +30,31 @@ data class AcademyBrandColors(
     val onWarningContainer: Color = Color(0xFF78350F),
     val info: Color = Color(0xFF0369A1),
     val infoContainer: Color = Color(0xFFE0F2FE),
-    val onInfoContainer: Color = Color(0xFF0C4A6E)
+    val onInfoContainer: Color = Color(0xFF0C4A6E),
+    /** Warm yellow primary-reward fill (stars, streak, XP) — pair with [onSunny] dark ink, never white. */
+    val sunny: Color = Color(0xFFFBBF24),
+    val onSunny: Color = Color(0xFF451A03),
+    val sunnyContainer: Color = Color(0xFFFEF3C7),
+    val onSunnyContainer: Color = Color(0xFF451A03),
+    /** Warm orange action fill (speak, play, Continue accent) — >= 4.5:1 against [onTangerine]. */
+    val tangerine: Color = Color(0xFFC2410C),
+    val onTangerine: Color = Color.White,
+    val tangerineContainer: Color = Color(0xFFFFEDD5),
+    val onTangerineContainer: Color = Color(0xFF7C2D12),
+    val danger: Color = Color(0xFFDC2626),
+    val onDanger: Color = Color.White,
+    val dangerContainer: Color = Color(0xFFFEE2E2),
+    val onDangerContainer: Color = Color(0xFF7F1D1D),
+    val pastelBlue: Color = Color(0xFFE8F1FF),
+    val onPastelBlue: Color = Color(0xFF1E3A8A),
+    val pastelMint: Color = Color(0xFFE6FAF0),
+    val onPastelMint: Color = Color(0xFF14532D),
+    val pastelPeach: Color = Color(0xFFFFF1E6),
+    val onPastelPeach: Color = Color(0xFF7C2D12),
+    val pastelLemon: Color = Color(0xFFFEF9C3),
+    val onPastelLemon: Color = Color(0xFF713F12),
+    val pastelLavender: Color = Color(0xFFF1ECFF),
+    val onPastelLavender: Color = Color(0xFF4C1D95)
 )
 
 val LocalAcademyBrand = staticCompositionLocalOf { defaultBrandColors(dark = false) }
@@ -37,38 +62,61 @@ val LocalAcademyBrand = staticCompositionLocalOf { defaultBrandColors(dark = fal
 val academyBrand: AcademyBrandColors @Composable get() = LocalAcademyBrand.current
 
 internal fun defaultBrandColors(dark: Boolean): AcademyBrandColors = AcademyBrandColors(
-    heroStart = Color(0xFF1E1B4B),
-    heroEnd = Color(0xFF4338CA),
+    heroStart = if (dark) Color(0xFF1E3A8A) else Color(0xFF1E40AF),
+    heroEnd = Color(0xFF1D4ED8),
     onHero = Color.White,
-    onHeroMuted = Color(0xFFD6D9F2),
-    heroHighlight = Color(0xFFFCD34D),
+    onHeroMuted = Color(0xFFE0ECFF),
+    heroHighlight = Color(0xFFFDE047),
     success = if (dark) Color(0xFF4ADE80) else Color(0xFF15803D),
+    onSuccess = if (dark) Color(0xFF052E16) else Color.White,
     successContainer = if (dark) Color(0xFF14532D) else Color(0xFFDCFCE7),
     onSuccessContainer = if (dark) Color(0xFFDCFCE7) else Color(0xFF14532D),
     warning = if (dark) Color(0xFFFBBF24) else Color(0xFFB45309),
     warningContainer = if (dark) Color(0xFF451A03) else Color(0xFFFEF3C7),
-    onWarningContainer = if (dark) Color(0xFFFEF3C7) else Color(0xFF78350F),
+    onWarningContainer = if (dark) Color(0xFFFEF3C7) else Color(0xFF451A03),
     info = if (dark) Color(0xFF7DD3FC) else Color(0xFF0369A1),
     infoContainer = if (dark) Color(0xFF0C4A6E) else Color(0xFFE0F2FE),
-    onInfoContainer = if (dark) Color(0xFFE0F2FE) else Color(0xFF0C4A6E)
+    onInfoContainer = if (dark) Color(0xFFE0F2FE) else Color(0xFF0C4A6E),
+    sunny = if (dark) Color(0xFFFCD34D) else Color(0xFFFBBF24),
+    onSunny = Color(0xFF451A03),
+    sunnyContainer = if (dark) Color(0xFF451A03) else Color(0xFFFEF3C7),
+    onSunnyContainer = if (dark) Color(0xFFFEF3C7) else Color(0xFF451A03),
+    tangerine = if (dark) Color(0xFFFB923C) else Color(0xFFC2410C),
+    onTangerine = if (dark) Color(0xFF431407) else Color.White,
+    tangerineContainer = if (dark) Color(0xFF7C2D12) else Color(0xFFFFEDD5),
+    onTangerineContainer = if (dark) Color(0xFFFFEDD5) else Color(0xFF7C2D12),
+    danger = if (dark) Color(0xFFF87171) else Color(0xFFDC2626),
+    onDanger = if (dark) Color(0xFF450A0A) else Color.White,
+    dangerContainer = if (dark) Color(0xFF7F1D1D) else Color(0xFFFEE2E2),
+    onDangerContainer = if (dark) Color(0xFFFEE2E2) else Color(0xFF7F1D1D),
+    pastelBlue = if (dark) Color(0xFF1A2B4C) else Color(0xFFE8F1FF),
+    onPastelBlue = if (dark) Color(0xFFBFDBFE) else Color(0xFF1E3A8A),
+    pastelMint = if (dark) Color(0xFF153527) else Color(0xFFE6FAF0),
+    onPastelMint = if (dark) Color(0xFFBBF7D0) else Color(0xFF14532D),
+    pastelPeach = if (dark) Color(0xFF3A2418) else Color(0xFFFFF1E6),
+    onPastelPeach = if (dark) Color(0xFFFED7AA) else Color(0xFF7C2D12),
+    pastelLemon = if (dark) Color(0xFF383014) else Color(0xFFFEF9C3),
+    onPastelLemon = if (dark) Color(0xFFFEF08A) else Color(0xFF713F12),
+    pastelLavender = if (dark) Color(0xFF2B2248) else Color(0xFFF1ECFF),
+    onPastelLavender = if (dark) Color(0xFFDDD6FE) else Color(0xFF4C1D95)
 )
 
 internal fun brandColorsFor(palette: AppThemePalette, dark: Boolean): AcademyBrandColors {
     val base = defaultBrandColors(dark)
     val (start, end) = when (palette) {
-        AppThemePalette.ROYAL_INDIGO -> Color(0xFF1E1B4B) to Color(0xFF4338CA)
-        AppThemePalette.EMERALD_SCHOLAR -> Color(0xFF042F2E) to Color(0xFF0F766E)
-        AppThemePalette.OCEAN_BLUE -> Color(0xFF082F49) to Color(0xFF0369A1)
-        AppThemePalette.TERRACOTTA -> Color(0xFF431407) to Color(0xFF9A3412)
-        AppThemePalette.VIOLET_NOVA -> Color(0xFF2E1065) to Color(0xFF6D28D9)
-        AppThemePalette.CRIMSON_ROSE -> Color(0xFF4C0519) to Color(0xFF9F1239)
+        AppThemePalette.ROYAL_INDIGO -> (if (dark) Color(0xFF1E3A8A) else Color(0xFF1E40AF)) to Color(0xFF1D4ED8)
+        AppThemePalette.EMERALD_SCHOLAR -> Color(0xFF064E3B) to Color(0xFF0F766E)
+        AppThemePalette.OCEAN_BLUE -> Color(0xFF0C4A6E) to Color(0xFF0369A1)
+        AppThemePalette.TERRACOTTA -> Color(0xFF7C2D12) to Color(0xFFC2410C)
+        AppThemePalette.VIOLET_NOVA -> Color(0xFF4C1D95) to Color(0xFF6D28D9)
+        AppThemePalette.CRIMSON_ROSE -> Color(0xFF881337) to Color(0xFFBE123C)
     }
     return base.copy(
         heroStart = start,
         heroEnd = end,
         onHeroMuted = when (palette) {
-            AppThemePalette.ROYAL_INDIGO -> Color(0xFFE0E7FF)
-            AppThemePalette.EMERALD_SCHOLAR -> Color(0xFFCCFBF1)
+            AppThemePalette.ROYAL_INDIGO -> Color(0xFFE0ECFF)
+            AppThemePalette.EMERALD_SCHOLAR -> Color(0xFFD1FAE5)
             AppThemePalette.OCEAN_BLUE -> Color(0xFFE0F2FE)
             AppThemePalette.TERRACOTTA -> Color(0xFFFFEDD5)
             AppThemePalette.VIOLET_NOVA -> Color(0xFFEDE9FE)
@@ -82,17 +130,17 @@ internal fun academyColorScheme(palette: AppThemePalette, dark: Boolean): ColorS
 
 /** Three-swatch preview (primary, secondary, tertiary) used by the Settings theme picker. */
 fun paletteSwatches(palette: AppThemePalette): List<Color> = when (palette) {
-    AppThemePalette.ROYAL_INDIGO -> listOf(Color(0xFF4F46E5), Color(0xFF0F766E), Color(0xFFB45309))
-    AppThemePalette.EMERALD_SCHOLAR -> listOf(Color(0xFF0F766E), Color(0xFF4F46E5), Color(0xFFB45309))
-    AppThemePalette.OCEAN_BLUE -> listOf(Color(0xFF0369A1), Color(0xFF0F766E), Color(0xFFB45309))
-    AppThemePalette.TERRACOTTA -> listOf(Color(0xFFC2410C), Color(0xFF0F766E), Color(0xFF9D174D))
-    AppThemePalette.VIOLET_NOVA -> listOf(Color(0xFF6D28D9), Color(0xFF0F766E), Color(0xFFBE185D))
-    AppThemePalette.CRIMSON_ROSE -> listOf(Color(0xFFBE123C), Color(0xFF4338CA), Color(0xFFB45309))
+    AppThemePalette.ROYAL_INDIGO -> listOf(Color(0xFF2563EB), Color(0xFF16A34A), Color(0xFFFBBF24))
+    AppThemePalette.EMERALD_SCHOLAR -> listOf(Color(0xFF0F766E), Color(0xFF2563EB), Color(0xFFFBBF24))
+    AppThemePalette.OCEAN_BLUE -> listOf(Color(0xFF0369A1), Color(0xFF15803D), Color(0xFFFBBF24))
+    AppThemePalette.TERRACOTTA -> listOf(Color(0xFFC2410C), Color(0xFF15803D), Color(0xFF9D174D))
+    AppThemePalette.VIOLET_NOVA -> listOf(Color(0xFF6D28D9), Color(0xFF15803D), Color(0xFFFBBF24))
+    AppThemePalette.CRIMSON_ROSE -> listOf(Color(0xFFBE123C), Color(0xFF2563EB), Color(0xFFFBBF24))
 }
 
 private fun lightSchemeFor(palette: AppThemePalette): ColorScheme {
     val (primary, primaryContainer, onPrimaryContainer) = when (palette) {
-        AppThemePalette.ROYAL_INDIGO -> Triple(Color(0xFF4F46E5), Color(0xFFE0E7FF), Color(0xFF1E1B4B))
+        AppThemePalette.ROYAL_INDIGO -> Triple(Color(0xFF2563EB), Color(0xFFDBEAFE), Color(0xFF0F2A5E))
         AppThemePalette.EMERALD_SCHOLAR -> Triple(Color(0xFF0F766E), Color(0xFFCCFBF1), Color(0xFF134E4A))
         AppThemePalette.OCEAN_BLUE -> Triple(Color(0xFF0369A1), Color(0xFFE0F2FE), Color(0xFF0C4A6E))
         AppThemePalette.TERRACOTTA -> Triple(Color(0xFFC2410C), Color(0xFFFFEDD5), Color(0xFF7C2D12))
@@ -100,17 +148,14 @@ private fun lightSchemeFor(palette: AppThemePalette): ColorScheme {
         AppThemePalette.CRIMSON_ROSE -> Triple(Color(0xFFBE123C), Color(0xFFFFE4E6), Color(0xFF4C0519))
     }
     val (secondary, secondaryContainer, onSecondaryContainer) = when (palette) {
-        AppThemePalette.ROYAL_INDIGO -> Triple(Color(0xFF0F766E), Color(0xFFCCFBF1), Color(0xFF134E4A))
-        AppThemePalette.EMERALD_SCHOLAR -> Triple(Color(0xFF4F46E5), Color(0xFFE0E7FF), Color(0xFF1E1B4B))
-        AppThemePalette.OCEAN_BLUE -> Triple(Color(0xFF0F766E), Color(0xFFCCFBF1), Color(0xFF134E4A))
-        AppThemePalette.TERRACOTTA -> Triple(Color(0xFF0F766E), Color(0xFFCCFBF1), Color(0xFF134E4A))
-        AppThemePalette.VIOLET_NOVA -> Triple(Color(0xFF0F766E), Color(0xFFCCFBF1), Color(0xFF134E4A))
-        AppThemePalette.CRIMSON_ROSE -> Triple(Color(0xFF4338CA), Color(0xFFE0E7FF), Color(0xFF1E1B4B))
+        AppThemePalette.EMERALD_SCHOLAR -> Triple(Color(0xFF2563EB), Color(0xFFDBEAFE), Color(0xFF0F2A5E))
+        AppThemePalette.CRIMSON_ROSE -> Triple(Color(0xFF2563EB), Color(0xFFDBEAFE), Color(0xFF0F2A5E))
+        else -> Triple(Color(0xFF15803D), Color(0xFFDCFCE7), Color(0xFF14532D))
     }
-    val (tertiary, tertiaryContainer, onTertiaryContainer) = when (palette) {
-        AppThemePalette.TERRACOTTA -> Triple(Color(0xFF9D174D), Color(0xFFFCE7F3), Color(0xFF831843))
-        AppThemePalette.VIOLET_NOVA -> Triple(Color(0xFFBE185D), Color(0xFFFCE7F3), Color(0xFF831843))
-        else -> Triple(Color(0xFFB45309), Color(0xFFFEF3C7), Color(0xFF78350F))
+    val (tertiary, onTertiary, tertiaryContainer, onTertiaryContainer) = when (palette) {
+        AppThemePalette.TERRACOTTA -> listOf(Color(0xFF9D174D), Color.White, Color(0xFFFCE7F3), Color(0xFF831843))
+        AppThemePalette.VIOLET_NOVA -> listOf(Color(0xFFBE185D), Color.White, Color(0xFFFCE7F3), Color(0xFF831843))
+        else -> listOf(Color(0xFFB45309), Color.White, Color(0xFFFEF3C7), Color(0xFF78350F))
     }
     return lightColorScheme(
         primary = primary,
@@ -118,7 +163,7 @@ private fun lightSchemeFor(palette: AppThemePalette): ColorScheme {
         primaryContainer = primaryContainer,
         onPrimaryContainer = onPrimaryContainer,
         inversePrimary = when (palette) {
-            AppThemePalette.ROYAL_INDIGO -> Color(0xFFA5B4FC)
+            AppThemePalette.ROYAL_INDIGO -> Color(0xFF93C5FD)
             AppThemePalette.EMERALD_SCHOLAR -> Color(0xFF5EEAD4)
             AppThemePalette.OCEAN_BLUE -> Color(0xFF7DD3FC)
             AppThemePalette.TERRACOTTA -> Color(0xFFFDBA74)
@@ -130,38 +175,38 @@ private fun lightSchemeFor(palette: AppThemePalette): ColorScheme {
         secondaryContainer = secondaryContainer,
         onSecondaryContainer = onSecondaryContainer,
         tertiary = tertiary,
-        onTertiary = Color.White,
+        onTertiary = onTertiary,
         tertiaryContainer = tertiaryContainer,
         onTertiaryContainer = onTertiaryContainer,
-        background = Color(0xFFF8FAFC),
-        onBackground = Color(0xFF0F172A),
+        background = Color(0xFFF5F8FD),
+        onBackground = Color(0xFF0F1E3A),
         surface = Color(0xFFFFFFFF),
-        onSurface = Color(0xFF0F172A),
-        surfaceVariant = Color(0xFFE2E8F0),
-        onSurfaceVariant = Color(0xFF475569),
+        onSurface = Color(0xFF0F1E3A),
+        surfaceVariant = Color(0xFFE6EDF7),
+        onSurfaceVariant = Color(0xFF3D4A61),
         surfaceTint = primary,
         inverseSurface = Color(0xFF1E293B),
         inverseOnSurface = Color(0xFFF1F5F9),
-        error = Color(0xFFBA1A1A),
+        error = Color(0xFFDC2626),
         onError = Color.White,
-        errorContainer = Color(0xFFFFDAD6),
-        onErrorContainer = Color(0xFF93000A),
-        outline = Color(0xFF94A3B8),
-        outlineVariant = Color(0xFFCBD5E1),
+        errorContainer = Color(0xFFFEE2E2),
+        onErrorContainer = Color(0xFF7F1D1D),
+        outline = Color(0xFF7C8CA6),
+        outlineVariant = Color(0xFFC9D6EA),
         scrim = Color(0xFF000000),
         surfaceBright = Color(0xFFFFFFFF),
-        surfaceDim = Color(0xFFD8DFE9),
-        surfaceContainer = Color(0xFFF1F5F9),
-        surfaceContainerHigh = Color(0xFFE9EEF5),
-        surfaceContainerHighest = Color(0xFFE2E8F0),
-        surfaceContainerLow = Color(0xFFF8FAFC),
+        surfaceDim = Color(0xFFDCE5F2),
+        surfaceContainer = Color(0xFFEDF3FC),
+        surfaceContainerHigh = Color(0xFFE5EDF9),
+        surfaceContainerHighest = Color(0xFFDCE6F5),
+        surfaceContainerLow = Color(0xFFF7FAFF),
         surfaceContainerLowest = Color(0xFFFFFFFF)
     )
 }
 
 private fun darkSchemeFor(palette: AppThemePalette): ColorScheme {
     val (primary, onPrimary, primaryContainer, onPrimaryContainer) = when (palette) {
-        AppThemePalette.ROYAL_INDIGO -> listOf(Color(0xFFA5B4FC), Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFFE0E7FF))
+        AppThemePalette.ROYAL_INDIGO -> listOf(Color(0xFF93C5FD), Color(0xFF0B2554), Color(0xFF1E3A8A), Color(0xFFDBEAFE))
         AppThemePalette.EMERALD_SCHOLAR -> listOf(Color(0xFF5EEAD4), Color(0xFF042F2E), Color(0xFF134E4A), Color(0xFFCCFBF1))
         AppThemePalette.OCEAN_BLUE -> listOf(Color(0xFF7DD3FC), Color(0xFF082F49), Color(0xFF0C4A6E), Color(0xFFE0F2FE))
         AppThemePalette.TERRACOTTA -> listOf(Color(0xFFFDBA74), Color(0xFF431407), Color(0xFF7C2D12), Color(0xFFFFEDD5))
@@ -169,9 +214,9 @@ private fun darkSchemeFor(palette: AppThemePalette): ColorScheme {
         AppThemePalette.CRIMSON_ROSE -> listOf(Color(0xFFFDA4AF), Color(0xFF4C0519), Color(0xFF881337), Color(0xFFFFE4E6))
     }
     val (secondary, onSecondary, secondaryContainer, onSecondaryContainer) = when (palette) {
-        AppThemePalette.EMERALD_SCHOLAR -> listOf(Color(0xFFA5B4FC), Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFFE0E7FF))
-        AppThemePalette.CRIMSON_ROSE -> listOf(Color(0xFFA5B4FC), Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFFE0E7FF))
-        else -> listOf(Color(0xFF5EEAD4), Color(0xFF042F2E), Color(0xFF134E4A), Color(0xFFCCFBF1))
+        AppThemePalette.EMERALD_SCHOLAR -> listOf(Color(0xFF93C5FD), Color(0xFF0B2554), Color(0xFF1E3A8A), Color(0xFFDBEAFE))
+        AppThemePalette.CRIMSON_ROSE -> listOf(Color(0xFF93C5FD), Color(0xFF0B2554), Color(0xFF1E3A8A), Color(0xFFDBEAFE))
+        else -> listOf(Color(0xFF4ADE80), Color(0xFF052E16), Color(0xFF14532D), Color(0xFFDCFCE7))
     }
     val (tertiary, onTertiary, tertiaryContainer, onTertiaryContainer) = when (palette) {
         AppThemePalette.TERRACOTTA -> listOf(Color(0xFFF9A8D4), Color(0xFF500724), Color(0xFF831843), Color(0xFFFCE7F3))
@@ -184,7 +229,7 @@ private fun darkSchemeFor(palette: AppThemePalette): ColorScheme {
         primaryContainer = primaryContainer,
         onPrimaryContainer = onPrimaryContainer,
         inversePrimary = when (palette) {
-            AppThemePalette.ROYAL_INDIGO -> Color(0xFF4F46E5)
+            AppThemePalette.ROYAL_INDIGO -> Color(0xFF2563EB)
             AppThemePalette.EMERALD_SCHOLAR -> Color(0xFF0F766E)
             AppThemePalette.OCEAN_BLUE -> Color(0xFF0369A1)
             AppThemePalette.TERRACOTTA -> Color(0xFFC2410C)
@@ -199,28 +244,28 @@ private fun darkSchemeFor(palette: AppThemePalette): ColorScheme {
         onTertiary = onTertiary,
         tertiaryContainer = tertiaryContainer,
         onTertiaryContainer = onTertiaryContainer,
-        background = Color(0xFF0B1020),
-        onBackground = Color(0xFFE2E8F0),
-        surface = Color(0xFF0F1629),
-        onSurface = Color(0xFFE2E8F0),
-        surfaceVariant = Color(0xFF263252),
-        onSurfaceVariant = Color(0xFFA5B0C4),
+        background = Color(0xFF0B1220),
+        onBackground = Color(0xFFE6EEF9),
+        surface = Color(0xFF101A2E),
+        onSurface = Color(0xFFE6EEF9),
+        surfaceVariant = Color(0xFF243250),
+        onSurfaceVariant = Color(0xFFB4C1D9),
         surfaceTint = primary,
-        inverseSurface = Color(0xFFE2E8F0),
+        inverseSurface = Color(0xFFE6EEF9),
         inverseOnSurface = Color(0xFF1E293B),
-        error = Color(0xFFFFB4AB),
-        onError = Color(0xFF690005),
-        errorContainer = Color(0xFF93000A),
-        onErrorContainer = Color(0xFFFFDAD6),
-        outline = Color(0xFF7C8AA5),
-        outlineVariant = Color(0xFF2A3654),
+        error = Color(0xFFF87171),
+        onError = Color(0xFF450A0A),
+        errorContainer = Color(0xFF7F1D1D),
+        onErrorContainer = Color(0xFFFEE2E2),
+        outline = Color(0xFF7C8EAC),
+        outlineVariant = Color(0xFF2B3B5C),
         scrim = Color(0xFF000000),
-        surfaceBright = Color(0xFF2B3755),
-        surfaceDim = Color(0xFF0B1020),
-        surfaceContainer = Color(0xFF17203A),
-        surfaceContainerHigh = Color(0xFF1E2947),
-        surfaceContainerHighest = Color(0xFF263252),
-        surfaceContainerLow = Color(0xFF121A30),
-        surfaceContainerLowest = Color(0xFF070B16)
+        surfaceBright = Color(0xFF2A3A5A),
+        surfaceDim = Color(0xFF0B1220),
+        surfaceContainer = Color(0xFF16223A),
+        surfaceContainerHigh = Color(0xFF1C2A47),
+        surfaceContainerHighest = Color(0xFF243250),
+        surfaceContainerLow = Color(0xFF121D33),
+        surfaceContainerLowest = Color(0xFF080E1A)
     )
 }

@@ -7,31 +7,36 @@ profile-scoped local state**, deterministic domain engines, and zero runtime net
 
 ```
 app/src/main/java/com/englishmaster/academy/
-├── EnglishMasterApp.kt          Application: creates AppContainer, reminder channel, DataStore→Alarm sync
+├── EnglishMasterApp.kt          Application: creates AppContainer, preloads illustration manifest, reminder sync, onTrimMemory→bitmap LRU
 ├── MainActivity.kt              Splash gate, explicit-container factories, system-bar sync, onboarding gate, deep-link
 ├── di/AppContainer.kt           Manual dependency graph (no Hilt/reflection); injectable Clock/Dispatchers/DB
 ├── core/
 │   ├── common/                  CefrLevel, Skill, enums, AppResult, ClockProvider, DispatcherProvider
 │   ├── database/                AcademyDatabase (Room v1, WAL, 36 entities: 18 content/seed incl. FTS4 + 18 learner), DAOs, entities, FTS4 tables
-│   ├── datastore/               PreferencesManager (DataStore: mode, palette, dynamic color, UI lang, learning mode, accent, reminders)
+│   ├── datastore/               PreferencesManager (DataStore: mode, palette, dynamic color, reduceMotion, UI lang, learning mode, accent, reminders)
 │   ├── audio/                   AudioPlaybackController, TtsManager, SpeechPracticeManager, AcademySpeaker
 │   ├── backup/                  BackupManager (canonical JSON + SHA-256, MERGE id remap, REPLACE_ALL snapshot)
+│   ├── illustrations/           IllustrationBitmapCache (sanitized assets/illustrations paths, ImageDecoder API 28+ / BitmapFactory 26–27, 24 MB LRU)
 │   └── notifications/           ReminderScheduler, ReminderReceiver, BootCompletedReceiver
 ├── domain/                      Pure Kotlin — compiles & tests on plain JVM without Android
 │   ├── model/                   ContentModels, LearnerModels, StudyModels, StatsModels
-│   └── engine/                  srs/, analytics/ (incl. FocusSessionPlanner), placement/, readability/, writing/, games/, search/,
-│                                translator/ (LocalPhraseTranslator), tutor/ (MasterTutorEngine)
+│   └── engine/                  srs/, analytics/ (incl. FocusSessionPlanner), illustrations/ (PictureQuizModels + PictureQuizPlanner),
+│                                placement/, readability/, writing/, games/, search/, translator/ (LocalPhraseTranslator), tutor/ (MasterTutorEngine)
 ├── data/
 │   ├── seed/                    SeedDtos, SeedImporter (manifest + per-shard SHA-256), BundledKnowledgeCache
+│   ├── illustrations/           IllustrationCatalog (camelCase manifest DTOs, validated 269-item snapshot, sense-checked wordId index)
 │   ├── mapper/                  EntityMappers + SeedCodecs (accent-aware speaking audio resolution)
 │   └── repository/              Content, Vocabulary, Learner, Study, Writing, Search, Assessment, Analytics, Game
 └── ui/                          Jetpack Compose Material 3 + adaptive WindowSizeClass navigation
-    ├── theme/                   AcademyPalettes (6 palettes × light/dark + success/warning/info brand tokens),
-    │                            AcademyTheme (8/12/16/22/28dp shapes, AcademySpacing, S+ dynamic color, textScale, CEFR contrast)
+    ├── theme/                   AcademyPalettes (6 palettes × light/dark + success/danger/sunny/tangerine & 5 pastel+ink pairs),
+    │                            AcademyTheme (10/14/18/24/30dp shapes, ExtraBold display/headline, reduceMotion, textScale, CEFR contrast)
     ├── util/                    AcademyViewModel (cancellation-safe launchSafe + Job-returning launchJob), explicit academyFactory(container)
     ├── components/              CommonComponents + AcademyProComponents (HeroCard, ProgressRing, SegmentedSteps,
     │                            WeeklyActivityStrip, CefrJourneyStepper, QuickActionTile, StatusBanner), QuizComponents
-    ├── navigation/              Routes.kt (+ FOCUS) + AcademyNavHost.kt (filled/outlined NavigationBar / NavigationRail)
+    ├── illustrations/           IllustrationImage/Art, TactileComponents (ChunkyButton, PictureChoiceCard, AcademyAnimatedProgress, XP/Streak/Stars),
+    │                            CoachAndFeedbackComponents (CharacterCoachCard, AnswerFeedbackBottomSheet, MicPracticeButton, MiniAudioTransport, BoundedCelebrationCard)
+    ├── pictures/                PictureStudioHome/Category/Quiz screens + PictureBrowseViewModel / PictureQuizViewModel
+    ├── navigation/              Routes.kt (+ FOCUS, PICTURES, pictureCategory, pictureQuiz) + AcademyNavHost.kt (LocalIllustrationServices + adaptive nav)
     ├── entry/                   Seed gate, onboarding, CEFR placement
     ├── home/                    HomeScreen/ViewModel + FocusSessionScreen/FocusSessionViewModel
     ├── curriculum/, lexicon/, skills/, assistant/, practice/, games/, study/, more/
@@ -78,7 +83,14 @@ app/src/main/java/com/englishmaster/academy/
   `ttsSpeechRate` from DataStore, exposes `messages: SharedFlow<String>` (rendered via `rememberAcademySnackbar` or
   screen `SnackbarHost`), and stops audio in `onCleared()` **without** main-thread `runBlocking`.
 - TTS / SpeechRecognizer instances live in `AppContainer` behind `lazy` delegates (created only when first used) and
-  are shut down via `container.shutdown()` in tests.
+  are shut down via `container.shutdown()` in tests, which also cancels `IllustrationCatalog`'s load scope and clears
+  `IllustrationBitmapCache`.
+- **Illustration services in Compose:** `AcademyAppShell` wraps `AcademyNavGraph` in `LocalIllustrationServices`
+  (`IllustrationUiServices(catalog, bitmaps)`) and preloads the manifest once per container. Standalone/test
+  compositions without the CompositionLocal fall back to `EnglishMasterApp.isContainerReady` (avoiding illegal
+  cross-class `lateinit` backing-field access) or a single process-level fallback using `DefaultDispatcherProvider`.
+  `rememberIllustrationSnapshot()` reads the preloaded snapshot immediately; `rememberIllustrationBitmap(path, targetPx)`
+  checks the LRU synchronously first and decodes off-main with a static placeholder (never an infinite spinner).
 
 ## 4. Audio & speech honesty chain
 
@@ -101,6 +113,7 @@ app/src/main/java/com/englishmaster/academy/
 | `SpacedRepetitionEngine` (+ `StudyRepository`) | SM-2-derived scheduling | Explicit `srsEnrolled` separates dictionary/lesson Add-to-SRS from favorite/note rows; deck-scoped SQL & linked-card mirroring | 1m/10m learning steps, ease clamp `[1.3, 2.8]`, lapse relearning, deterministic ±8% fuzz ≥3d, mastery at ≥45d (non-HARD, ≤2 lapses), interleaved review/new queue |
 | `XpCalculator` / `StreakCalculator` | Ranks, anti-farming XP, streaks | First-completion bonus vs 25% repeat XP; active yesterday keeps streak (`streakAtRisk`), gaps reset current streak while preserving longest |
 | `WeaknessAnalyzer` / `StudyPlannerEngine` / `ProgressAggregator` | Diagnostics & daily plan | Severity from unresolved ratio + skill penalty + occurrences; plan fits daily minute budget (±2m) and targets SRS, next lesson, weakness, skills; `MANUAL` task toggles preserved on regeneration |
+| `PictureQuizPlanner` | Picture Studio ordering, 2×2 distractors & scoring | Pure JVM (no Android/serialization); 205 primary quiz concepts in recorded `globalOrder` (A→Z / verified digit `conceptOrder` for ABCD/Numbers); unmastered-first (`mastery < 3`) targets without repeating `usedConcepts`; same-category 4-option grids blocking duplicate concept/`wordId`/`choiceGroup`, `bird`/`fish` hypernym-member pairs and beginner lookalikes; `characters` excluded from MCQ; bounded XP `4 + 2×correct + 4` perfect bonus (max 24 for 8/8); deterministic mascot & `star`/`boy` reward picks |
 | `FocusSessionPlanner` | Guided Focus Session progression | Pure task/minute/XP progress (separate `taskFraction` vs clamped `minuteFraction`); first-open / wrap-once next-incomplete / skip / safe-index rules; streak-risk check using `StreakCalculator.MIN_DAILY_XP` (≥10 XP) |
 | `PlacementScorer` | Multi-level CEFR placement | Highest level with ≥60% level accuracy **and** ≥50% cumulative accuracy up to that level (blocks lucky advanced guesses); confidence 25–96%; EN/AM rationale |
 | `ReadabilityAnalyzer` | FK grade, Reading Ease, WPM | Heuristic syllables, CEFR suggestion, level target WPM (60→200), WPM guard <3s and cap 600 |
@@ -179,14 +192,75 @@ app/src/main/java/com/englishmaster/academy/
   navigation, and stable `top_nav_<route>` semantics tags; Home's `LazyColumn` exposes `home_root_list` and Focus exposes
   `focus_session_root` plus `home_start_focus` / `focus_pause_toggle` / `focus_complete_next` / `focus_open_activity` /
   `focus_skip` / `focus_finish_back`.
-- `AcademyTheme` honors `ThemeMode` (`SYSTEM` / `LIGHT` / `DARK`), all six `AppThemePalette`s (`ROYAL_INDIGO`,
+- `AcademyTheme` honors `ThemeMode` (`SYSTEM` / `LIGHT` / `DARK`), all six `AppThemePalette`s (`ROYAL_INDIGO` (labeled **Academy Blue**),
   `EMERALD_SCHOLAR`, `OCEAN_BLUE`, `TERRACOTTA`, `VIOLET_NOVA`, `CRIMSON_ROSE`), optional Android 12+ wallpaper
   `dynamicColor`, `UiLanguage` (English / Amharic chrome), `LearningMode` (`BILINGUAL` vs `ENGLISH_ONLY`), and user
-  `textScale` (0.85–1.4×). `AcademyShapes` uses 8 / 12 / 16 / 22 / 28 dp corners and `@Immutable AcademySpacing`
+  `textScale` (0.85–1.4×). `AcademyShapes` uses 10 / 14 / 18 / 24 / 30 dp corners and `@Immutable AcademySpacing`
   standardizes the 4 dp layout grid. `AcademyBrandColors` supplies palette-matched hero gradients, `onHero` /
   `onHeroMuted`, highlight, success, `warningContainer` / `onWarningContainer`, and `info` / `infoContainer` /
   `onInfoContainer` tokens; `CefrLevel.badgeContentColor()` keeps CEFR chips ≥ 4.5:1 on light/dark surfaces (tested
-  alongside WCAG AA scheme & brand pairs across all 6 palettes × light/dark in `ThemeDesignSystemTest`). Palette &
-  dynamic-color preferences round-trip through `BackupManager` with defaults compatible with older v1 backups.
+  alongside WCAG AA scheme & brand pairs across all 6 palettes × light/dark in `ThemeDesignSystemTest`). Palette,
+  dynamic-color, and `reduceMotion` preferences round-trip through `BackupManager` with defaults compatible with older
+  v1/v1.2 backups (`reduceMotion` defaults to `false`). Pastel surfaces (`pastelBlue/Mint/Peach/Lemon/Lavender`) flip
+  between soft light tints and deep dark tints and are always paired with their explicit `onPastel*` ink (including
+  `QuickActionTile.contentColor`, active profile `ListItem` colors, and Dictionary/Games/Reading/Listening pastel cards)
+  so dark mode never inherits mismatched `onSurface` or `primary` text on a custom container.
 - `MainActivity` syncs light/dark status- and navigation-bar icon appearance from effective `ThemeMode` inside a
   `DisposableEffect(effectiveDark, view)` that writes only changed flags, avoiding window-inset re-dispatch loops.
+
+## 9. Picture Studio, illustration safety & tactile learning UI (v1.3.0)
+
+- **Deterministic catalog (`tools/illustrations/`):** `catalog_spec.py` records one audited entry per upload in batch
+  order (`c691c2a` → `20d201b` → `bca6d4b` → `a7b4783` → `07d214c`, filename-sorted inside each batch because web upload
+  does not preserve picker order). `organize_illustrations.py` writes zero-padded `NNN_slug.ext` names into the eight
+  category folders and emits camelCase `assets/illustrations/manifest.json` (`schemaVersion = 1`, 274 records =
+  **269 shipped + 5 excluded**). `organize_illustrations.py --verify` (stdlib-only) is called by
+  `tools/verify_packaged_assets.py` in both local checks and CI.
+- **Exclusions & honest labels:** rifle (#85), radiation sign (#237), three Shutterstock-watermarked JPGs (#267, #268,
+  #272) live only in `docs/illustrations/excluded/`; `unicorn` is additionally barred from catalog quiz/mascot/reward/UI
+  roles. Primary A–Z letters come from one consistent doodle set; **X** is anchored to **final** position in `box`.
+  Standalone verified digits are `0, 2, 4, 5, 6, 7, 8, 9`; 1 and 3 are never fabricated from other art and appear only
+  on the real 1–2–3 podium (#147). Visually misnamed uploads (teddy bear, two toads, rain cloud, white hen, coffee-bean
+  light bulb) follow what the pixels actually show, not the original filename.
+- **Sense-checked dictionary bridge:** `wordId` is populated only for **132** verified lexicon senses. Polysemous rows
+  whose seed first sense differs from the picture (`turtle`, `sloth`, `peacock`, `lettuce`, `hammer`, `wrench`, …) and
+  absent/trap headwords (`watermelon`, `avocado`, `panda`, `hot dog`, …) keep `wordId = null` and display curated EN/AM
+  glosses + offline TTS. `PictureQuizViewModel.choose` calls `StudyRepository.recordQuickWordAnswer` **only** when both
+  `profileId` and `wordId` are non-null; custom-deck flashcard art lookup by concept is display-only. Bundled US MP3
+  playback for an illustration likewise requires `hasBundledAudioUs && wordId != null` and resolves the real lexicon row.
+- **Picture Studio routes & state:** `Routes.PICTURES` (8-category hub), `Routes.pictureCategory(key)` (A→Z / digit /
+  recorded-order gallery + detail bottom sheet + sense-checked dictionary deep link), and
+  `Routes.pictureQuiz(category)` (8 unique-concept rounds rotating `NAME_TO_PICTURE` → `SOUND_TO_PICTURE` →
+  `PICTURE_TO_NAME`, with letters always named rather than sound-guessed). Choice reveal locks further taps;
+  `continueRound` / `startNewSession` / `finishSession` use an `advancing` / `saving` guard against double taps.
+  Completing a session records one `PICTURE_QUIZ` activity (`Skill.VOCABULARY`, elapsed clamped 15–1800s,
+  `correctCount`/`totalCount`, bounded XP) inside `LearnerRepository.recordActivity` and then runs
+  `evaluateAchievements`; the result screen shows `BoundedCelebrationCard`, unlocked badges, and missed-picture review.
+- **Shared tactile & feedback kit (`ui/illustrations/`):**
+  - `ChunkyButton` / `SunnyChunkyButton`: real bottom lip compressing ~4dp while pressed (`spring` normally, `tween(0)`
+    under `reduceMotion`), ≥52dp face + depth, ≥4.5:1 ink on every fill (sunny `#FBBF24`/`#FCD34D` always uses
+    `#451A03` ink and `#D97706` lip, never white text). `AcademyPrimaryButton` and primary `HeroButton` delegate here.
+  - `PictureChoiceCard` / `TextChoiceCard`: `ChoiceVisualState.{IDLE, SELECTED, CORRECT, WRONG, DIMMED}` with brand
+    `success`/`danger` borders, containers, icons, and slot-number pastel chips; shared text `QuestionCard` adopts the
+    same green/red feedback language while keeping existing correctness copy and test hooks.
+  - `AcademyAnimatedProgress`: finite 420ms rounded meter with `ProgressBarRangeInfo` semantics (also backs
+    `LinearMeter`, Home rank bar, Word Detail mastery, SRS queue, and Picture Studio step bar).
+  - `CharacterCoachCard`: verified mascot art + pastel tone (`TIP` / `ENCOURAGE` / `THINK` / `CELEBRATE`) across Home,
+    Picture Studio, Practice, Learn/Games, Reading, Speaking, and Grammar Amharic-transfer mistakes.
+  - `AnswerFeedbackPanel` / `AnswerFeedbackBottomSheet`: non-dismissible correct / try-again bottom sheet with answer,
+    bilingual explanation, hear-answer action, and sunny Continue (`feedback_correct`, `feedback_try_again`,
+    `feedback_continue`).
+  - `ListenPromptButton`, `MicPracticeButton`, `MiniAudioTransport`: explicit play/listen, record/stop/recording banner,
+    and seek/±10s/play-pause/speed controls (wired into Listening and Speaking) with truthful recognizer/self-record
+    messaging and no invented phoneme scores.
+  - `BoundedCelebrationCard`: single 850ms sparkle `Canvas` pass (guarded for tiny canvases, skipped under
+    `reduceMotion`) + reward art + 1–3 `StarRatingRow` stars + XP; **no `rememberInfiniteTransition`**, so Compose tests
+    and accessibility idle checks settle.
+- **Rollout surface:** Onboarding welcome mascot; Home Picture Studio card + coach + pastel quick grid + WOTD art;
+  Practice / Learn / Games / More Picture Studio entry points; Dictionary list thumbnails & Word Detail hero/art;
+  SRS flip-card back art & sunny reveal CTA; Quiz options & result stars/reward art; Reading highlighted tappable vocab
+  spans + pastel lookup card with audio; Speaking shadow coach + tactile record/stop; Listening `MiniAudioTransport` +
+  active transcript highlight; Grammar ✗/✓ transfer cards; Badge Hall star header; Settings **Reduce motion &
+  celebrations** switch (`reduce_motion_switch`) persisted in DataStore and `BackupManager`.
+- **R8:** `app/proguard-rules.pro` keeps `Companion` + `serializer(...)` for `data.illustrations.**` alongside seed,
+  repository, mapper, backup, and entity DTOs.

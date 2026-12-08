@@ -7,7 +7,8 @@ English Master Academy is a fully offline Android application. It bundles:
 2. **Open-licensed / public-domain linguistic data** merged, normalized, sense-filtered, and translated by the
    reproducible Python pipeline in `tools/content_pipeline/`.
 3. **Synthetic speech audio** rendered offline at build time (2,724 mono 40 kbps MP3s) using Rhasspy Piper voice models.
-4. **Android / Kotlin libraries** declared in `gradle/libs.versions.toml` (downloaded by Gradle at build time; not vendored).
+4. **Owner-supplied illustrations** (269 of 274 uploaded images shipped under `assets/illustrations/`; see §1.8).
+5. **Android / Kotlin libraries** declared in `gradle/libs.versions.toml` (downloaded by Gradle at build time; not vendored).
 
 Nothing in `app/src/main/assets/` contacts a network at runtime; `AndroidManifest.xml` does **not** declare
 `android.permission.INTERNET`. This document is engineering attribution, not legal advice.
@@ -96,6 +97,25 @@ Shipped reading passages carry their own `sourceAttribution` inside `reading.jso
   Gutenberg branding used in the app.
 - **Candidate corpora fetched by `fetch_sources.py` but not shipped in v1.0.0:** Aesop for Children (#19994),
   Aesop's Fables / Jones (#11339), Grimm's Fairy Tales (#2591), and Indian Fairy Tales (#7128) (all US Public Domain).
+
+### 1.8 Owner-supplied Picture Studio illustrations (269 shipped / 5 excluded)
+- **Source:** 274 raster images (`.png`, `.webp`, `.jpg`) uploaded directly to this repository by the project owner across
+  five upload batches (`c691c2a` → `20d201b` → `bca6d4b` → `a7b4783` → `07d214c`). Many original filenames carry
+  `…-free-png` / `…-ai-generated-free-png` / `…-clipart` labels typical of PNG/sticker download sites and AI clipart tools;
+  upstream per-file author URLs or license texts were **not** included with the uploads.
+- **Rights assumption & release gate:** treated as **owner-supplied project assets** with no third-party license text
+  redistributed. Before public/commercial store distribution, the owner should confirm redistribution rights for each
+  source image (or replace unverified downloads with original/CC0/CC-BY art recorded in `tools/illustrations/catalog_spec.py`).
+- **Excluded from the APK (retained only in `docs/illustrations/excluded/` for audit provenance):**
+  - `#267` & `#268` (`…-shutterstock-watermark-2650299219.jpg` / `…-2650299225.jpg`) — visible Shutterstock watermarks;
+  - `#272` (`retro-groovy-unicorn-clipart-cute-260nw-2600439393.jpg`) — Shutterstock preview filename; the unicorn concept
+    is additionally blocked from every UI surface and MCQ pool;
+  - `#85` (black rifle prop) and `#237` (radiation caution sign) — excluded from child-facing beginner vocabulary.
+- **No runtime image loading:** `IllustrationBitmapCache` decodes only sanitized `assets/illustrations/<category>/…`
+  paths offline (no Coil/Glide/network fetch); `organize_illustrations.py --verify` (invoked by
+  `tools/verify_packaged_assets.py`) and `IllustrationCatalogIntegrationTest` enforce the 269-file manifest, folder
+  boundaries, exclusions, A–Z / verified-digit ordering, and sense-checked `wordId` bindings. Full inventory:
+  [`docs/illustrations/README.md`](illustrations/README.md).
 
 ---
 

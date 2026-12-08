@@ -34,8 +34,11 @@ import com.englishmaster.academy.ui.curriculum.*
 import com.englishmaster.academy.ui.entry.*
 import com.englishmaster.academy.ui.games.*
 import com.englishmaster.academy.ui.home.*
+import com.englishmaster.academy.ui.illustrations.IllustrationUiServices
+import com.englishmaster.academy.ui.illustrations.LocalIllustrationServices
 import com.englishmaster.academy.ui.lexicon.*
 import com.englishmaster.academy.ui.more.*
+import com.englishmaster.academy.ui.pictures.*
 import com.englishmaster.academy.ui.practice.*
 import com.englishmaster.academy.ui.skills.*
 import com.englishmaster.academy.ui.study.*
@@ -151,13 +154,20 @@ fun AcademyAppShell(
         }
     }
 
+    val illustrationServices = remember(container) {
+        IllustrationUiServices(container.illustrationCatalog, container.illustrationBitmaps)
+    }
+    LaunchedEffect(container) { container.illustrationCatalog.preload() }
+
     val navContent: @Composable (Modifier) -> Unit = { mod ->
-        AcademyNavGraph(
-            nav = nav, container = container, entry = entry, modifier = mod,
-            navigateTop = navigateTop, open = open, back = back,
-            openPlanTask = ::openPlanTask, openBookmark = ::openBookmark,
-            openSearchResult = ::openSearchResult, openTutorRef = ::openTutorRef
-        )
+        CompositionLocalProvider(LocalIllustrationServices provides illustrationServices) {
+            AcademyNavGraph(
+                nav = nav, container = container, entry = entry, modifier = mod,
+                navigateTop = navigateTop, open = open, back = back,
+                openPlanTask = ::openPlanTask, openBookmark = ::openBookmark,
+                openSearchResult = ::openSearchResult, openTutorRef = ::openTutorRef
+            )
+        }
     }
 
     if (useRail) {
@@ -315,7 +325,40 @@ internal fun AcademyNavGraph(
                 onOpenReading = { open(Routes.READING) },
                 onOpenListening = { open(Routes.LISTENING) },
                 onOpenSpeaking = { open(Routes.SPEAKING) },
-                onOpenGames = { open(Routes.GAMES) }
+                onOpenGames = { open(Routes.GAMES) },
+                onOpenPictures = { open(Routes.PICTURES) }
+            )
+        }
+        composable(Routes.PICTURES) {
+            val vm = containerVm(container) { c -> PictureBrowseViewModel(c) }
+            PictureStudioHomeScreen(
+                vm = vm,
+                onBack = popOrTop,
+                onOpenCategory = { open(Routes.pictureCategory(it)) },
+                onPlay = { open(Routes.pictureQuiz(it)) }
+            )
+        }
+        composable("pictures/{category}") { e ->
+            val category = e.arguments?.getString("category") ?: "animals"
+            val vm = containerVm(container) { c -> PictureBrowseViewModel(c) }
+            PictureCategoryScreen(
+                categoryKey = category,
+                vm = vm,
+                onBack = popOrTop,
+                onPlay = { open(Routes.pictureQuiz(it)) },
+                onOpenWord = { open(Routes.word(it)) }
+            )
+        }
+        composable(
+            route = "picture_quiz?category={category}",
+            arguments = listOf(navArgument("category") { type = NavType.StringType; defaultValue = "mixed" })
+        ) { e ->
+            val category = e.arguments?.getString("category") ?: "mixed"
+            val vm = containerVm(container, key = "picture_quiz_$category") { c -> PictureQuizViewModel(c, category) }
+            PictureQuizScreen(
+                vm = vm,
+                onBack = popOrTop,
+                onExploreCategory = { key -> if (key == "mixed") open(Routes.PICTURES) else open(Routes.pictureCategory(key)) }
             )
         }
         composable(Routes.FOCUS) {
@@ -340,7 +383,8 @@ internal fun AcademyNavGraph(
                 onOpenExams = { open(Routes.EXAMS) },
                 onOpenDictionary = { open(Routes.DICTIONARY) },
                 onOpenSearch = { open(Routes.SEARCH) },
-                onOpenLesson = { open(Routes.lesson(it)) }
+                onOpenLesson = { open(Routes.lesson(it)) },
+                onOpenPictures = { open(Routes.PICTURES) }
             )
         }
         composable(Routes.SKILLS) {
@@ -375,7 +419,8 @@ internal fun AcademyNavGraph(
                 onSearch = { open(Routes.SEARCH) },
                 overview = overview,
                 onOpenExam = { open(Routes.exam(it)) },
-                onPlayGame = { open(Routes.game(it)) }
+                onPlayGame = { open(Routes.game(it)) },
+                onPictures = { open(Routes.PICTURES) }
             )
         }
         composable(Routes.MORE) {
@@ -388,7 +433,8 @@ internal fun AcademyNavGraph(
                     exams = Routes.EXAMS, customQuiz = Routes.quiz("custom"), dailyQuiz = Routes.quiz("daily"), games = Routes.GAMES,
                     translator = Routes.TRANSLATOR, tutor = Routes.TUTOR, search = Routes.SEARCH,
                     stats = Routes.STATS, achievements = Routes.ACHIEVEMENTS, profiles = Routes.PROFILES,
-                    backup = Routes.BACKUP, settings = Routes.SETTINGS, about = Routes.ABOUT, focus = Routes.FOCUS
+                    backup = Routes.BACKUP, settings = Routes.SETTINGS, about = Routes.ABOUT, focus = Routes.FOCUS,
+                    pictures = Routes.PICTURES
                 )
             )
         }
@@ -554,7 +600,8 @@ internal fun AcademyNavGraph(
             GamesHubScreen(
                 vm = vm, onBack = popOrTop,
                 onPlay = { open(Routes.game(it)) },
-                onDaily = { open(Routes.quiz("daily")) }
+                onDaily = { open(Routes.quiz("daily")) },
+                onPictures = { open(Routes.PICTURES) }
             )
         }
         composable("game/{type}") { e ->

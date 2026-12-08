@@ -16,6 +16,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -195,11 +196,33 @@ def main() -> int:
     )
     errors.extend(report.get("errors", []))
 
+    # Illustration bundle: deterministic order, folder integrity, A-Z/digit coverage, sense-checked wordIds,
+    # bilingual gloss completeness, and exclusion of watermarked / unsafe uploads from app/src/main/assets.
+    illus_run = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "illustrations" / "organize_illustrations.py"), "--verify"],
+        cwd=str(ROOT), capture_output=True, text=True,
+    )
+    if illus_run.stdout.strip():
+        print("[illustrations]", illus_run.stdout.strip())
+    if illus_run.returncode != 0:
+        for line in illus_run.stderr.strip().splitlines():
+            errors.append(line)
+        if not illus_run.stderr.strip():
+            errors.append(f"Illustration verifier exited {illus_run.returncode}")
+    illus_manifest = json.loads((ASSETS_DIR / "illustrations" / "manifest.json").read_text(encoding="utf-8"))
+
     summary = {
         "status": "PASS" if not errors else "FAIL",
         "seedVersion": manifest["seedVersion"],
         "shardsVerified": len(shards),
         "counts": actual_counts,
+        "illustrations": {
+            "totalUploaded": illus_manifest["totalUploaded"],
+            "shipped": illus_manifest["shippedCount"],
+            "excluded": illus_manifest["excludedCount"],
+            "senseCheckedWordIds": len({r["wordId"] for r in illus_manifest["items"] if r["shipped"] and r["wordId"]}),
+            "quizConcepts": len({r["concept"] for r in illus_manifest["items"] if r["quizEligible"]}),
+        },
         "audio": {
             "mp3OnDisk": len(mp3s),
             "referencedClips": len(referenced),

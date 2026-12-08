@@ -10,6 +10,9 @@ This is NOT a replacement for `./gradlew :app:compileDebugKotlin` / `lint` / uni
      when used without a matching wildcard import.
   5. `FlowRow` / `FlowColumn` usage has `@OptIn(ExperimentalLayoutApi::class)` or file-level opt-in.
   6. Known stale identifiers (regression guard for API renames).
+  7. Composable-only reads (`rememberIllustration*`, `academyBrand`, `pastelColors`, `LocalAcademyUi.current`)
+     are not evaluated directly in non-composable `Lazy*` DSL builders outside `item`/`items`/`itemsIndexed`.
+  8. No concatenated `import ...import ...` lines from scripted edits.
 
 Scopes app/src/main/java plus app/src/test and app/src/androidTest against main symbols.
 """
@@ -119,8 +122,122 @@ def matching_paren(text: str, open_idx: int) -> int:
 STALE = [
     "playbackSpeed", "recognizedText", "missingWords", "OFFLINE_RECOGNITION_READY",
     "ONLINE_RECOGNIZER_ONLY", "IssueSeverity.AWKWARD", "IssueSeverity.INAPPROPRIATE",
-    "::speaker.isInitialized", "setMistakeResolved",
+    "::speaker.isInitialized", "::container.isInitialized }", "setMistakeResolved",
 ]
+
+LAZY_BUILDERS = {"LazyColumn", "LazyRow", "LazyVerticalGrid", "LazyHorizontalGrid"}
+COMPOSABLE_ONLY_RE = re.compile(
+    r"(?<![\w.])(?:rememberIllustration(?:Snapshot|Services)\s*\(|rememberIllustrationBitmap\s*\(|"
+    r"pastelColors\s*\(|academyBrand\b|LocalAcademyUi\.current|LocalAcademyBrand\.current)"
+)
+NEUTRAL_BLOCKS = {"", "when", "if", "else", "try", "catch", "finally", "for", "forEach", "run", "apply", "also"}
+
+
+def mask_strings(text: str) -> str:
+    """Blank string/template contents while preserving length, newlines and code outside strings."""
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        if text.startswith('"""', i):
+            end = text.find('"""', i + 3)
+            end = n if end < 0 else end + 3
+            for j in range(i, end):
+                if out[j] != "\n":
+                    out[j] = " "
+            i = end
+        elif text[i] == '"':
+            j = i + 1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                if text[j] == '"' or text[j] == "\n":
+                    break
+                j += 1
+            end = min(j + 1, n)
+            for k in range(i, end):
+                if out[k] != "\n":
+                    out[k] = " "
+            i = end
+        elif text[i] == "'" and i + 2 < n:
+            j = i + 2 if text[i + 1] != "\\" else i + 3
+            if j < n and text[j] == "'":
+                for k in range(i, j + 1):
+                    out[k] = " "
+                i = j + 1
+                continue
+            i += 1
+        else:
+            i += 1
+    return "".join(out)
+
+
+def paren_close_to_open(masked: str) -> dict[int, int]:
+    stack: list[int] = []
+    out: dict[int, int] = {}
+    for m in re.finditer(r"[()]", masked):
+        if m.group(0) == "(":
+            stack.append(m.start())
+        elif stack:
+            out[m.start()] = stack.pop()
+    return out
+
+
+def _ident_before(masked: str, pos: int) -> str:
+    j = pos - 1
+    while j >= 0 and masked[j].isspace():
+        j -= 1
+    if j >= 0 and masked[j] == ">":
+        depth = 1
+        j -= 1
+        while j >= 0 and depth:
+            if masked[j] == ">":
+                depth += 1
+            elif masked[j] == "<":
+                depth -= 1
+            j -= 1
+        while j >= 0 and masked[j].isspace():
+            j -= 1
+    end = j + 1
+    while j >= 0 and (masked[j].isalnum() or masked[j] == "_"):
+        j -= 1
+    return masked[j + 1:end]
+
+
+def brace_label(masked: str, open_idx: int, close_to_open: dict[int, int]) -> str:
+    j = open_idx - 1
+    while j >= 0 and masked[j].isspace():
+        j -= 1
+    if j < 0:
+        return ""
+    if masked[j] == ")":
+        op = close_to_open.get(j)
+        if op is not None:
+            return _ident_before(masked, op) or "<call>"
+        return "<call>"
+    if masked[j] in ("=", ",", "("):
+        # Lambda passed as an argument (e.g. key = { ... }); not a trailing composable content slot.
+        head = masked[max(0, j - 20):j]
+        if re.search(r"\b->\s*$", head):
+            return ""
+        return "<arg>"
+    if masked[j] == ">" and j > 0 and masked[j - 1] == "-":
+        return ""
+    # Trailing-lambda shorthand without parentheses: `item {`, `when (...) {` handled above, `else {`, etc.
+    ident = _ident_before(masked, open_idx)
+    return ident or "<block>"
+
+
+def enclosing_brace_labels(masked: str, upto: int, close_to_open: dict[int, int]) -> list[str]:
+    """Labels of currently-open `{` blocks from innermost to outermost at offset `upto`."""
+    stack: list[str] = []
+    for m in re.finditer(r"[{}]", masked[:upto]):
+        if m.group(0) == "{":
+            stack.append(brace_label(masked, m.start(), close_to_open))
+        elif stack:
+            stack.pop()
+    return list(reversed(stack))
+
 
 IMPORT_RULES = {
     "Alignment": "androidx.compose.ui.Alignment",
@@ -307,6 +424,26 @@ def main() -> int:
         for s in STALE:
             if s in orig:
                 issues.append(f"{rel}: stale identifier '{s}'")
+
+        # 7. Composable-only reads directly inside LazyListScope DSL (outside item/items/itemsIndexed)
+        if any(b + "(" in txt or b + " (" in txt for b in LAZY_BUILDERS):
+            masked = mask_strings(txt)
+            close_to_open = paren_close_to_open(masked)
+            for cm in COMPOSABLE_ONLY_RE.finditer(masked):
+                labels = enclosing_brace_labels(masked, cm.start(), close_to_open)
+                for label in labels:
+                    if label in LAZY_BUILDERS:
+                        issues.append(
+                            f"{rel}:{line_of(cm.start())}: composable read '{cm.group(0).strip()}' directly in "
+                            f"{label} content lambda — hoist above the lazy list or move inside item {{ }}"
+                        )
+                        break
+                    if label not in NEUTRAL_BLOCKS:
+                        break
+
+        # 8. Concatenated import lines from scripted edits
+        for im_line in re.finditer(r"^import\s+\S+import\s+", txt, re.M):
+            issues.append(f"{rel}:{line_of(im_line.start())}: concatenated import statements on one line")
 
     for i in issues:
         print("ISSUE:", i)

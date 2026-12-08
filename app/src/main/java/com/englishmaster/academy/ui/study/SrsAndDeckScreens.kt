@@ -1,6 +1,7 @@
 package com.englishmaster.academy.ui.study
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,6 +20,11 @@ import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.core.common.SrsRating
 import com.englishmaster.academy.domain.model.FlashcardItem
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.AcademyAnimatedProgress
+import com.englishmaster.academy.ui.illustrations.IllustrationArt
+import com.englishmaster.academy.ui.illustrations.SunnyChunkyButton
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
+import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.tr
 
@@ -102,6 +108,7 @@ fun SrsSessionScreen(
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
+    val artSnap = rememberIllustrationSnapshot()
     Scaffold(
         snackbarHost = { SnackbarHost(rememberAcademySnackbar(vm)) },
         topBar = {
@@ -139,8 +146,10 @@ fun SrsSessionScreen(
             return@Scaffold
         }
         val card = s.queue[s.index]
+        val cardArt = card.wordId?.let { artSnap.forWordId(it) }
+            ?: if (card.customCardId != null) artSnap.forConcept(card.front.trim().lowercase().replace(' ', '_')) else null
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            LinearProgressIndicator(progress = { (s.index + 1).toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
+            AcademyAnimatedProgress(fraction = (s.index + 1).toFloat() / s.queue.size, color = academyBrand.success)
             AnimatedContent(targetState = card.key to s.flipped, label = "flashcard", modifier = Modifier.weight(1f)) { (key, flipped) ->
                 Card(
                     onClick = { if (!flipped) vm.flip() },
@@ -160,6 +169,17 @@ fun SrsSessionScreen(
                             }
                         } else {
                             LazyColumn(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (cardArt != null) {
+                                    item {
+                                        IllustrationArt(
+                                            item = cardArt,
+                                            modifier = Modifier.size(108.dp),
+                                            targetPx = 320,
+                                            corner = 20.dp,
+                                            tintPastel = academyBrand.pastelMint
+                                        )
+                                    }
+                                }
                                 item { Text(card.front, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
                                 if (card.backAm.isNotBlank() && ui.showAmharic) item { Text(card.backAm, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.secondary, textAlign = TextAlign.Center) }
                                 item { Text(card.backEn, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center) }
@@ -180,19 +200,27 @@ fun SrsSessionScreen(
                 }
             }
             if (!s.flipped) {
-                Button(onClick = vm::flip, modifier = Modifier.fillMaxWidth()) { Text(tr("Show answer", "መልስ አሳይ")) }
+                SunnyChunkyButton(
+                    text = tr("Show answer", "መልስ አሳይ"),
+                    onClick = vm::flip,
+                    icon = Icons.Default.Style,
+                    modifier = Modifier.fillMaxWidth()
+                )
             } else {
                 Text(tr("How well did you recall it?", "ምን ያህል አስታውሰውታል?"), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SrsRating.entries.forEach { rating ->
                         val tint = when (rating) {
-                            SrsRating.AGAIN -> MaterialTheme.colorScheme.error
+                            SrsRating.AGAIN -> academyBrand.danger
                             SrsRating.HARD -> MaterialTheme.colorScheme.tertiary
                             SrsRating.GOOD -> MaterialTheme.colorScheme.primary
-                            SrsRating.EASY -> MaterialTheme.colorScheme.secondary
+                            SrsRating.EASY -> academyBrand.success
                         }
                         OutlinedButton(
-                            onClick = { vm.rate(rating) }, modifier = Modifier.weight(1f),
+                            onClick = { vm.rate(rating) },
+                            modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.4.dp, tint.copy(alpha = 0.55f)),
                             contentPadding = PaddingValues(vertical = 10.dp, horizontal = 4.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = tint)
                         ) {

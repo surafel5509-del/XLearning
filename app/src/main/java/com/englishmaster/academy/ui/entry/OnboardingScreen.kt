@@ -28,6 +28,8 @@ import com.englishmaster.academy.data.seed.SeedStatus
 import com.englishmaster.academy.domain.engine.placement.PlacementResult
 import com.englishmaster.academy.domain.model.LearnerProfile
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.IllustrationArt
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.accentColor
@@ -218,11 +220,24 @@ fun OnboardingScreen(
                                 .background(Brush.linearGradient(listOf(brand.heroStart, brand.heroEnd)))
                                 .padding(22.dp)
                         ) {
+                            val welcomeArt = rememberIllustrationSnapshot()
+                            val welcomeMascot = welcomeArt.mascot("onboarding_welcome")
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                IconBadge(
-                                    Icons.Default.School, tint = brand.heroHighlight,
-                                    containerColor = Color.White.copy(alpha = 0.15f), size = 46.dp, corner = 14.dp
-                                )
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    IconBadge(
+                                        Icons.Default.School, tint = brand.heroHighlight,
+                                        containerColor = Color.White.copy(alpha = 0.15f), size = 46.dp, corner = 14.dp
+                                    )
+                                    if (welcomeMascot != null) {
+                                        IllustrationArt(
+                                            item = welcomeMascot,
+                                            modifier = Modifier.size(68.dp),
+                                            targetPx = 192,
+                                            corner = 18.dp,
+                                            showHalo = false
+                                        )
+                                    }
+                                }
                                 Text(
                                     tr("Welcome! ሰላም!", "እንኳን ደህና መጡ!"),
                                     style = MaterialTheme.typography.headlineMedium,

@@ -1,5 +1,6 @@
 package com.englishmaster.academy.ui.lexicon
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,8 +21,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.core.common.Accent
 import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.domain.model.VocabWord
+import com.englishmaster.academy.domain.engine.illustrations.PictureConceptItem
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.AcademyAnimatedProgress
+import com.englishmaster.academy.ui.illustrations.IllustrationArt
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
+import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.tr
 
 @Composable
@@ -133,9 +139,30 @@ fun DictionaryScreen(
 }
 
 @Composable
-fun VocabListRow(w: VocabWord, showAmharic: Boolean, onPlay: () -> Unit, onClick: () -> Unit) {
-    Card(onClick = onClick) {
+fun VocabListRow(
+    w: VocabWord,
+    showAmharic: Boolean,
+    onPlay: () -> Unit,
+    onClick: () -> Unit,
+    art: PictureConceptItem? = null
+) {
+    val snapshot = rememberIllustrationSnapshot()
+    val thumb = art ?: snapshot.forWordId(w.id)
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+    ) {
         ListItem(
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+            leadingContent = if (thumb != null) ({
+                IllustrationArt(
+                    item = thumb,
+                    modifier = Modifier.size(52.dp),
+                    targetPx = 192,
+                    corner = 14.dp
+                )
+            }) else null,
             headlineContent = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(w.word, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -217,29 +244,46 @@ fun WordDetailScreen(
             return@Scaffold
         }
         val prog = state.progress
+        val artSnap = rememberIllustrationSnapshot()
+        val wordArt = artSnap.forWordId(w.id)
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))) {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = academyBrand.pastelBlue, contentColor = academyBrand.onPastelBlue),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.20f))
+            ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(w.word, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        CefrChip(w.level)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            CefrChip(w.level)
+                            Text(w.word, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, color = academyBrand.onPastelBlue)
+                            Text("${w.partOfSpeech} · ${w.category}", style = MaterialTheme.typography.titleSmall, color = academyBrand.onPastelBlue)
+                        }
+                        if (wordArt != null) {
+                            IllustrationArt(
+                                item = wordArt,
+                                modifier = Modifier.size(112.dp),
+                                targetPx = 384,
+                                corner = 20.dp,
+                                tintPastel = academyBrand.pastelLemon
+                            )
+                        }
                     }
-                    Text("${w.partOfSpeech} · ${w.category}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = { vm.play(Accent.US) }) {
+                        OutlinedButton(onClick = { vm.play(Accent.US) }, colors = ButtonDefaults.outlinedButtonColors(contentColor = academyBrand.onPastelBlue), border = BorderStroke(1.dp, academyBrand.onPastelBlue.copy(alpha = 0.35f))) {
                             Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                             Text("US ${w.ipaUs.ifBlank { "" }}")
                         }
-                        OutlinedButton(onClick = { vm.play(Accent.GB) }) {
+                        OutlinedButton(onClick = { vm.play(Accent.GB) }, colors = ButtonDefaults.outlinedButtonColors(contentColor = academyBrand.onPastelBlue), border = BorderStroke(1.dp, academyBrand.onPastelBlue.copy(alpha = 0.35f))) {
                             Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                             Text("GB ${w.ipaGb.ifBlank { "" }}")
                         }
                     }
                     if (w.bundledAudioUs == null && w.bundledAudioGb == null) {
-                        Text(tr("Pronunciation uses your device offline TTS voice (top-frequency words include bundled studio audio).", "ድምፁ በስልክዎ ከመስመር ውጭ TTS ይነበባል (ተደጋጋሚ ቃላት የተዘጋጀ ድምፅ አላቸው)።"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("Pronunciation uses your device offline TTS voice (top-frequency words include bundled studio audio).", "ድምፁ በስልክዎ ከመስመር ውጭ TTS ይነበባል (ተደጋጋሚ ቃላት የተዘጋጀ ድምፅ አላቸው)።"), style = MaterialTheme.typography.bodySmall, color = academyBrand.onPastelBlue)
                     }
                 }
             }
@@ -295,11 +339,23 @@ fun WordDetailScreen(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(tr("My learning", "የእኔ እድገት"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Button(onClick = vm::addToSrs) {
-                            Icon(Icons.Default.Style, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Study in SRS", "በSRS አጥና"))
-                        }
+                        com.englishmaster.academy.ui.illustrations.ChunkyButton(
+                            text = tr("Study in SRS", "በSRS አጥና"),
+                            onClick = vm::addToSrs,
+                            icon = Icons.Default.Style,
+                            containerColor = academyBrand.sunny,
+                            contentColor = academyBrand.onSunny,
+                            lipColor = androidx.compose.ui.graphics.Color(0xFFD97706),
+                            minHeight = 44.dp,
+                            corner = 14.dp
+                        )
                     }
                     if (prog != null) {
+                        AcademyAnimatedProgress(
+                            fraction = prog.masteryLevel.coerceIn(0, 5) / 5f,
+                            color = academyBrand.success,
+                            height = 8.dp
+                        )
                         Text(
                             tr("Mastery ${prog.masteryLevel}/5 · Seen ${prog.timesSeen} · ✓${prog.timesCorrect} ✗${prog.timesWrong} · ${prog.srs.state.name.lowercase().replaceFirstChar { it.uppercase() }}",
                                 "ቁልጭነት ${prog.masteryLevel}/5 · ታይቷል ${prog.timesSeen} · ✓${prog.timesCorrect} ✗${prog.timesWrong}"),

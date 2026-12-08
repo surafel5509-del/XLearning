@@ -24,6 +24,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.core.common.ReadingGenre
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.CharacterCoachCard
+import com.englishmaster.academy.ui.illustrations.CoachTone
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
+import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.lexicon.VocabListRow
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.tr
@@ -191,9 +195,16 @@ fun ReadingDetailScreen(
                         }
                     }
                 }
-                Text(
-                    tr("Tip: tap any underlined vocabulary word below to look it up.", "ጠቃሚ ምክር፦ የተመሰረተውን ቃል በመንካት ትርጉሙን ይመልከቱ።"),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary
+                val readArt = rememberIllustrationSnapshot()
+                Spacer(Modifier.height(6.dp))
+                CharacterCoachCard(
+                    mascot = readArt.mascot("reading_${r.id}"),
+                    titleEn = "Tap highlighted words",
+                    titleAm = "የተመለከቱትን ቃላት ይንኩ",
+                    messageEn = "Read for gist first. Tap any blue-highlighted vocabulary word for its Amharic/English meaning and audio.",
+                    messageAm = "በመጀመሪያ አጠቃላይ ሀሳቡን ይከተሉ። በሰማያዊ የተመለከተውን ቃል በመንካት ትርጉሙን ይመልከቱ።",
+                    tone = CoachTone.TIP,
+                    compact = true
                 )
             }
 
@@ -206,16 +217,25 @@ fun ReadingDetailScreen(
                 )
                 if (state.selectedWord != null && idx == r.paragraphs.indexOfFirst { it.contains(state.selectedWord!!, true) }.coerceAtLeast(0)) {
                     val lw = state.lookedUp
-                    Surface(color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f), shape = RoundedCornerShape(10.dp)) {
-                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(state.selectedWord!!, fontWeight = FontWeight.Bold)
+                    Surface(
+                        color = academyBrand.pastelLemon,
+                        contentColor = academyBrand.onPastelLemon,
+                        shape = RoundedCornerShape(18.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, academyBrand.sunny.copy(alpha = 0.65f))
+                    ) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(state.selectedWord!!, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = academyBrand.onPastelLemon)
                                 if (lw != null) {
-                                    Text(lw.translationAm.ifBlank { lw.definitionEn }, style = MaterialTheme.typography.bodyMedium)
-                                    TextButton(onClick = { onOpenWord(lw.id) }, contentPadding = PaddingValues(0.dp)) { Text(tr("Open dictionary entry", "ሙሉ መዝገብ ክፈት")) }
-                                } else Text(tr("Looking up… or not in top headwords.", "በመፈለግ ላይ…"), style = MaterialTheme.typography.bodySmall)
+                                    if (lw.translationAm.isNotBlank()) Text(lw.translationAm, style = MaterialTheme.typography.bodyLarge, color = academyBrand.onPastelLemon)
+                                    Text(lw.definitionEn, style = MaterialTheme.typography.bodySmall, maxLines = 3, color = academyBrand.onPastelLemon)
+                                    TextButton(onClick = { onOpenWord(lw.id) }, contentPadding = PaddingValues(0.dp), colors = ButtonDefaults.textButtonColors(contentColor = academyBrand.onPastelLemon)) { Text(tr("Open dictionary entry", "ሙሉ መዝገብ ክፈት"), fontWeight = FontWeight.Bold) }
+                                } else Text(tr("Looking up… or not in top headwords.", "በመፈለግ ላይ…"), style = MaterialTheme.typography.bodySmall, color = academyBrand.onPastelLemon)
                             }
-                            IconButton(onClick = vm::clearLookup) { Icon(Icons.Default.Close, tr("Close", "ዝጋ")) }
+                            FilledTonalIconButton(onClick = { vm.playTextOrAsset(lw?.bundledAudioUs, lw?.bundledAudioGb, state.selectedWord!!) }) {
+                                Icon(Icons.Default.VolumeUp, contentDescription = tr("Hear word", "ቃሉን አዳምጥ"), tint = academyBrand.tangerine)
+                            }
+                            IconButton(onClick = vm::clearLookup) { Icon(Icons.Default.Close, tr("Close", "ዝጋ"), tint = academyBrand.onPastelLemon) }
                         }
                     }
                 }
@@ -250,8 +270,10 @@ private fun ClickableParagraph(text: String, highlightWords: Set<String>, onWord
     val lowerSet = remember(highlightWords) { highlightWords.map { it.lowercase() }.toSet() }
     val primary = MaterialTheme.colorScheme.primary
     val bodyColor = MaterialTheme.colorScheme.onSurface
+    val hlBg = academyBrand.pastelBlue
+    val hlInk = academyBrand.onPastelBlue
     val style = MaterialTheme.typography.bodyLarge
-    val annotated = remember(text, lowerSet, primary, bodyColor, style) {
+    val annotated = remember(text, lowerSet, primary, bodyColor, hlBg, hlInk, style) {
         buildAnnotatedString {
             val regex = Regex("[A-Za-z]+(?:'[A-Za-z]+)?|[^A-Za-z]+")
             for (m in regex.findAll(text)) {
@@ -262,7 +284,10 @@ private fun ClickableParagraph(text: String, highlightWords: Set<String>, onWord
                 if (isWord) {
                     addStyle(SpanStyle(color = bodyColor, fontSize = style.fontSize), start, length)
                     if (part.lowercase() in lowerSet) {
-                        addStyle(SpanStyle(color = primary, textDecoration = TextDecoration.Underline, fontWeight = FontWeight.SemiBold), start, length)
+                        addStyle(
+                            SpanStyle(color = hlInk, background = hlBg, textDecoration = TextDecoration.Underline, fontWeight = FontWeight.Bold),
+                            start, length
+                        )
                     }
                     addStringAnnotation(tag = "word", annotation = part, start = start, end = length)
                 } else {

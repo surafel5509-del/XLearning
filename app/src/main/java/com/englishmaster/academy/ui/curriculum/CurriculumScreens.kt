@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,7 +43,8 @@ fun LearnHubScreen(
     onOpenExams: () -> Unit,
     onOpenDictionary: () -> Unit,
     onOpenSearch: () -> Unit,
-    onOpenLesson: (String) -> Unit = {}
+    onOpenLesson: (String) -> Unit = {},
+    onOpenPictures: () -> Unit = {}
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
@@ -291,8 +293,22 @@ fun LearnHubScreen(
                         QuickActionTile(Icons.Default.AutoFixHigh, tr("Grammar guide", "ሰዋሰው"), onOpenGrammar, Modifier.weight(1f), "55", MaterialTheme.colorScheme.secondary)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        QuickActionTile(Icons.Default.GraphicEq, tr("Pronunciation", "አጠራር"), onOpenPronunciation, Modifier.weight(1f), "US·GB", MaterialTheme.colorScheme.tertiary)
-                        QuickActionTile(Icons.Default.FactCheck, tr("Exams", "ፈተናዎች"), onOpenExams, Modifier.weight(1f), "CEFR", MaterialTheme.colorScheme.primary)
+                        QuickActionTile(Icons.Default.GraphicEq, tr("Pronunciation", "አጠራር"), onOpenPronunciation, Modifier.weight(1f), "US·GB", MaterialTheme.colorScheme.tertiary, containerColor = brand.pastelPeach, contentColor = brand.onPastelPeach)
+                        QuickActionTile(Icons.Default.FactCheck, tr("Exams", "ፈተናዎች"), onOpenExams, Modifier.weight(1f), "CEFR", MaterialTheme.colorScheme.primary, containerColor = brand.pastelLavender, contentColor = brand.onPastelLavender)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QuickActionTile(
+                            Icons.Default.PhotoLibrary, tr("Picture Studio", "የስዕል ስቱዲዮ"), onOpenPictures,
+                            Modifier.weight(1f).testTag("learn_picture_studio"), "A–Z · 269", MaterialTheme.colorScheme.primary,
+                            containerColor = brand.pastelBlue,
+                            contentColor = brand.onPastelBlue
+                        )
+                        QuickActionTile(
+                            Icons.Default.Abc, tr("Letters & digits", "ፊደላትና ቁጥሮች"), onOpenPictures,
+                            Modifier.weight(1f), "0–9", MaterialTheme.colorScheme.tertiary,
+                            containerColor = brand.pastelLemon,
+                            contentColor = brand.onPastelLemon
+                        )
                     }
                 }
             }

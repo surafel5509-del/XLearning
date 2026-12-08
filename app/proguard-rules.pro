@@ -30,6 +30,13 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 
+-keepclassmembers class com.englishmaster.academy.data.illustrations.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.englishmaster.academy.data.illustrations.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
 # Keep @Serializable Room entities (used by BackupManager)
 -keepclassmembers class com.englishmaster.academy.core.database.entity.** {
     *** Companion;

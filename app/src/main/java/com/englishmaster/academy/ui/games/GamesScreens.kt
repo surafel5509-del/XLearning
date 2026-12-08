@@ -29,6 +29,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.core.common.GameType
 import com.englishmaster.academy.domain.engine.games.WordDirection
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.CharacterCoachCard
+import com.englishmaster.academy.ui.illustrations.CoachTone
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
+import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.tr
 import com.englishmaster.academy.ui.util.formatClock
@@ -38,10 +42,12 @@ fun GamesHubScreen(
     vm: GamesHubViewModel,
     onBack: (() -> Unit)? = null,
     onPlay: (GameType) -> Unit,
-    onDaily: () -> Unit
+    onDaily: () -> Unit,
+    onPictures: () -> Unit = {}
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
+    val artSnap = rememberIllustrationSnapshot()
     Scaffold(
         snackbarHost = { SnackbarHost(rememberAcademySnackbar(vm)) },
         topBar = { AcademyTopBar(tr("Game Arcade (13 modes)", "የጨዋታዎች ማዕከል (13)"), tr("${state.level.shortLabel} · 100% offline · XP & achievements", "${state.level.shortLabel} · 100% ከመስመር ውጭ"), onBack = onBack) }
@@ -51,8 +57,34 @@ fun GamesHubScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (artSnap.isReady) {
+                item(key = "arcade_coach") {
+                    CharacterCoachCard(
+                        mascot = artSnap.mascot("game_arcade"),
+                        titleEn = "Play with purpose",
+                        titleAm = "በዒላማ ይጫወቱ",
+                        messageEn = "Memory & Word Match sharpen retrieval; Picture Studio adds A–Z, digits and picture rounds when you want a gentler warm-up.",
+                        messageAm = "የትውስታና የቃላት ማጣመድ ጨዋታዎች ማስታወስን ያጠናክራሉ፤ የስዕል ስቱዲዮ ለመነሻ ይረዳል።",
+                        tone = CoachTone.CELEBRATE,
+                        compact = true
+                    )
+                }
+                item(key = "arcade_pictures") {
+                    AcademyActionRow(
+                        icon = Icons.Default.PhotoLibrary,
+                        title = tr("Picture Studio · visual rounds", "የስዕል ስቱዲዮ · የስዕል ዙሮች"),
+                        subtitle = tr("205 clear picture concepts with listen & match modes", "205 ግልጽ የስዕል ጽንሰ ሀሳቦች"),
+                        onClick = onPictures,
+                        tint = academyBrand.tangerine,
+                        trailingText = tr("New", "አዲስ")
+                    )
+                }
+            }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f))) {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = academyBrand.pastelLemon, contentColor = academyBrand.onPastelLemon)
+                ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(tr("Local rivals (simulated, transparent)", "የአካባቢ ተፎካካሪዎች (በስልክ ላይ የሚስሉ)"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
