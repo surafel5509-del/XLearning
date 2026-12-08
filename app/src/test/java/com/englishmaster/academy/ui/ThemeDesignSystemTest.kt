@@ -10,7 +10,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import com.englishmaster.academy.RobolectricTestSupport
@@ -156,14 +155,19 @@ class ThemeDesignSystemTest {
             compose.mainClock.autoAdvance = false
             compose.awaitText("Appearance mode", wallTimeoutMs = 10_000L)
 
+            fun clickSetting(tag: String) {
+                compose.awaitDisplayedWithScroll("settings_root_list", tag)
+                compose.onNodeWithTag(tag).performClick()
+            }
+
             val royalDark = academyColorScheme(AppThemePalette.ROYAL_INDIGO, dark = true)
-            compose.onNodeWithTag("theme_mode_DARK").performScrollTo().assertIsDisplayed().performClick()
+            clickSetting("theme_mode_DARK")
             compose.awaitCondition("dark theme applied", wallTimeoutMs = 8_000L) {
                 observedSurface == royalDark.surface && observedPrimary == royalDark.primary
             }
 
             val expected = academyColorScheme(AppThemePalette.EMERALD_SCHOLAR, dark = true)
-            compose.onNodeWithTag("palette_EMERALD_SCHOLAR").performScrollTo().assertIsDisplayed().performClick()
+            clickSetting("palette_EMERALD_SCHOLAR")
             compose.awaitCondition(
                 "Emerald dark palette applied (was primary=$observedPrimary surface=$observedSurface)",
                 wallTimeoutMs = 8_000L
@@ -172,7 +176,7 @@ class ThemeDesignSystemTest {
             }
             for (palette in listOf(AppThemePalette.VIOLET_NOVA, AppThemePalette.CRIMSON_ROSE)) {
                 val target = academyColorScheme(palette, dark = true)
-                compose.onNodeWithTag("palette_${palette.name}").performScrollTo().assertIsDisplayed().performClick()
+                clickSetting("palette_${palette.name}")
                 compose.awaitCondition(
                     "${palette.name} dark palette applied (was primary=$observedPrimary)",
                     wallTimeoutMs = 8_000L
@@ -180,13 +184,13 @@ class ThemeDesignSystemTest {
             }
 
             val crimsonLight = academyColorScheme(AppThemePalette.CRIMSON_ROSE, dark = false)
-            compose.onNodeWithTag("theme_mode_LIGHT").performScrollTo().assertIsDisplayed().performClick()
+            clickSetting("theme_mode_LIGHT")
             compose.awaitCondition(
                 "Crimson Rose light mode applied (was primary=$observedPrimary surface=$observedSurface)",
                 wallTimeoutMs = 8_000L
             ) { observedPrimary == crimsonLight.primary && observedSurface == crimsonLight.surface }
 
-            compose.onNodeWithTag("reduce_motion_switch").performScrollTo().assertIsDisplayed().performClick()
+            clickSetting("reduce_motion_switch")
             compose.awaitCondition("reduce motion persisted", wallTimeoutMs = 8_000L) {
                 runBlocking { container.preferences.preferences.first().reduceMotion }
             }
