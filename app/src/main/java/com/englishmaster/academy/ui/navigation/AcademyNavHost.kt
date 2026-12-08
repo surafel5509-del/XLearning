@@ -29,7 +29,10 @@ import com.englishmaster.academy.domain.engine.search.GlobalSearchResult
 import com.englishmaster.academy.domain.engine.search.SearchResultType
 import com.englishmaster.academy.domain.model.*
 import com.englishmaster.academy.ui.assistant.*
-import com.englishmaster.academy.ui.components.IconBadge
+import com.englishmaster.academy.ui.components.AcademyBoldIcons
+import com.englishmaster.academy.ui.components.VibrantIconBadge
+import com.englishmaster.academy.ui.components.VibrantTone
+import com.englishmaster.academy.ui.components.vibrantSpec
 import com.englishmaster.academy.ui.curriculum.*
 import com.englishmaster.academy.ui.entry.*
 import com.englishmaster.academy.ui.games.*
@@ -51,15 +54,16 @@ data class TopDestination(
     val labelEn: String,
     val labelAm: String,
     val icon: ImageVector,
-    val selectedIcon: ImageVector = icon
+    val selectedIcon: ImageVector = icon,
+    val tone: VibrantTone = VibrantTone.BLUE
 )
 
 val TOP_DESTINATIONS = listOf(
-    TopDestination(Routes.HOME, "Home", "መነሻ", Icons.Outlined.Home, Icons.Default.Home),
-    TopDestination(Routes.LEARN, "Learn", "ተማር", Icons.Outlined.School, Icons.Default.School),
-    TopDestination(Routes.SKILLS, "Skills", "ክህሎቶች", Icons.Outlined.RecordVoiceOver, Icons.Default.RecordVoiceOver),
-    TopDestination(Routes.PRACTICE, "Practice", "ልምምድ", Icons.Outlined.FitnessCenter, Icons.Default.FitnessCenter),
-    TopDestination(Routes.MORE, "More", "ተጨማሪ", Icons.Outlined.Apps, Icons.Default.Apps)
+    TopDestination(Routes.HOME, "Home", "መነሻ", AcademyBoldIcons.Home, tone = VibrantTone.BLUE),
+    TopDestination(Routes.LEARN, "Learn", "ተማር", AcademyBoldIcons.BookOpen, tone = VibrantTone.GREEN),
+    TopDestination(Routes.SKILLS, "Skills", "ክህሎቶች", AcademyBoldIcons.Mic, tone = VibrantTone.TANGERINE),
+    TopDestination(Routes.PRACTICE, "Practice", "ልምምድ", AcademyBoldIcons.Target, tone = VibrantTone.CORAL),
+    TopDestination(Routes.MORE, "More", "ተጨማሪ", AcademyBoldIcons.Grid, tone = VibrantTone.VIOLET)
 )
 
 @Composable
@@ -180,8 +184,8 @@ fun AcademyAppShell(
                     NavigationRail(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         header = {
-                            IconBadge(
-                                Icons.Default.School, size = 44.dp, corner = 14.dp,
+                            VibrantIconBadge(
+                                AcademyBoldIcons.GradCap, VibrantTone.BLUE, size = 46.dp, filled = true,
                                 modifier = Modifier.padding(top = 12.dp, bottom = 14.dp)
                             )
                         }
@@ -191,14 +195,20 @@ fun AcademyAppShell(
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { navigateTop(d.route) },
-                                icon = { Icon(if (selected) d.selectedIcon else d.icon, contentDescription = null) },
+                                icon = {
+                                    Icon(
+                                        if (selected) d.selectedIcon else d.icon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(25.dp)
+                                    )
+                                },
                                 label = {
                                     Text(
                                         tr(d.labelEn, d.labelAm),
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold
                                     )
                                 },
-                                colors = academyNavRailColors(),
+                                colors = academyNavRailColors(d.tone),
                                 modifier = Modifier.padding(vertical = 4.dp).testTag("top_nav_${d.route}")
                             )
                         }
@@ -224,15 +234,21 @@ fun AcademyAppShell(
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = { navigateTop(d.route) },
-                                    icon = { Icon(if (selected) d.selectedIcon else d.icon, contentDescription = null) },
+                                    icon = {
+                                        Icon(
+                                            if (selected) d.selectedIcon else d.icon,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(25.dp)
+                                        )
+                                    },
                                     label = {
                                         Text(
                                             tr(d.labelEn, d.labelAm),
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
                                             maxLines = 1
                                         )
                                     },
-                                    colors = academyNavBarColors(),
+                                    colors = academyNavBarColors(d.tone),
                                     modifier = Modifier.testTag("top_nav_${d.route}")
                                 )
                             }
@@ -248,22 +264,28 @@ fun AcademyAppShell(
 }
 
 @Composable
-private fun academyNavBarColors(): NavigationBarItemColors = NavigationBarItemDefaults.colors(
-    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    selectedTextColor = MaterialTheme.colorScheme.primary,
-    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-)
+private fun academyNavBarColors(tone: VibrantTone): NavigationBarItemColors {
+    val spec = vibrantSpec(tone)
+    return NavigationBarItemDefaults.colors(
+        selectedIconColor = spec.strongInk,
+        selectedTextColor = spec.strongInk,
+        indicatorColor = spec.soft,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
 
 @Composable
-private fun academyNavRailColors(): NavigationRailItemColors = NavigationRailItemDefaults.colors(
-    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    selectedTextColor = MaterialTheme.colorScheme.primary,
-    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-)
+private fun academyNavRailColors(tone: VibrantTone): NavigationRailItemColors {
+    val spec = vibrantSpec(tone)
+    return NavigationRailItemDefaults.colors(
+        selectedIconColor = spec.strongInk,
+        selectedTextColor = spec.strongInk,
+        indicatorColor = spec.soft,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
 
 @Composable
 private inline fun <reified VM : androidx.lifecycle.ViewModel> containerVm(

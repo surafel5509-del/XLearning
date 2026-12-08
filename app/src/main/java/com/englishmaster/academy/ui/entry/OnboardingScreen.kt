@@ -35,6 +35,8 @@ import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.accentColor
 import com.englishmaster.academy.ui.theme.badgeContentColor
 import com.englishmaster.academy.ui.theme.tr
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun SeedLoadingScreen(
@@ -43,6 +45,7 @@ fun SeedLoadingScreen(
     onRetry: () -> Unit
 ) {
     val brand = academyBrand
+    val bootArt = rememberIllustrationSnapshot()
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(28.dp),
@@ -59,14 +62,18 @@ fun SeedLoadingScreen(
                         .background(Brush.linearGradient(listOf(brand.heroStart, brand.heroEnd))),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.School, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
+                    Icon(AcademyBoldIcons.GradCap, contentDescription = null, tint = Color.White, modifier = Modifier.size(46.dp))
                 }
             }
-            Spacer(Modifier.height(22.dp))
+            bootArt.coach("ill_228_boy", "seed_boot")?.let { c ->
+                Spacer(Modifier.height(10.dp))
+                IllustrationArt(c, Modifier.size(72.dp), targetPx = 192, showHalo = false, contentDescription = null)
+            }
+            Spacer(Modifier.height(14.dp))
             Text(
                 "English Master Academy",
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(6.dp))
@@ -133,58 +140,64 @@ fun OnboardingScreen(
         tr("Daily rhythm", "የዕለት እቅድ"),
         tr("Ready", "ዝግጁ")
     )
+    val stepTones = listOf(VibrantTone.BLUE, VibrantTone.VIOLET, VibrantTone.GREEN, VibrantTone.TANGERINE)
+    val stepTone = stepTones[state.step.coerceIn(0, 3)]
+    val stepSpec = vibrantSpec(stepTone)
+    val welcomeArt = rememberIllustrationSnapshot()
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = stepSpec.page,
         snackbarHost = { SnackbarHost(rememberAcademySnackbar(vm)) },
         bottomBar = {
             AcademyBottomActionBar {
                 if (state.step < 3) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (state.step > 0) {
-                            OutlinedButton(
+                            OutlineChunkyButton(
+                                text = tr("Back", "ተመለስ"),
                                 onClick = vm::back,
-                                modifier = Modifier.heightIn(min = 50.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) { Text(tr("Back", "ተመለስ")) }
+                                tone = VibrantTone.VIOLET
+                            )
                         }
                         AcademyPrimaryButton(
                             text = tr("Continue", "ቀጥል"),
-                            icon = Icons.Default.ArrowForward,
+                            icon = AcademyBoldIcons.ArrowRight,
+                            tone = stepTone,
                             onClick = {
                                 if (state.step == 0 && state.displayName.isBlank()) {
                                     vm.update { it.copy(error = ui.t("Enter your name or nickname first.", "መጀመሪያ ስምዎን ወይም ልዝብ ስም ያስገቡ።")) }
                                 } else vm.next()
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            testTag = "onboarding_continue"
                         )
                     }
                 } else {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlineChunkyButton(
+                            text = tr("Back", "ተመለስ"),
                             onClick = vm::back,
                             enabled = !state.saving,
-                            modifier = Modifier.heightIn(min = 50.dp),
-                            shape = RoundedCornerShape(14.dp)
-                        ) { Text(tr("Back", "ተመለስ")) }
+                            tone = VibrantTone.VIOLET
+                        )
                         AcademyPrimaryButton(
                             text = tr("Start learning", "መማር ጀምር"),
                             loading = state.saving,
-                            icon = Icons.Default.RocketLaunch,
+                            icon = AcademyBoldIcons.Play,
+                            tone = VibrantTone.GREEN,
                             onClick = { vm.finishDirect(onFinished) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            testTag = "onboarding_start_learning"
                         )
                     }
-                    OutlinedButton(
+                    OutlineChunkyButton(
+                        text = tr("Take placement test", "የደረጃ ፈተና ውሰድ"),
                         onClick = onTakePlacement,
                         enabled = !state.saving,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(Icons.Default.Speed, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(tr("Take placement test", "የደረጃ ፈተና ውሰድ"))
-                    }
+                        tone = VibrantTone.TANGERINE,
+                        icon = AcademyBoldIcons.Target,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
@@ -195,21 +208,47 @@ fun OnboardingScreen(
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Stepper
+            StepArrowHeader(
+                step = state.step + 1,
+                label = tr("STEP ${state.step + 1}/4 · ${stepTitles[state.step]}", "ደረጃ ${state.step + 1}/4 · ${stepTitles[state.step]}"),
+                testTag = "onboarding_step_header"
+            )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 repeat(4) { i ->
                     val active = i <= state.step
+                    val segTone = stepTones[i]
                     Box(
-                        modifier = Modifier.weight(1f).height(6.dp).clip(CircleShape)
-                            .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                        modifier = Modifier.weight(1f).height(7.dp).clip(CircleShape)
+                            .background(if (active) vibrantSpec(segTone).fill else MaterialTheme.colorScheme.surfaceVariant)
                     )
                 }
             }
-            Text(
-                tr("Step ${state.step + 1} of 4 · ${stepTitles[state.step]}", "ደረጃ ${state.step + 1} ከ4 · ${stepTitles[state.step]}"),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
+            when (state.step) {
+                0 -> MarkerHeadline(
+                    lead = tr("Learn real", "ትክክለኛ"),
+                    highlight = tr("English", "እንግሊዝኛ"),
+                    tail = tr("100% offline", "100% ከመስመር ውጭ"),
+                    tone = VibrantTone.BLUE, fontSize = 26.sp, testTag = "onboarding_headline"
+                )
+                1 -> MarkerHeadline(
+                    lead = tr("Pick your", "የመነሻ"),
+                    highlight = tr("starting level", "ደረጃ"),
+                    tail = tr("to begin", "ይምረጡ"),
+                    tone = VibrantTone.VIOLET, fontSize = 26.sp, testTag = "onboarding_headline"
+                )
+                2 -> MarkerHeadline(
+                    lead = tr("Build a", "የዕለት"),
+                    highlight = tr("daily habit", "ልምድ"),
+                    tail = tr("that sticks", "ይፍጠሩ"),
+                    tone = VibrantTone.GREEN, fontSize = 26.sp, testTag = "onboarding_headline"
+                )
+                else -> MarkerHeadline(
+                    lead = tr("You're", "ለመማር"),
+                    highlight = tr("ready!", "ዝግጁ!"),
+                    tail = tr("let's go", "እንጀምር"),
+                    tone = VibrantTone.TANGERINE, fontSize = 26.sp, testTag = "onboarding_headline"
+                )
+            }
             state.error?.let { ErrorBanner(it) }
 
             when (state.step) {
@@ -220,19 +259,18 @@ fun OnboardingScreen(
                                 .background(Brush.linearGradient(listOf(brand.heroStart, brand.heroEnd)))
                                 .padding(22.dp)
                         ) {
-                            val welcomeArt = rememberIllustrationSnapshot()
-                            val welcomeMascot = welcomeArt.mascot("onboarding_welcome")
+                            val welcomeMascot = welcomeArt.coach("ill_228_boy", "onboarding_welcome")
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     IconBadge(
-                                        Icons.Default.School, tint = brand.heroHighlight,
+                                        AcademyBoldIcons.GradCap, tint = brand.heroHighlight,
                                         containerColor = Color.White.copy(alpha = 0.15f), size = 46.dp, corner = 14.dp
                                     )
                                     if (welcomeMascot != null) {
                                         IllustrationArt(
                                             item = welcomeMascot,
-                                            modifier = Modifier.size(68.dp),
-                                            targetPx = 192,
+                                            modifier = Modifier.size(88.dp),
+                                            targetPx = 224,
                                             corner = 18.dp,
                                             showHalo = false
                                         )
@@ -264,17 +302,17 @@ fun OnboardingScreen(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OnboardingFeatureRow(
-                            Icons.Default.CloudOff, MaterialTheme.colorScheme.secondary,
+                            Icons.Default.CloudOff, MaterialTheme.colorScheme.secondary, tone = VibrantTone.GREEN,
                             tr("Works 100% offline", "100% ከመስመር ውጭ ይሠራል"),
                             tr("Lessons, dictionary, audio, games and exams need no internet.", "ትምህርቶች፣ መዝገበ ቃላት፣ ድምፅና ፈተናዎች ኢንተርኔት አይፈልጉም።")
                         )
                         OnboardingFeatureRow(
-                            Icons.Default.Lock, MaterialTheme.colorScheme.primary,
+                            AcademyBoldIcons.Lock, MaterialTheme.colorScheme.primary, tone = VibrantTone.BLUE,
                             tr("Private on your device", "በስልክዎ ላይ የተጠበቀ"),
                             tr("Your progress stays on this phone with checksum-verified backups.", "እድገትዎ በስልክዎ ላይ ይቆያል፤ በSHA-256 የተረጋገጠ ምትኬ።")
                         )
                         OnboardingFeatureRow(
-                            Icons.Default.Translate, MaterialTheme.colorScheme.tertiary,
+                            Icons.Default.Translate, MaterialTheme.colorScheme.tertiary, tone = VibrantTone.TANGERINE,
                             tr("English + አማርኛ", "English + አማርኛ"),
                             tr(
                                 "Switch UI language and bilingual or immersive lessons anytime in Settings.",
@@ -323,11 +361,11 @@ fun OnboardingScreen(
                                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Icon(
-                                    if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                    contentDescription = null,
-                                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                                )
+                                if (selected) {
+                                    VibrantIconBadge(AcademyBoldIcons.Check, VibrantTone.GREEN, size = 32.dp, filled = true)
+                                } else {
+                                    Icon(Icons.Default.RadioButtonUnchecked, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+                                }
                             }
                         }
                     }
@@ -374,14 +412,15 @@ fun OnboardingScreen(
                             Accent.entries.forEach { acc ->
                                 val selected = state.accent == acc
                                 val flag = if (acc == Accent.US) "🇺🇸" else "🇬🇧"
+                                val accSpec = vibrantSpec(if (acc == Accent.US) VibrantTone.SKY else VibrantTone.VIOLET)
                                 Surface(
                                     onClick = { vm.update { it.copy(accent = acc) } },
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (selected) accSpec.soft else MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(
-                                        if (selected) 1.6.dp else 1.dp,
-                                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                        if (selected) 2.dp else 1.dp,
+                                        if (selected) accSpec.fill else MaterialTheme.colorScheme.outlineVariant
                                     )
                                 ) {
                                     Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -408,28 +447,41 @@ fun OnboardingScreen(
                         tr("Your personal dashboard and adaptive daily plan will be created right away.", "የግል ዳሽቦርድዎና የዕለት እቅድዎ ወዲያውኑ ይዘጋጃሉ።"),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    AcademyCard(contentPadding = PaddingValues(18.dp)) {
+                    AcademyCard(
+                        contentPadding = PaddingValues(18.dp),
+                        borderColor = stepSpec.fill.copy(alpha = 0.30f)
+                    ) {
                         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            welcomeArt.coach("ill_228_boy", "onboarding_ready")?.let { cheer ->
+                                IllustrationArt(
+                                    cheer, Modifier.size(96.dp).align(Alignment.CenterHorizontally),
+                                    targetPx = 256, showHalo = false, contentDescription = null
+                                )
+                            }
                             SummaryRow(
-                                Icons.Default.School, MaterialTheme.colorScheme.primary,
+                                AcademyBoldIcons.GradCap, MaterialTheme.colorScheme.primary,
                                 tr("Learning path", "የትምህርት መስመር"),
-                                "${state.selectedLevel.shortLabel} → ${state.targetLevel.shortLabel}"
+                                "${state.selectedLevel.shortLabel} → ${state.targetLevel.shortLabel}",
+                                tone = VibrantTone.BLUE
                             )
                             SummaryRow(
-                                Icons.Default.Schedule, MaterialTheme.colorScheme.secondary,
+                                AcademyBoldIcons.Flame, MaterialTheme.colorScheme.secondary,
                                 tr("Daily goal", "የዕለት ግብ"),
-                                tr("${state.dailyGoalMinutes} min · ${state.dailyGoalMinutes * 3} XP/day", "${state.dailyGoalMinutes} ደቂቃ · ${state.dailyGoalMinutes * 3} XP/ቀን")
+                                tr("${state.dailyGoalMinutes} min · ${state.dailyGoalMinutes * 3} XP/day", "${state.dailyGoalMinutes} ደቂቃ · ${state.dailyGoalMinutes * 3} XP/ቀን"),
+                                tone = VibrantTone.GREEN
                             )
                             SummaryRow(
-                                Icons.Default.RecordVoiceOver, MaterialTheme.colorScheme.tertiary,
+                                AcademyBoldIcons.Mic, MaterialTheme.colorScheme.tertiary,
                                 tr("Model voice", "የድምፅ ተናጋሪ"),
-                                state.accent.labelEn
+                                state.accent.labelEn,
+                                tone = VibrantTone.TANGERINE
                             )
                             if (state.interests.isNotEmpty()) {
                                 SummaryRow(
-                                    Icons.Default.Interests, MaterialTheme.colorScheme.primary,
+                                    AcademyBoldIcons.Sparkles, MaterialTheme.colorScheme.primary,
                                     tr("Focus topics", "ትኩረቶች"),
-                                    state.interests.joinToString(", ")
+                                    state.interests.joinToString(", "),
+                                    tone = VibrantTone.VIOLET
                                 )
                             }
                         }
@@ -459,23 +511,29 @@ fun OnboardingScreen(
 }
 
 @Composable
-private fun OnboardingFeatureRow(icon: ImageVector, tint: Color, title: String, body: String) {
+private fun OnboardingFeatureRow(
+    icon: ImageVector, tint: Color, title: String, body: String, tone: VibrantTone? = null
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconBadge(icon = icon, tint = tint, size = 40.dp, iconSize = 20.dp, corner = 13.dp)
+        if (tone != null) VibrantIconBadge(icon, tone, size = 42.dp)
+        else IconBadge(icon = icon, tint = tint, size = 40.dp, iconSize = 20.dp, corner = 13.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
             Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun SummaryRow(icon: ImageVector, tint: Color, label: String, value: String) {
+private fun SummaryRow(
+    icon: ImageVector, tint: Color, label: String, value: String, tone: VibrantTone? = null
+) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        IconBadge(icon = icon, tint = tint, size = 38.dp, iconSize = 19.dp, corner = 12.dp)
+        if (tone != null) VibrantIconBadge(icon, tone, size = 40.dp)
+        else IconBadge(icon = icon, tint = tint, size = 38.dp, iconSize = 19.dp, corner = 12.dp)
         Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
@@ -485,7 +543,11 @@ fun FlowRowCompat(options: List<String>, selected: Set<String>, onToggle: (Strin
     @OptIn(ExperimentalLayoutApi::class)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         options.forEach { opt ->
-            FilterChip(selected = opt in selected, onClick = { onToggle(opt) }, label = { Text(opt) })
+            FilterChip(
+                selected = opt in selected, onClick = { onToggle(opt) },
+                shape = RoundedCornerShape(12.dp),
+                label = { Text(opt, fontWeight = if (opt in selected) FontWeight.ExtraBold else FontWeight.Bold) }
+            )
         }
     }
 }
@@ -515,28 +577,40 @@ fun PlacementScreen(
         },
         bottomBar = {
             if (state.result == null && state.total > 0) {
-                Surface(tonalElevation = 3.dp) {
+                AcademyBottomActionBar {
                     Row(
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        OutlinedButton(onClick = vm::prev, enabled = state.index > 0) { Text(tr("Previous", "ቀዳሚ")) }
+                        OutlineChunkyButton(
+                            text = tr("Previous", "ቀዳሚ"), onClick = vm::prev,
+                            enabled = state.index > 0, tone = VibrantTone.VIOLET
+                        )
                         if (state.index < state.total - 1) {
-                            Button(onClick = {
-                                if (q != null && q.type == com.englishmaster.academy.core.common.QuestionType.FILL_BLANK && textDraft.isNotBlank()) {
-                                    vm.answer(q.id, textDraft.trim())
-                                }
-                                vm.next()
-                            }, modifier = Modifier.weight(1f)) { Text(tr("Next", "ቀጣይ")) }
-                        } else {
-                            Button(
+                            ColorfulChunkyButton(
+                                text = tr("Next", "ቀጣይ"),
                                 onClick = {
-                                if (onApplyOnboarding == null && fromSettings && activeProfileId != null) vm.submit(activeProfileId) {}
-                                else vm.submit(null) {}
+                                    if (q != null && q.type == com.englishmaster.academy.core.common.QuestionType.FILL_BLANK && textDraft.isNotBlank()) {
+                                        vm.answer(q.id, textDraft.trim())
+                                    }
+                                    vm.next()
+                                },
+                                tone = VibrantTone.BLUE,
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else {
+                            ColorfulChunkyButton(
+                                text = tr("See my level", "ደረጃዬን አሳየኝ"),
+                                onClick = {
+                                    if (onApplyOnboarding == null && fromSettings && activeProfileId != null) vm.submit(activeProfileId) {}
+                                    else vm.submit(null) {}
                                 },
                                 enabled = !state.submitting && state.answers.size >= (state.total / 2).coerceAtLeast(5),
+                                tone = VibrantTone.GREEN,
+                                icon = AcademyBoldIcons.Trophy,
                                 modifier = Modifier.weight(1f)
-                            ) { Text(tr("See my level", "ደረጃዬን አሳየኝ")) }
+                            )
                         }
                     }
                 }
@@ -557,8 +631,11 @@ fun PlacementScreen(
                         borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(Icons.Default.WorkspacePremium, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-                            Text(tr("Your recommended starting level", "የሚመከር የመነሻ ደረጃዎ"), style = MaterialTheme.typography.titleMedium)
+                            VibrantIconBadge(AcademyBoldIcons.Trophy, VibrantTone.SUNNY, size = 62.dp, filled = true)
+                            Text(
+                                tr("Your recommended starting level", "የሚመከር የመነሻ ደረጃዎ"),
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold
+                            )
                             Text(r.recommendedLevel.shortLabel, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold)
                             Text(r.recommendedLevel.titleEn + " · " + r.recommendedLevel.titleAm, style = MaterialTheme.typography.titleMedium)
                             InfoPill(Icons.Default.Verified, tr("${r.confidencePercent}% diagnostic confidence", "${r.confidencePercent}% የምንጣራ እርግጠኝነት"))
@@ -576,7 +653,8 @@ fun PlacementScreen(
                     }
                     AcademyPrimaryButton(
                         text = tr("Start at ${r.recommendedLevel.shortLabel}", "በ${r.recommendedLevel.shortLabel} ጀምር"),
-                        icon = Icons.Default.ArrowForward,
+                        icon = AcademyBoldIcons.Play,
+                        tone = VibrantTone.GREEN,
                         onClick = {
                             if (onApplyOnboarding != null) onApplyOnboarding(r) else vm.applyResultToProfile(onFinished)
                         },

@@ -153,10 +153,16 @@ fun HomeScreen(
                                     color = brand.onHeroMuted
                                 )
                                 HeroPill(
-                                    Icons.Default.Signpost,
+                                    AcademyBoldIcons.Flag,
                                     tr("${p.currentLevel.shortLabel} → ${p.targetLevel.shortLabel}", "ግብ ${p.targetLevel.shortLabel}"),
                                     iconTint = brand.onHero
                                 )
+                                state.illustrations.coach("ill_228_boy", "home_hero_${snap.today}")?.let { heroCoach ->
+                                    IllustrationArt(
+                                        item = heroCoach, modifier = Modifier.size(46.dp), targetPx = 144,
+                                        showHalo = false, contentDescription = null
+                                    )
+                                }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -201,8 +207,8 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                HeroPill(Icons.Default.LocalFireDepartment, tr("${p.currentStreak}-day streak", "${p.currentStreak} ቀን ተከታታይ"))
-                                HeroPill(Icons.Default.Bolt, tr("${p.totalXp} total XP", "ጠቅላላ ${p.totalXp} XP"), iconTint = brand.onHero)
+                                HeroPill(AcademyBoldIcons.Flame, tr("${p.currentStreak}-day streak", "${p.currentStreak} ቀን ተከታታይ"))
+                                HeroPill(AcademyBoldIcons.Bolt, tr("${p.totalXp} total XP", "ጠቅላላ ${p.totalXp} XP"), iconTint = brand.onHero)
                                 HeroPill(Icons.Default.Schedule, formatMinutes(snap.todayStat.totalSeconds), iconTint = brand.onHero)
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -210,14 +216,14 @@ fun HomeScreen(
                                     text = if (planProgress.isEmpty) tr("Open study plan", "ዕቅድ ክፈት")
                                         else if (planProgress.allComplete) tr("Review focus plan", "እቅድ ይገምግሙ")
                                         else tr("Start focus session", "ትኩረት ጀምር"),
-                                    icon = Icons.Default.CenterFocusStrong,
+                                    icon = AcademyBoldIcons.Target,
                                     onClick = onStartFocus,
                                     modifier = Modifier.weight(1.25f).testTag("home_start_focus")
                                 )
                                 val next = snap.nextLesson
                                 HeroButton(
                                     text = tr("Open lesson", "ትምህርት"),
-                                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                                    icon = AcademyBoldIcons.BookOpen,
                                     primary = false,
                                     onClick = {
                                         if (next != null) onOpenLesson(next.id) else onOpenLevel(p.currentLevel.code)
@@ -232,15 +238,15 @@ fun HomeScreen(
                     item(key = "metrics") {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             MetricTile(
-                                tr("Reviews due", "የድግግሞሽ"), "${snap.dueReviewCount}", Icons.Default.Style,
+                                tr("Reviews due", "የድግግሞሽ"), "${snap.dueReviewCount}", AcademyBoldIcons.Cards,
                                 Modifier.weight(1f), MaterialTheme.colorScheme.secondary, onClick = onOpenFlashcards
                             )
                             MetricTile(
-                                tr("Mastered", "የተቆጣጠሩ"), "${snap.masteredWords}", Icons.Default.Psychology,
+                                tr("Mastered", "የተቆጣጠሩ"), "${snap.masteredWords}", AcademyBoldIcons.Star,
                                 Modifier.weight(1f), MaterialTheme.colorScheme.tertiary
                             )
                             MetricTile(
-                                tr("Lessons", "ትምህርቶች"), "${snap.completedLessons}", Icons.Default.TaskAlt,
+                                tr("Lessons", "ትምህርቶች"), "${snap.completedLessons}", AcademyBoldIcons.Check,
                                 Modifier.weight(1f), MaterialTheme.colorScheme.primary,
                                 subtitle = "${snap.levelCoreCompleted}/${snap.levelCoreTotal} ${p.currentLevel.shortLabel}",
                                 onClick = { onOpenLevel(p.currentLevel.code) }
@@ -324,9 +330,14 @@ fun HomeScreen(
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    FilledTonalIconButton(onClick = { onOpenLesson(lesson.id) }) {
-                                        Icon(Icons.Default.PlayArrow, contentDescription = tr("Open lesson", "ትምህርቱን ክፈት"))
-                                    }
+                                    WaveformRoundButton(
+                                        onClick = { onOpenLesson(lesson.id) },
+                                        contentDescription = tr("Open lesson", "ትምህርቱን ክፈት"),
+                                        tone = VibrantTone.LIME,
+                                        icon = AcademyBoldIcons.Play,
+                                        size = 46.dp,
+                                        testTag = "home_resume_lesson"
+                                    )
                                 }
                             }
                         }
@@ -387,7 +398,7 @@ fun HomeScreen(
                                 SunnyChunkyButton(
                                     text = tr("Play a picture round", "የስዕል ዙር ጫወት"),
                                     onClick = onOpenPictures,
-                                    icon = Icons.Default.PlayArrow,
+                                    icon = AcademyBoldIcons.Play,
                                     modifier = Modifier.fillMaxWidth().testTag("home_picture_play")
                                 )
                             }
@@ -401,7 +412,7 @@ fun HomeScreen(
                                     "እያንዳንዱን አዲስ ቃል ከስዕል ጋር ያያይዙና አንድ ጊዜ በድምፅ ይንገሩት።"
                             }
                             CharacterCoachCard(
-                                mascot = state.illustrations.mascot("home_${snap.today}"),
+                                mascot = state.illustrations.coach("ill_170_girl", "home_${snap.today}"),
                                 messageEn = tipEn,
                                 messageAm = tipAm,
                                 tone = CoachTone.TIP,
@@ -419,34 +430,22 @@ fun HomeScreen(
                     }
                     item(key = "quick_grid") {
                         val tiles = listOf(
-                            QuickSpec(Icons.Default.CalendarToday, tr("Daily challenge", "የዕለቱ ፈተና"), tr("10 Qs", "10"), MaterialTheme.colorScheme.tertiary, onOpenDaily),
-                            QuickSpec(Icons.Default.Style, tr("Flashcards", "ካርዶች"), "${snap.dueReviewCount}", MaterialTheme.colorScheme.secondary, onOpenFlashcards),
-                            QuickSpec(Icons.AutoMirrored.Filled.MenuBook, tr("Reading", "ንባብ"), null, MaterialTheme.colorScheme.primary, onOpenReading),
-                            QuickSpec(Icons.Default.Headphones, tr("Listening", "ማዳመጥ"), null, MaterialTheme.colorScheme.secondary, onOpenListening),
-                            QuickSpec(Icons.Default.RecordVoiceOver, tr("Speaking", "ንግግር"), null, MaterialTheme.colorScheme.tertiary, onOpenSpeaking),
-                            QuickSpec(Icons.Default.SportsEsports, tr("Game arcade", "ጨዋታዎች"), tr("13", "13"), MaterialTheme.colorScheme.primary, onOpenGames)
+                            QuickSpec(AcademyBoldIcons.Star, tr("Daily challenge", "የዕለቱ ፈተና"), tr("10 Qs", "10"), VibrantTone.SUNNY, onOpenDaily),
+                            QuickSpec(AcademyBoldIcons.Cards, tr("Flashcards", "ካርዶች"), "${snap.dueReviewCount}", VibrantTone.GREEN, onOpenFlashcards),
+                            QuickSpec(AcademyBoldIcons.BookOpen, tr("Reading", "ንባብ"), null, VibrantTone.BLUE, onOpenReading),
+                            QuickSpec(AcademyBoldIcons.Headphones, tr("Listening", "ማዳመጥ"), null, VibrantTone.VIOLET, onOpenListening),
+                            QuickSpec(AcademyBoldIcons.Mic, tr("Speaking", "ንግግር"), null, VibrantTone.TANGERINE, onOpenSpeaking),
+                            QuickSpec(AcademyBoldIcons.Gamepad, tr("Game arcade", "ጨዋታዎች"), tr("13", "13"), VibrantTone.CORAL, onOpenGames)
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             tiles.chunked(3).forEach { rowItems ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    val pastels = listOf(
-                                        brand.pastelLemon to brand.onPastelLemon,
-                                        brand.pastelMint to brand.onPastelMint,
-                                        brand.pastelBlue to brand.onPastelBlue,
-                                        brand.pastelLavender to brand.onPastelLavender,
-                                        brand.pastelPeach to brand.onPastelPeach,
-                                        brand.pastelBlue to brand.onPastelBlue
-                                    )
                                     rowItems.forEach { spec ->
-                                        val tileIdx = tiles.indexOf(spec).coerceAtLeast(0)
-                                        val (tileBg, tileInk) = pastels[tileIdx % pastels.size]
                                         QuickActionTile(
                                             icon = spec.icon,
                                             title = spec.title,
                                             subtitle = spec.badge,
-                                            tint = spec.tint,
-                                            containerColor = tileBg,
-                                            contentColor = tileInk,
+                                            tone = spec.tone,
                                             onClick = spec.onClick,
                                             modifier = Modifier.weight(1f)
                                         )
@@ -505,9 +504,13 @@ fun HomeScreen(
                                                 tintPastel = brand.pastelLemon
                                             )
                                         }
-                                        FilledTonalIconButton(onClick = vm::playWordOfDay, modifier = Modifier.size(44.dp)) {
-                                            Icon(Icons.Default.VolumeUp, tr("Pronounce ${w.word}", "አሰማ"))
-                                        }
+                                        WaveformRoundButton(
+                                            onClick = vm::playWordOfDay,
+                                            contentDescription = tr("Pronounce ${w.word}", "አሰማ"),
+                                            tone = VibrantTone.SUNNY,
+                                            icon = AcademyBoldIcons.Volume,
+                                            size = 44.dp
+                                        )
                                     }
                                 }
                             }
@@ -542,15 +545,13 @@ fun HomeScreen(
                                             modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
                                         )
                                     }
-                                    FilledTonalButton(
+                                    ColorfulChunkyButton(
+                                        text = tr("Focus", "ትኩረት"),
                                         onClick = onStartFocus,
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                        shape = RoundedCornerShape(12.dp)
-                                    ) {
-                                        Icon(Icons.Default.CenterFocusStrong, null, Modifier.size(16.dp))
-                                        Spacer(Modifier.width(5.dp))
-                                        Text(tr("Focus", "ትኩረት"), maxLines = 1)
-                                    }
+                                        tone = VibrantTone.TANGERINE,
+                                        icon = AcademyBoldIcons.Target,
+                                        minHeight = 42.dp
+                                    )
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 plan.tasks.forEachIndexed { idx, task ->
@@ -599,23 +600,24 @@ fun HomeScreen(
                         }
                         snap.weaknesses.take(3).forEachIndexed { idx, wk ->
                             item(key = "weak_${wk.skill.name}_${wk.topicTag}_$idx") {
+                                val wkSpec = vibrantSpec(VibrantTone.CORAL)
                                 Surface(
-                                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isDarkSurface()) 0.42f else 0.38f),
-                                    shape = RoundedCornerShape(16.dp),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.22f))
+                                    color = wkSpec.soft,
+                                    shape = RoundedCornerShape(18.dp),
+                                    border = BorderStroke(1.2.dp, wkSpec.fill.copy(alpha = 0.28f))
                                 ) {
                                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            IconBadge(wk.skill.skillIcon(), tint = MaterialTheme.colorScheme.error, size = 36.dp, iconSize = 19.dp, corner = 11.dp)
+                                            VibrantIconBadge(wk.skill.skillIcon(), VibrantTone.CORAL, size = 38.dp, filled = true)
                                             Column(Modifier.weight(1f)) {
                                                 Text(
                                                     tr("${wk.skill.labelEn} · ${wk.displayTopic}", "${wk.skill.labelAm} · ${wk.displayTopic}"),
-                                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold,
+                                                    color = wkSpec.onSoft
                                                 )
                                                 Text(
                                                     tr("${wk.occurrences} occurrences · priority ${(wk.severity * 100).toInt()}%", "${wk.occurrences} ጊዜ · ቅድሚያ ${(wk.severity * 100).toInt()}%"),
-                                                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer
+                                                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = wkSpec.onSoft
                                                 )
                                             }
                                         }
@@ -631,22 +633,16 @@ fun HomeScreen(
 
                     item(key = "footer_actions") {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedButton(
-                                onClick = onOpenFlashcards, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Icon(Icons.Default.Style, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(tr("Flashcards", "ካርዶች"))
-                            }
-                            OutlinedButton(
-                                onClick = onOpenStats, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Icon(Icons.Default.Insights, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(tr("Progress", "እድገት"))
-                            }
+                            OutlineChunkyButton(
+                                text = tr("Flashcards", "ካርዶች"), onClick = onOpenFlashcards,
+                                tone = VibrantTone.GREEN, icon = AcademyBoldIcons.Cards,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlineChunkyButton(
+                                text = tr("Progress", "እድገት"), onClick = onOpenStats,
+                                tone = VibrantTone.VIOLET, icon = AcademyBoldIcons.Trophy,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
                 }
@@ -659,6 +655,6 @@ private data class QuickSpec(
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val title: String,
     val badge: String?,
-    val tint: Color,
+    val tone: VibrantTone,
     val onClick: () -> Unit
 )
