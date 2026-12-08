@@ -102,30 +102,34 @@ dependency resolution (`google()` + `mavenCentral()`).
 
 Or open the repository root in **Android Studio Ladybug or newer** and run `app` (min SDK 26 / Android 8.0+).
 
-> **Build & test status (`1.2.0`, `versionCode = 3`):** the Arena authoring sandbox has no Android SDK and blocks
+> **Build & test status (`1.3.0`, `versionCode = 4`):** the Arena authoring sandbox has no Android SDK and blocks
 > Google/Maven downloads, so all SDK-dependent verification runs on [GitHub Actions](.github/workflows/android.yml).
-> Run [`47937132587`](https://github.com/surafel5509-del/XLearning/actions/runs/47937132587) (`f285f4b`) is **ALL GREEN**
-> with **0 check-run annotations**: static/asset verification (10s), `:app:assembleDebug` (3m45s),
-> `:app:testDebugUnitTest` (**58/58 tests in 1m14s**: 43 pure-JVM domain incl. 6 `FocusSessionPlannerTest` +
-> 6 `BackupManagerTest` + 2 full-seed `PackagedSeedIntegrationTest` + 1 real-`MainActivity` cold-import → onboarding →
-> double-tap **Start learning** test + 2 all-routes (incl. `Routes.FOCUS`) / wide-`NavigationRail` smoke tests +
-> 3 six-palette WCAG/live-Settings theme tests + 1 end-to-end `FocusAndHubsWorkflowTest`), `:app:lintDebug`
-> (`abortOnError = true`, **0 errors**, 1m47s), and `:app:assembleRelease` (R8 + resource shrinking, 2m52s).
+> Run [`48076045385`](https://github.com/surafel5509-del/XLearning/actions/runs/48076045385) (`9fe863f`) is **ALL GREEN**
+> with **0 error annotations**: static/asset verification (13s), offline-cached Robolectric SDK staging +
+> `:app:assembleDebug` (4m43s), `:app:testDebugUnitTest` (**69/69 tests in 1m38s**: 49 pure-JVM domain incl.
+> 6 `FocusSessionPlannerTest` + 6 `PictureQuizPlannerTest`; 6 `BackupManagerTest` + 2 `PackagedSeedIntegrationTest` +
+> 3 `IllustrationCatalogIntegrationTest` covering all 269 shipped / 5 excluded uploads; 2 `PictureStudioWorkflowTest`
+> browse-A–Z/X & 8-round quiz/XP/bound-SRS/replay tests; 1 real-`MainActivity` cold-import → onboarding → double-tap
+> **Start learning** test; 2 all-routes incl. Focus + 4 Picture Studio routes / wide-`NavigationRail` smoke tests;
+> 3 six-palette WCAG/live-Settings incl. Reduce Motion theme tests; 1 `FocusAndHubsWorkflowTest`), `:app:lintDebug`
+> (`abortOnError = true`, **0 errors**, 2m38s), and `:app:assembleRelease` (R8 + resource shrinking, 3m47s).
 > `:app:connectedDebugAndroidTest` still requires an emulator or physical device. Full evidence, issues fixed along the
-> way, and reproduction commands: [docs/VERIFICATION.md](docs/VERIFICATION.md). (v1.1.0 green run:
+> way, and reproduction commands: [docs/VERIFICATION.md](docs/VERIFICATION.md). (Earlier green runs: v1.2.0
+> [`47937132587`](https://github.com/surafel5509-del/XLearning/actions/runs/47937132587), v1.1.0
 > [`47897565588`](https://github.com/surafel5509-del/XLearning/actions/runs/47897565588).)
 
 ### Install the verified CI APK
 
-1. Open [Actions run `47937132587`](https://github.com/surafel5509-del/XLearning/actions/runs/47937132587) →
-   **Artifacts** → download **`apks-schemas-and-reports`** (106,929,061 bytes zipped, 14-day retention, expires
-   `2026-12-21T22:53:54Z`) and unzip it.
+1. Open [Actions run `48076045385`](https://github.com/surafel5509-del/XLearning/actions/runs/48076045385) →
+   **Artifacts** → download **`apks-schemas-and-reports`** (156,034,433 bytes zipped,
+   `sha256:bf23faf1431f008977eae25d95d16d64bf6a2b2177f75ba347ac60c78ade03ea`, 14-day retention, expires
+   `2026-12-22T14:11:50Z`) and unzip it (or run `gh run download 48076045385 -n apks-schemas-and-reports`).
 2. Install **`app-debug.apk`** (already debug-signed): copy it to your Android 8.0+ phone and tap it (allow install
    from your file manager/browser when prompted), or run `adb install -r app-debug.apk`.
-   `versionCode = 3` upgrades an earlier `1.1.0-debug (2)` or `1.0.0-debug (1)` install in place without touching Room
-   data. If you previously installed a release-signed build (without `.debug` in its application ID), Android requires
-   uninstalling that build before installing the debug APK (or signing `app-release-unsigned.apk` with the same
-   release key instead).
+   `versionCode = 4` upgrades an earlier `1.2.0-debug (3)`, `1.1.0-debug (2)` or `1.0.0-debug (1)` install in place
+   without touching Room data. If you previously installed a release-signed build (without `.debug` in its application
+   ID), Android requires uninstalling that build before installing the debug APK (or signing
+   `app-release-unsigned.apk` with the same release key instead).
 
 ## Offline checks (no Android SDK required)
 

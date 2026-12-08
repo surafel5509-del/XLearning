@@ -8,10 +8,75 @@ This document separates **checks executed on real Gradle + Android SDK 35 (GitHu
 Workflow: [`.github/workflows/android.yml`](../.github/workflows/android.yml) on `ubuntu-latest` (JDK 17 Temurin,
 preinstalled Android SDK + `platforms;android-35` / `build-tools;35.0.0`, `gradle/actions/setup-gradle@v5`).
 Each Gradle step runs through `tools/ci_run_gradle.sh`, which retries **only** transient Maven transport errors
-(3 attempts, 60s connect / 120s socket timeout) and surfaces Kotlin/KSP, JUnit XML, Android Lint XML, and Gradle
-root-cause diagnostics as escaped GitHub check-run annotations.
+including HTTP 429 / 5xx (up to 4 attempts with 20s / 40s / 60s backoff, 60s connect / 120s socket timeout) and
+surfaces Kotlin/KSP multi-line errors, raw JUnit bootstrap messages + recent `[XL-STEP]` markers, Android Lint XML,
+and Gradle root causes as escaped GitHub check-run annotations. A once-per-minute heartbeat (`::notice::`) captures
+a `jstack` of `GradleWorkerMain` (`"main"` frames first) after 2 minutes on a single test and stops a stalled run at
+3 minutes. Robolectric runs fully **offline** (`robolectric.offline=true`) from `app/build/robolectric/offline`,
+staged from two independent Gradle configurations (`robolectricAndroidAll34` = `14-robolectric-10818077-i7`,
+`robolectricAndroidAll35` = `15-robolectric-12650502-i7`) and cached via `actions/cache@v4`; version-keyed inputs +
+size checks (>50 MB per jar) let `stageRobolectricAndroidAll` skip repository resolution entirely on cache hits.
 
-### Latest: v1.2.0 (versionCode 3) — Guided Focus Sessions, redesigned hubs, analytics & six-palette Material 3
+### Latest: v1.3.0 (versionCode 4) — Tactile EdTech redesign + offline Picture Studio (274 uploads: 269 shipped, 5 excluded)
+
+Run [`48076045385`](https://github.com/surafel5509-del/XLearning/actions/runs/48076045385) (`9fe863f`, branch
+`arena/0a2fd069-xlearning`, 2026-12-08 13:58:45–14:12:03 UTC) — **ALL GREEN**
+(`static-and-assets` 13s / check-run `147511205025`; `gradle-build-test-lint` 13m15s / check-run `147511204831`;
+0 error annotations; only a runner notice that `actions/cache@v4` targets Node 20 and runs on forced Node 24).
+Hard per-step bounds remain 15 / 12 / 12 / 15 min inside the 45-minute job.
+
+| Step | Result | Scope |
+|---|---|---|
+| `static-and-assets` | **PASS (13s)** | `tools/static_audit.py` rules 1–10 + import checks (`files=126 enums=42 ctors=328 issues=0`) + `tools/verify_packaged_assets.py` (`shards=25 vocab=14615 questions=1294 mp3=2724 errors=0`) |
+| Robolectric SDK cache | **PASS** | Restored both offline instrumented SDK 34 & 35 jars; zero runtime `repo1.maven.org` fetches |
+| `:app:stageRobolectricAndroidAll :app:assembleDebug` | **PASS (4m43s)** | Kotlin 2.1.10 + Compose + KSP Room v1 + AAPT2 across Picture Studio, 269 bundled illustrations (~25 MB, 8 category subdirs), tactile design system, six palettes & Reduce Motion; `versionName=1.3.0-debug`, `versionCode=4` |
+| `:app:testDebugUnitTest` | **PASS (1m38s, 69/69 tests)** | **49 pure-JVM domain** (43 existing + 6 `PictureQuizPlannerTest`) + **11 Robolectric data/backup/catalog** (6 `BackupManagerTest` + 2 `PackagedSeedIntegrationTest` + 3 `IllustrationCatalogIntegrationTest`) + **9 Compose/Robolectric shell, route, Focus, Picture Studio & theme tests** (breakdown below) |
+| `:app:lintDebug` | **PASS (2m38s, 0 errors)** | `abortOnError = true`, `warningsAsErrors = false`; non-fatal lint warnings remain reported in `lint-results-debug.*` |
+| `:app:assembleRelease` | **PASS (3m47s)** | Unsigned release build (`1.3.0`, `versionCode=4`) with R8 full-mode + `shrinkResources` |
+| Upload artifacts | **PASS (7s)** | Artifact `apks-schemas-and-reports` (ID `16176415251`) uploaded at `2026-12-08T14:11:57Z` |
+
+**v1.3.0 test additions & upgrades (all 69 passing on `48076045385`; all Robolectric suites pinned to `@Config(sdk = [34])`):**
+- `PictureQuizPlannerTest` (6 pure-JVM, registered in `tools/jvm_harness/JvmTestRunner.kt`): hypernym/member
+  (`bird`, `fish`) & lookalike `choiceGroup` exclusion while allowing distinct specific birds; all primary targets
+  build deterministic 4-option mutually compatible grids; primary-only pool excludes variants, mascots, decor &
+  unshipped files; ABCD & verified digits (`0,2,4,5,6,7,8,9`) follow `conceptOrder` with X final (24th); target
+  selection prefers unused + unmastered concepts and survives `Int.MIN_VALUE` seeds; deterministic bounded XP
+  scoring (8/8 = 24 XP) and mascot/star reward selection.
+- `IllustrationCatalogIntegrationTest` (3 Robolectric against merged app assets): loads all **269** shipped files in
+  recorded order while excluding the 5 unsafe/stock uploads (rifle #85, radiation #237, Shutterstock #267/#268/#272);
+  verifies A–Z, digits, sense-checked `wordId` bindings (132/132 exist in packaged vocab; unbound concepts stay
+  `null`) and full distractor pools; checks power-of-two bitmap sampling and rejects `..`, backslash, `//`, leading
+  `/`, non-`illustrations/` paths, and missing assets.
+- `PictureStudioWorkflowTest` (2 Compose, `w390dp-h844dp`, `NATIVE` graphics, `PAUSED` looper, `autoAdvance=false`):
+  (a) plays all **8 rounds** of an `animals` quiz against real in-memory Room + bundled catalog/seed, locks answers
+  after selection, checks reveal/Continue, verifies exactly one `PICTURE_QUIZ` activity + persisted XP, asserts Room
+  `vocab_progress` keys equal **only** the sense-checked bound targets (unbound targets never invent `wordId`s),
+  waits out the finite 850 ms celebration, scrolls `picture_result_root` to `picture_play_again`, and verifies replay
+  resets to session 2 round 0 before clean shutdown; (b) scrolls `picture_category_root` (`abcd`) with single-shot
+  `performScrollToIndex` to index 23 (`ill_036_letter_x`, 24th primary), opens X, and verifies the anchor phrase
+  `"X is the last sound in box."` with box #239 kept `FINAL`.
+- `NavigationRoutesSmokeTest` (2): adds all **4 Picture Studio routes** (category browser + quiz for category &
+  mixed) to the every-destination real-VM/Room/seed traversal alongside the wide `960×720dp` `NavigationRail` trip.
+- `ThemeDesignSystemTest` (3): retains all 6 palettes × light/dark WCAG AA + pastel/on-pastel (`≥ 4.5:1`) & CEFR
+  checks, and drives live `SettingsScreen` (`settings_root_list` + `awaitDisplayedWithScroll`) across
+  `theme_mode_DARK` → `palette_EMERALD_SCHOLAR` → `palette_VIOLET_NOVA` → `palette_CRIMSON_ROSE` →
+  `reduce_motion_switch` → `theme_mode_LIGHT`, awaiting applied `ColorScheme` and DataStore persistence.
+- Existing `FocusAndHubsWorkflowTest` (1), `MainActivityStartLearningTest` (1), `BackupManagerTest` (6),
+  `PackagedSeedIntegrationTest` (2), and all 43 earlier pure-JVM domain tests continue to pass.
+
+**APKs & reports (`48076045385`):** open the run page → **Artifacts** → `apks-schemas-and-reports`
+([API zip URL](https://api.github.com/repos/surafel5509-del/XLearning/actions/artifacts/16176415251/zip)):
+- Zipped size: **156,034,433 bytes**; digest: `sha256:bf23faf1431f008977eae25d95d16d64bf6a2b2177f75ba347ac60c78ade03ea`;
+  retention 14 days (expires `2026-12-22T14:11:50Z`).
+- Contains `app-debug.apk` (`com.englishmaster.academy.debug`, debug-signed, installable directly),
+  `app-release-unsigned.apk` (R8-shrunk; sign with your release keystore), JUnit XML/HTML, `lint-results-debug.*`,
+  exported `app/schemas/`, and `/tmp/gradle-*.log`.
+- `adb install -r app-debug.apk` upgrades `1.2.0-debug (3)` / `1.1.0-debug (2)` / `1.0.0-debug (1)` in place
+  (`versionCode = 4`, Room v1 unchanged; `reduce_motion` defaults to `false` in DataStore and is included in backups).
+  Switching between a self-signed release (`com.englishmaster.academy`) and CI debug (`.debug` suffix) still requires
+  uninstalling the other package first.
+
+### Previous: v1.2.0 (versionCode 3) — Guided Focus Sessions, redesigned hubs, analytics & six-palette Material 3
 
 Run [`47937132587`](https://github.com/surafel5509-del/XLearning/actions/runs/47937132587) (`f285f4b`, branch
 `arena/0a2fd069-xlearning`, 2026-12-07 22:43:50–22:54:04 UTC) — **ALL GREEN**
@@ -60,7 +125,7 @@ Run [`47937132587`](https://github.com/surafel5509-del/XLearning/actions/runs/47
   unchanged). Switching between a self-signed release (`com.englishmaster.academy`) and CI debug (`.debug` suffix) still
   requires uninstalling the other package first.
 
-### Previous: v1.1.0 (versionCode 2) — Start-learning crash fix + professional UI/theme upgrade
+### Earlier: v1.1.0 (versionCode 2) — Start-learning crash fix + professional UI/theme upgrade
 
 Run [`47897565588`](https://github.com/surafel5509-del/XLearning/actions/runs/47897565588) (`5a27106`, branch
 `arena/0a2fd069-xlearning`, 2026-12-07 19:02–19:15 UTC) — **ALL GREEN**
@@ -118,6 +183,41 @@ Run [`47858984057`](https://github.com/surafel5509-del/XLearning/actions/runs/47
 `assembleDebug`, 45 tests, and `lintDebug` before `assembleRelease` was added.
 
 ### Real defects caught & fixed by executable tests/CI (not hypothetical)
+- **v1.3.0 Picture Studio + tactile redesign (`951d263` … `9fe863f`, green run `48076045385`):**
+  - **Illustration pipeline & planner:** shallow CI checkouts (`fetch-depth: 1`) broke `git diff-tree`-based upload
+    discovery → `recorded_items` in `tools/illustrations/catalog_spec.py`; equal `bird_member` groups blocked valid
+    distinct specific-bird distractors (`toucan` + `pigeon`) → `hypernymMemberGroups` allows distinct members while
+    still blocking hypernym ↔ member (`bird`/`fish`) pairs; Python simulation over all 205 primaries verified full
+    4-option grids (minimum compatible pool 7, `zero`).
+  - **M3 / Foundation 1.7 compile contracts (runs `48029994202`, `48030856069`, `48047198659`):** BOM `2024.12.01`
+    has no `material.ripple.ripple` or `sheetGesturesEnabled` → removed / `ModalBottomSheet(skipPartiallyExpanded = true)`
+    with explicit `rememberModalBottomSheetState` import (guarded by `static_audit.py` `IMPORT_RULES`);
+    `ElevatedCard(onClick…)` + non-composable `ListItemDefaults.colors` → `Card` + hoisted colors; Foundation 1.7
+    `clickable(interactionSource = …)` requires `indication =` → `indication = null` + audit rule 9.
+  - **Robolectric NATIVE + `autoAdvance=false` scroll & click pitfalls (`48034194155`…`48069329069`):** both
+    `performScrollToNode` (lazy `picture_category_root`) and `performScrollTo` (regular `picture_result_root` &
+    Settings) can park the main thread; replaced with single-shot `performScrollToIndex` + wall-bounded waits and
+    `awaitDisplayedWithScroll` (clamped `ScrollBy` on the actual scroll-owner node at/under `rootTag`, touch-swipe
+    fallback, step + 12s wall cap). `ChunkyButton` originally placed `testTag` on the spring-offset inner face (zero
+    reported bounds off-screen) → sized outer `Box` now owns **both** `testTag` and `clickable(role = Role.Button)`.
+    After manual scroll under NATIVE graphics, touch `performClick()` / root `click(offset)` did not deliver clicks
+    despite valid in-window bounds + `OnClick` → `clickAtBoundsCenter` verifies `OnClick` + non-zero in-window center
+    and invokes `SemanticsActions.OnClick` directly.
+  - **Replay race in `PictureQuizViewModel`:** `startNewSession(false)` silently returned while `advancing` / save was
+    active; now `finishSession` tracks `saveJob` and replay queues at most one continuation (`replayPending`) behind
+    `saveJob.join()` via `launchJob`, so a quick **Play again** tap is never dropped.
+  - **Robolectric runtime Maven Central HTTP 429 (`48053361574`, `48054431758`, `48055452462`, `48056666323`,
+    `48067677955`):** `setup-gradle` does not cache Robolectric's own `~/.m2` downloads; `SdkPicker` requires **both**
+    `14-robolectric-10818077-i7` (test SDK 34) and `15-robolectric-12650502-i7` (`compileSdk = 35`); one shared Gradle
+    configuration silently dropped SDK 34 via single-version conflict resolution → split into two configurations,
+    preserved raw JUnit bootstrap errors instead of masking them as `test failed`, and added the size-verified
+    `actions/cache` offline directory so warm runs perform zero SDK-jar network calls.
+  - **Android Lint (`48071261045`, `48073764268`):** 3 `ProduceStateDoesNotAssignValue` errors (including false
+    positives on local-then-assign around suspend branches in Compose 1.7's detector) → quiz result reuses
+    `rememberIllustrationSnapshot()`, and illustration snapshot/bitmap hooks use keyed
+    `remember(mutableStateOf(peek(...)))` + `LaunchedEffect` (also swapping LRU-cached bitmaps synchronously when
+    Lazy rows recycle) → **0 lint errors** on `48076045385`. `static_audit.py` rule 10 guards future `produceState`
+    blocks locally.
 - **v1.2.0 expansion (`e110b00` → `e2e9c70` → `f285f4b`, runs `47935248400` / `47936017773` / `47937132587`):**
   - `e110b00` (`47935248400`) failed `:app:compileDebugKotlin` in 2m39s with three root causes: inside `ProgressRing`'s
     `Canvas`, `size` resolved to `DrawScope.size` (`Size(size.width - strokePx, ...)` → disambiguated with `this.size` +
@@ -214,40 +314,50 @@ PYTHONPATH=tools/content_pipeline tools/.venv/bin/python tools/verify_packaged_a
 - The single warning groups 323 intentional Amharic lint notes (English target forms quoted inside Amharic teaching
   notes, e.g. `There is/There are`, `trousers, shoes, glasses`). JSON report: `tools/content_pipeline/output/packaged_assets_report.json`.
 
-### 2.2 Pure-JVM domain tests — **PASS in CI (43/43)** (no local `kotlinc` in this sandbox session)
+### 2.2 Pure-JVM domain tests — **PASS in CI (49/49)** (no local `kotlinc` in this sandbox session)
 
 `tools/run_jvm_tests.sh` compiles `core/common`, `domain` (zero `kotlinx.serialization` / Android imports), and
 `app/src/test/.../domain/*Test.kt` when standalone `kotlinc` + JDK 17 are available; this session's sandbox had no
-`kotlinc` or cached `tools/content_pipeline/cache/tools/kotlinc`, so the **same 43 pure-JVM tests** ran under real
-Gradle JUnit4 + Truth in `:app:testDebugUnitTest` on run `47937132587` (**43/43 PASS**; earlier 37/37 also passed via
-`tools/run_jvm_tests.sh` in the v1.1.0 session). `FocusSessionPlannerTest` is registered in
-`tools/jvm_harness/JvmTestRunner.kt` (`classNames`) and uses only assertions supported by both real Truth 1.4.4 and
-`MiniTruth`.
+`kotlinc` or cached `tools/content_pipeline/cache/tools/kotlinc` (`run_jvm_tests.sh` exits 2), so the **same 49
+pure-JVM tests** ran under real Gradle JUnit4 + Truth in `:app:testDebugUnitTest` on run `48076045385`
+(**49/49 PASS**; earlier 37/37 also passed via `tools/run_jvm_tests.sh` in the v1.1.0 session).
+`FocusSessionPlannerTest` and `PictureQuizPlannerTest` are registered in `tools/jvm_harness/JvmTestRunner.kt`
+(`classNames`) and use only assertions supported by both real Truth 1.4.4 and `MiniTruth`.
 Suites: `SpacedRepetitionEngineTest` (7), `AnalyticsEngineTest` (6), `PlacementAndReadabilityTest` (7),
-`GameEngineTest` (6), `SearchUtilsTest` (3), `TranslatorWritingTutorTest` (8), `FocusSessionPlannerTest` (6).
+`GameEngineTest` (6), `SearchUtilsTest` (3), `TranslatorWritingTutorTest` (8), `FocusSessionPlannerTest` (6),
+`PictureQuizPlannerTest` (6).
 
-### 2.3 Static cross-check, packaged assets & resource/catalog audits — **PASS (v1.2.0)**
+### 2.3 Static cross-check, illustration catalog, packaged assets & resource audits — **PASS (v1.3.0)**
 ```bash
 python3 tools/static_audit.py
-# [static_audit] files=114 enums=35 ctors=308 issues=0   (re-run at f285f4b)
+# [static_audit] files=126 enums=42 ctors=328 issues=0   (re-run at 9fe863f)
+
+python3 tools/illustrations/organize_illustrations.py --verify
+# Illustrations OK: 274 uploads = 269 shipped + 5 excluded | A-Z=26 | digits=0,2,4,5,6,7,8,9 | quiz concepts=205 | sense-checked dictionary words=132
 
 python3 -m pip install --quiet --target /tmp/asset_verify_deps espeakng_loader==0.2.4
 PYTHONPATH=/tmp/asset_verify_deps:tools/content_pipeline python3 tools/verify_packaged_assets.py
 # [packaged-assets] PASS shards=25 vocab=14615 questions=1294 mp3=2724 (42.23 MB) amharicLintNotes=323 errors=0
+
+bash -n tools/ci_run_gradle.sh
 ```
-Also verified locally at `f285f4b`: all **15/15 XML files** parse; `AndroidManifest.xml` declares no `INTERNET`
-permission (`RECORD_AUDIO`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE` only); `git diff --check` clean;
-every `Icons.Default|Filled|Outlined.*` used across changed files matches `MaterialIconsOutlined-Regular.codepoints`
-(avoiding non-existent `Target`, `StickyNote2`, `HistoryBookmark`); Python WCAG sRGB-linear check across all
-6 palettes × light/dark = **0 contrast failures** (also enforced by `ThemeDesignSystemTest` in CI);
-`gradle/libs.versions.toml` = `versionCode = "3"`, `versionName = "1.2.0"`. AAPT2 + Kotlin + JUnit/Robolectric +
-Android Lint + R8 all passed on [`47937132587`](https://github.com/surafel5509-del/XLearning/actions/runs/47937132587).
+Also verified locally during v1.3.0: all **132/132** sense-checked `wordId` bindings resolve to packaged vocab rows
+and all **58/58** primary items with `hasBundledAudioUs` resolve to packaged US MP3s; all **26** letters ship (X =
+24th primary `ill_036_letter_x`, `wordId = null`, anchor `box` #239 `FINAL`); `AndroidManifest.xml` declares no
+`INTERNET` permission; `git diff --check` clean; WCAG contrast across all 6 palettes × light/dark including
+pastel/on-pastel pairs (`≥ 4.5:1`) is enforced by `ThemeDesignSystemTest`; `gradle/libs.versions.toml` =
+`versionCode = "4"`, `versionName = "1.3.0"`. AAPT2 + Kotlin + 69/69 JUnit/Robolectric + Android Lint (0 errors) +
+R8 all passed on [`48076045385`](https://github.com/surafel5509-del/XLearning/actions/runs/48076045385) (`9fe863f`;
+any later `docs/VERIFICATION.md`-only commit leaves app/build/CI sources unchanged from that verified tree).
 
 ## 3. Still NOT executed (require emulator / device / signing)
 
 - `./gradlew :app:connectedDebugAndroidTest` (`OfflineBundleInstrumentedTest`: no-INTERNET permission check,
   `openFd` + gzip magic on packaged shards & MP3s, on-device in-memory seed import/search/decks).
-- Manual device checks: Focus Session timer/background-resume behavior on physical devices; installed offline Android TTS voice playback & unavailable-voice snackbar; system TTS settings
+- Manual device checks: Picture Studio scrolling / 24 MiB bitmap-cache memory behavior on low-RAM API 26–28 devices,
+  letter-X & anchor-phrase TTS playback, tactile press springs with Reduce Motion ON vs OFF, and real touch taps
+  after scrolling result/settings screens; Focus Session timer/background-resume behavior on physical devices;
+  installed offline Android TTS voice playback & unavailable-voice snackbar; system TTS settings
   intent; on-device vs offline-unverified SpeechRecognizer fallback & mic-permission denial; boot/app-update reminder
   rescheduling; SAF export/import & `FileProvider` share sheet on OEM devices; signed release APK / Play App Bundle.
 - Committing KSP-generated `app/schemas/1.json` into version control once exported from a local/CI build (currently
