@@ -250,6 +250,8 @@ IMPORT_RULES = {
     "TextDecoration": "androidx.compose.ui.text.style.TextDecoration",
     "KeyboardOptions": "androidx.compose.foundation.text.KeyboardOptions",
     "KeyboardActions": "androidx.compose.foundation.text.KeyboardActions",
+    "ModalBottomSheet": "androidx.compose.material3.ModalBottomSheet",
+    "rememberModalBottomSheetState": "androidx.compose.material3.rememberModalBottomSheetState",
 }
 
 
