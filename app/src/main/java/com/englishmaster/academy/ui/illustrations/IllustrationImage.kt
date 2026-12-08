@@ -16,8 +16,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -78,27 +78,29 @@ fun rememberIllustrationServices(): IllustrationUiServices {
 @Composable
 fun rememberIllustrationSnapshot(): IllustrationCatalogSnapshot {
     val services = rememberIllustrationServices()
-    val state by produceState(initialValue = services.catalog.peek(), services) {
-        // Compute into a local, then assign `value` unconditionally (Compose ProduceStateDoesNotAssignValue lint).
-        val current = value
-        val loaded = if (current.isReady || current.error != null) current else services.catalog.load()
-        value = loaded
+    // Keyed state resets synchronously to any preloaded snapshot; LaunchedEffect loads at most once per
+    // services instance (IllustrationCatalog.load() is itself memoized on a single Deferred).
+    val state = remember(services) { mutableStateOf(services.catalog.peek()) }
+    LaunchedEffect(services) {
+        val current = state.value
+        if (!current.isReady && current.error == null) {
+            state.value = services.catalog.load()
+        }
     }
-    return state
+    return state.value
 }
 
 @Composable
 fun rememberIllustrationBitmap(assetPath: String?, targetPx: Int = 512): Bitmap? {
     val services = rememberIllustrationServices()
-    val state = produceState<Bitmap?>(
-        initialValue = assetPath?.let { services.bitmaps.peek(it, targetPx) },
-        key1 = assetPath,
-        key2 = targetPx,
-        key3 = services.bitmaps
-    ) {
+    // Keying remember on (assetPath, targetPx, cache) swaps in any LRU-cached bitmap during composition,
+    // avoiding a one-frame stale image when Lazy rows recycle across concepts.
+    val state = remember(assetPath, targetPx, services.bitmaps) {
+        mutableStateOf(assetPath?.let { services.bitmaps.peek(it, targetPx) })
+    }
+    LaunchedEffect(assetPath, targetPx, services.bitmaps) {
         val path = assetPath
-        val loaded = if (path.isNullOrBlank()) null else services.bitmaps.load(path, targetPx)
-        value = loaded
+        state.value = if (path.isNullOrBlank()) null else services.bitmaps.load(path, targetPx)
     }
     return state.value
 }
