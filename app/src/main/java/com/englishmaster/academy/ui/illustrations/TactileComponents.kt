@@ -110,13 +110,21 @@ fun ChunkyButton(
     val inkColor = if (active) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
     val baseColor = if (active) lipColor else MaterialTheme.colorScheme.outlineVariant
 
+    // Sized root owns BOTH testTag + clickable(OnClick/Role.Button) so accessibility & UI tests see one
+    // non-zero-bounds button; the inner face only animates press travel while sharing `interaction`.
     Box(
         modifier = modifier
             .heightIn(min = minHeight + depth)
             .padding(bottom = depth)
-            // Tag the sized component root (face + lip), not the spring-offset inner face which can report
-            // zero LayoutCoordinates bounds while off-screen in scroll containers under Robolectric NATIVE.
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .clip(shape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = active,
+                role = Role.Button,
+                onClick = onClick
+            )
     ) {
         Box(
             Modifier
@@ -132,13 +140,6 @@ fun ChunkyButton(
                 .offset(y = travel)
                 .clip(shape)
                 .background(faceColor)
-                .clickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    enabled = active,
-                    role = Role.Button,
-                    onClick = onClick
-                )
                 .padding(horizontal = 18.dp, vertical = 13.dp),
             contentAlignment = Alignment.Center
         ) {
