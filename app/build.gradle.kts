@@ -89,6 +89,28 @@ android {
                 test.testLogging {
                     events("passed", "failed", "skipped")
                 }
+                // Deterministic single-line markers let ci_run_gradle.sh's live heartbeat pinpoint any hung test
+                // even when Actions kills the step at timeout-minutes (before JUnit XML / post-step parsers run).
+                if (System.getenv("CI") == "true") {
+                    test.addTestListener(object : org.gradle.api.tasks.testing.TestListener {
+                        override fun beforeSuite(suite: org.gradle.api.tasks.testing.TestDescriptor) = Unit
+                        override fun afterSuite(
+                            suite: org.gradle.api.tasks.testing.TestDescriptor,
+                            result: org.gradle.api.tasks.testing.TestResult
+                        ) = Unit
+                        override fun beforeTest(d: org.gradle.api.tasks.testing.TestDescriptor) {
+                            if (d.className != null) println("[XL-TEST] START ${d.className}#${d.name}")
+                        }
+                        override fun afterTest(
+                            d: org.gradle.api.tasks.testing.TestDescriptor,
+                            result: org.gradle.api.tasks.testing.TestResult
+                        ) {
+                            if (d.className != null) {
+                                println("[XL-TEST] END ${d.className}#${d.name} ${result.resultType} (${result.testCount} tests, ${result.failedTestCount} failed)")
+                            }
+                        }
+                    })
+                }
             }
         }
         animationsDisabled = true

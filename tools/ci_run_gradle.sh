@@ -5,6 +5,58 @@ set -uo pipefail
 
 LOG="${GRADLE_STEP_LOG:-/tmp/gradle-step.log}"
 NETWORK_RE='Could not (download|GET|HEAD|resolve all files for configuration)|Read timed out|Connect timed out|Connection reset|Premature end of Content-Length|Received status code 50[0-9]|Unable to resolve host'
+: > "$LOG"
+HEARTBEAT_PID=""
+if [ "${CI:-}" = "true" ]; then
+    # GitHub check-runs surface up to ~10 notices per step: emit at most 9 minute-spaced heartbeats so a hung
+    # Gradle/test step still reveals its active task, last started test & passed/failed counts before step kill.
+    (
+        for beat in 1 2 3 4 5 6 7 8 9; do
+            sleep 60
+            python3 - "$LOG" "$beat" "$@" <<'PY' || break
+import re
+import sys
+from pathlib import Path
+
+log_file, beat, task_args = Path(sys.argv[1]), sys.argv[2], " ".join(sys.argv[3:])
+text = log_file.read_text(encoding="utf-8", errors="replace") if log_file.exists() else ""
+lines = [l.strip() for l in text.splitlines() if l.strip()]
+starts = [l for l in lines if l.startswith("[XL-TEST] START ")]
+ends = [l for l in lines if l.startswith("[XL-TEST] END ")]
+tasks = [l for l in lines if l.startswith("> Task ")]
+diags = [l for l in lines if l.startswith(("e: ", "FAILURE:", "BUILD FAILED", "BUILD SUCCESSFUL"))]
+if diags and diags[-1].startswith(("FAILURE:", "BUILD FAILED", "BUILD SUCCESSFUL")):
+    sys.exit(0)
+
+def esc(v: str) -> str:
+    return v.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+ended_names = {l.split()[2] for l in ends}
+active = [l.split()[2] for l in starts if l.split()[2] not in ended_names]
+failed = sum(1 for l in ends if " FAILED" in l)
+msg = (
+    f"[heartbeat {beat}m] {task_args} | task={tasks[-1][7:] if tasks else '(configuring)'}"
+    f" | started={len(starts)} ended={len(ends)} failed={failed}"
+    f" | active={', '.join(active[-3:]) or '(none)'}"
+    f" | lastEnd={ends[-1][13:][:180] if ends else '(none)'}"
+    f" | tail={' // '.join(lines[-2:])[:220]}"
+)
+print("::notice::" + esc(msg))
+PY
+        done
+    ) &
+    HEARTBEAT_PID=$!
+fi
+stop_heartbeat() {
+    if [ -n "$HEARTBEAT_PID" ]; then
+        kill "$HEARTBEAT_PID" 2>/dev/null || true
+        pkill -P "$HEARTBEAT_PID" 2>/dev/null || true
+        wait "$HEARTBEAT_PID" 2>/dev/null || true
+        HEARTBEAT_PID=""
+    fi
+}
+trap stop_heartbeat EXIT
+
 status=1
 for attempt in 1 2 3; do
     ./gradlew --no-daemon --stacktrace --console=plain \
@@ -13,6 +65,7 @@ for attempt in 1 2 3; do
         "$@" 2>&1 | tee "$LOG"
     status=${PIPESTATUS[0]}
     if [ "$status" -eq 0 ]; then
+        stop_heartbeat
         exit 0
     fi
     # Retry ONLY transient repository/transport failures, never compiler errors or test/lint failures.
@@ -23,6 +76,7 @@ for attempt in 1 2 3; do
     fi
     break
 done
+stop_heartbeat
 
 python3 - "$LOG" <<'PY'
 import html
