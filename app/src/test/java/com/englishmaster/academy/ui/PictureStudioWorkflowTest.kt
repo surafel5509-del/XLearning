@@ -3,7 +3,6 @@ package com.englishmaster.academy.ui
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -167,7 +166,7 @@ class PictureStudioWorkflowTest {
                     "before=(phase=${beforeClick.phase}, session=${beforeClick.sessionNumber}, " +
                     "saving=${beforeClick.saving}, advancing=${vm.isAdvancing})"
             )
-            compose.onNodeWithTag("picture_play_again").assertHasClickAction().performClick()
+            compose.clickAtBoundsCenter("picture_play_again")
             compose.awaitCondition(
                 "replay resets round state (after click: phase=${vm.state.value.phase}, " +
                     "session=${vm.state.value.sessionNumber}, results=${vm.state.value.results.size}, " +

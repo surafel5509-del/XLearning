@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -171,6 +172,28 @@ fun ComposeContentTestRule.awaitDisplayedWithScroll(
             " | trace: ${trace.joinToString(" ; ")}" +
             "; visible texts: ${visibleTextSummary()}"
     )
+}
+
+/**
+ * Clicks an already-scrolled-into-view control using real pointer input at explicit Compose root coordinates.
+ * `SemanticsNodeInteraction.performClick()` taps `visibleBounds.center`, which depends on Android `View` /
+ * ancestor clip rects that can be zero or stale for scrolled children under Robolectric NATIVE graphics;
+ * Compose's own `LayoutNode` hit-testing uses `LayoutCoordinates` directly, so clicking via `onRoot()` at
+ * `target.boundsInRoot.center` exercises genuine hit-testing without relying on View visible-rect math.
+ */
+fun ComposeContentTestRule.clickAtBoundsCenter(tag: String) {
+    pumpUi(stepMs = 50L, wallSleepMs = 15L)
+    val target = onNodeWithTag(tag).assertHasClickAction().fetchSemanticsNode()
+    val rootBounds = onRoot().fetchSemanticsNode().boundsInRoot
+    val point = target.boundsInRoot.center
+    check(
+        point.x >= rootBounds.left + 1f && point.x <= rootBounds.right - 1f &&
+            point.y >= rootBounds.top + 1f && point.y <= rootBounds.bottom - 1f
+    ) {
+        "Center $point of '$tag' (${target.boundsInRoot}) lies outside root window bounds $rootBounds"
+    }
+    onRoot().performTouchInput { click(point) }
+    pumpUi(stepMs = 100L, wallSleepMs = 20L)
 }
 
 fun ComposeContentTestRule.awaitCondition(

@@ -256,6 +256,9 @@ for xml in sorted(Path("app/build/test-results").rglob("TEST-*.xml")):
         root = ET.parse(xml).getroot()
     except ET.ParseError:
         continue
+    sysout = root.findtext("system-out") or ""
+    class_steps = [l.strip() for l in sysout.splitlines() if l.strip().startswith("[XL-STEP] ")]
+    log_steps = [l.strip() for l in log_lines if l.strip().startswith("[XL-STEP] ")]
     for case in root.iter("testcase"):
         for fail in list(case.findall("failure")) + list(case.findall("error")):
             body_lines = [l.strip() for l in (fail.text or "").splitlines() if l.strip()]
@@ -287,9 +290,14 @@ for xml in sorted(Path("app/build/test-results").rglob("TEST-*.xml")):
                     if not l.startswith("at ") and not set(l) <= set("|-`'# .()")
                 ]
                 candidates = list(dict.fromkeys(raw_pool))[:4] or ["test failed (empty JUnit failure element)"]
-            head = " | ".join(dict.fromkeys(candidates))[:600] or "test failed"
+            head = " | ".join(dict.fromkeys(candidates))[:520] or "test failed"
             where = next((l for l in body_lines if l.startswith("at com.englishmaster.academy")), "")
-            add(f"{case.get('classname')} > {case.get('name')}: {head}" + (f" [{where}]" if where else ""))
+            steps_hint = " // ".join(s[10:][:110] for s in (class_steps or log_steps)[-2:])
+            add(
+                f"{case.get('classname')} > {case.get('name')}: {head}"
+                + (f" [{where}]" if where else "")
+                + (f" | steps: {steps_hint}" if steps_hint else "")
+            )
 
 # Android Lint XML (if lint wrote a report before failing)
 for lint_xml in [
