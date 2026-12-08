@@ -240,15 +240,21 @@ fun OutlineChunkyButton(
                 role = Role.Button,
                 onClick = onClick
             )
-            .padding(bottom = 3.dp)
+            .padding(bottom = 3.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = minHeight)
+        // The face matches the button's own size instead of the parent's max width: a wrap-content sibling
+        // (e.g. "Back") must never swallow a whole Row and starve a weighted CTA down to zero width.
+        Box(
+            Modifier
+                .matchParentSize()
                 .clip(RoundedCornerShape(13.dp))
                 .background(face)
                 .border(BorderStroke(1.6.dp, edge), RoundedCornerShape(13.dp))
+        )
+        Row(
+            modifier = Modifier
+                .defaultMinSize(minHeight = minHeight)
                 .padding(horizontal = 16.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
