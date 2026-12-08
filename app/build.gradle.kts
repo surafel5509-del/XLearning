@@ -8,10 +8,14 @@ plugins {
 
 // Resolve Robolectric's android-all-instrumented SDK jar(s) through Gradle's mavenCentral() + CI Gradle cache
 // and run Robolectric offline from a staged directory (avoids mid-test HTTP 429s from repo1.maven.org).
-val robolectricAndroidAll by configurations.creating
+// Separate resolvable configurations per SDK: a single configuration would apply Gradle's
+// one-version-per-module conflict resolution to org.robolectric:android-all-instrumented and drop SDK 34.
+val robolectricAndroidAll34 by configurations.creating
+val robolectricAndroidAll35 by configurations.creating
 val robolectricOfflineDir = layout.buildDirectory.dir("robolectric/offline")
 val stageRobolectricAndroidAll = tasks.register<Copy>("stageRobolectricAndroidAll") {
-    from(robolectricAndroidAll)
+    from(robolectricAndroidAll34)
+    from(robolectricAndroidAll35)
     into(robolectricOfflineDir)
     doLast {
         val staged = destinationDir.listFiles().orEmpty().joinToString { "${it.name} (${it.length()} B)" }
@@ -192,8 +196,8 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.robolectric)
-    robolectricAndroidAll(libs.robolectric.android.all34)
-    robolectricAndroidAll(libs.robolectric.android.all35)
+    robolectricAndroidAll34(libs.robolectric.android.all34)
+    robolectricAndroidAll35(libs.robolectric.android.all35)
     testImplementation(libs.androidx.room.testing)
     testImplementation(libs.androidx.navigation.testing)
     testImplementation(platform(libs.androidx.compose.bom))
