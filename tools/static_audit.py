@@ -446,6 +446,23 @@ def main() -> int:
         for im_line in re.finditer(r"^import\s+\S+import\s+", txt, re.M):
             issues.append(f"{rel}:{line_of(im_line.start())}: concatenated import statements on one line")
 
+        # 9. Foundation 1.7 Modifier.clickable(interactionSource = ...) requires explicit indication =
+        if "clickable(" in txt:
+            masked = mask_strings(txt)
+            close_to_open = paren_close_to_open(masked)
+            open_to_close = {op: cl for cl, op in close_to_open.items()}
+            for cm in re.finditer(r"(?<![\w.])clickable\s*\(", masked):
+                op = masked.index("(", cm.start())
+                cl = open_to_close.get(op)
+                if cl is None:
+                    continue
+                args = masked[op + 1 : cl]
+                if re.search(r"\binteractionSource\s*=", args) and not re.search(r"\bindication\s*=", args):
+                    issues.append(
+                        f"{rel}:{line_of(cm.start())}: clickable(interactionSource = ...) must pass indication = "
+                        "(required by Foundation 1.7; use null when press travel already provides feedback)"
+                    )
+
     for i in issues:
         print("ISSUE:", i)
     print(f"[static_audit] files={len(files)} enums={len(enums)} ctors={len(ctors)} issues={len(issues)}")

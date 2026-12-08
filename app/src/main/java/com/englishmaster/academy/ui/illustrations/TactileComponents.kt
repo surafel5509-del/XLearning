@@ -132,6 +132,7 @@ fun ChunkyButton(
                 .background(faceColor)
                 .clickable(
                     interactionSource = interaction,
+                    indication = null,
                     enabled = active,
                     role = Role.Button,
                     onClick = onClick
@@ -283,6 +284,7 @@ fun PictureChoiceCard(
                 .border(if (state == ChoiceVisualState.IDLE) 1.5.dp else 2.2.dp, border, shape)
                 .clickable(
                     interactionSource = interaction,
+                    indication = null,
                     enabled = enabled,
                     role = Role.Button,
                     onClick = onClick
@@ -382,6 +384,7 @@ fun TextChoiceCard(
                 .border(if (state == ChoiceVisualState.IDLE) 1.5.dp else 2.2.dp, border, shape)
                 .clickable(
                     interactionSource = interaction,
+                    indication = null,
                     enabled = enabled,
                     role = Role.Button,
                     onClick = onClick

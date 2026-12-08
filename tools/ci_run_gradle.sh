@@ -97,12 +97,29 @@ workspace = (Path.cwd() / "").as_posix()
 
 # Kotlin 2.x / KSP / kapt diagnostics: "e: file:///.../File.kt:12:34 message" or "e: /.../File.kt:12:34 message"
 diag = re.compile(r"^e:\s+(?:file://)?(/[^\s:]+?):(\d+)(?::\d+)?:?\s+(.*)$")
-for raw in text.splitlines():
+log_lines = text.splitlines()
+for idx, raw in enumerate(log_lines):
     m = diag.match(raw.strip())
     if m:
         path, line, msg = m.group(1), int(m.group(2)), m.group(3)
         if path.startswith(workspace):
             path = path[len(workspace):].lstrip("/")
+        # Kotlin 2.x prints candidate lists / expected-vs-actual details on following non-task lines;
+        # keep them (joined) so GitHub annotations don't stop at "None of the following candidates...".
+        extra: list[str] = []
+        for nxt in log_lines[idx + 1 : idx + 9]:
+            s = nxt.strip()
+            if not s or s.startswith(("e: ", "w: ", "> Task", "> ", "FAILURE:", "* What")):
+                if extra:
+                    break
+                if not s:
+                    continue
+                break
+            extra.append(s)
+            if sum(len(x) for x in extra) > 500:
+                break
+        if extra:
+            msg = msg + " | " + " | ".join(extra)
         add(msg, path, line)
 
 # JUnit XML failures (unit tests / Robolectric)
