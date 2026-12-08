@@ -77,7 +77,11 @@ fun SettingsScreen(
     }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbarHost) }, topBar = { AcademyTopBar(tr("Settings", "ቅንብሮች"), tr("Appearance · language · audio · reminders", "መልክ · ቋንቋ · ድምፅ · ማሳሰቢያ"), onBack = onBack) }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding).testTag("settings_root_list"),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             item { SectionHeader(tr("Appearance & language", "መልክ እና ቋንቋ"), "መልክ እና ቋንቋ") }
             item {
                 SettingsGroup {

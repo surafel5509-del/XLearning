@@ -1,12 +1,18 @@
 package com.englishmaster.academy.ui
 
 import android.os.Looper
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.printToString
 import org.robolectric.Shadows.shadowOf
 
@@ -47,6 +53,57 @@ private fun ComposeContentTestRule.visibleTextSummary(): String = runCatching {
 
 fun ComposeContentTestRule.awaitText(text: String, wallTimeoutMs: Long = 30_000L, substring: Boolean = false) {
     awaitMatcher(hasText(text, substring = substring), wallTimeoutMs, "text '$text'")
+}
+
+/**
+ * Wall-bounded alternative to `performScrollTo()` / `performScrollToNode()` for screens tested with
+ * `mainClock.autoAdvance = false` under Robolectric NATIVE graphics. Compose's built-in scroll-to loops poll
+ * viewport visibility without advancing the test frame clock and can park the main thread indefinitely when
+ * the target sits below the fold. Each step here dispatches one synchronous `ScrollBy` delta, pumps real
+ * frames for measure/layout (and lazy composition), and re-checks visibility with a hard step + wall cap.
+ */
+fun ComposeContentTestRule.awaitDisplayedWithScroll(
+    rootTag: String,
+    targetTag: String,
+    stepPx: Float = 680f,
+    maxSteps: Int = 16,
+    wallTimeoutMs: Long = 12_000L
+) {
+    val deadline = wallNowMs() + wallTimeoutMs
+    var lastFailure: String? = null
+    for (step in 0..maxSteps) {
+        if (wallNowMs() >= deadline) break
+        pumpUi(stepMs = 100L, wallSleepMs = 20L)
+        val composed = runCatching {
+            onAllNodesWithTag(targetTag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }.getOrDefault(false)
+        var delta = if (step % 2 == 0) stepPx else -stepPx
+        if (composed) {
+            val shown = runCatching { onNodeWithTag(targetTag).assertIsDisplayed() }
+            if (shown.isSuccess) return
+            lastFailure = shown.exceptionOrNull()?.message?.lineSequence()?.firstOrNull()
+            // For already-composed nodes, scroll toward the target whether it sits below OR above the root
+            // (e.g. returning from palette_CRIMSON_ROSE back up to theme_mode_LIGHT in Settings).
+            val targetBounds = runCatching { onNodeWithTag(targetTag).fetchSemanticsNode().boundsInRoot }.getOrNull()
+            val rootBounds = runCatching { onNodeWithTag(rootTag).fetchSemanticsNode().boundsInRoot }.getOrNull()
+            if (targetBounds != null && rootBounds != null && rootBounds.height > 0f) {
+                delta = when {
+                    targetBounds.bottom <= rootBounds.top + 2f -> -stepPx
+                    targetBounds.top >= rootBounds.bottom - 2f -> stepPx
+                    else -> if (targetBounds.center.y < rootBounds.center.y) -stepPx else stepPx
+                }
+            }
+        }
+        runCatching {
+            onNodeWithTag(rootTag).performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, delta) }
+        }.onFailure { t ->
+            lastFailure = "root '$rootTag' ScrollBy failed: ${t.message?.lineSequence()?.firstOrNull()}"
+        }
+    }
+    throw AssertionError(
+        "Could not bring '$targetTag' into view inside '$rootTag' within $maxSteps steps / ${wallTimeoutMs}ms" +
+            (lastFailure?.let { " ($it)" } ?: "") + "; visible texts: ${visibleTextSummary()}"
+    )
 }
 
 fun ComposeContentTestRule.awaitCondition(

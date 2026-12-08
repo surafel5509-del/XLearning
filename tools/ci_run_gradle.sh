@@ -80,10 +80,16 @@ for pid in worker_pids[:1]:
         dump = f"jstack failed: {exc}"
 Path(f"/tmp/gradle-jstack-beat{beat}.log").write_text(dump or "(no GradleWorkerMain found: " + " ; ".join(procs) + ")")
 summary: list[str] = []
-for block in dump.split("\n\n"):
-    if block.startswith('"Test worker"'):
-        frames = [l.strip() for l in block.splitlines() if l.strip()]
-        summary = frames[:14]
+# Robolectric parks "Test worker" on Sandbox.runOnMainThread while the real work/stall is on "main":
+# prefer main-thread frames, then Test worker, then any app/Compose-test frames.
+for thread_name in ('"main"', '"Test worker"'):
+    for block in dump.split("\n\n"):
+        if block.startswith(thread_name):
+            frames = [l.strip() for l in block.splitlines() if l.strip()]
+            code_frames = [f for f in frames[1:] if f.startswith("at ")][:9]
+            summary = [f"{thread_name} {frames[1] if len(frames) > 1 else ''}".strip()] + code_frames
+            break
+    if summary:
         break
 if not summary:
     interesting = [
