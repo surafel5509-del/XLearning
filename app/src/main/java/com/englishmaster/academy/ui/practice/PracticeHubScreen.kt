@@ -73,7 +73,7 @@ fun PracticeHubScreen(
                     OverlineLabel(tr("DAILY RETENTION WORKOUT", "የዕለት ማስታወሻ ልምምድ"), color = brand.onHeroMuted)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         IconBadge(
-                            Icons.Default.Bolt, tint = brand.heroHighlight,
+                            AcademyBoldIcons.Bolt, tint = brand.heroHighlight,
                             containerColor = Color.White.copy(alpha = 0.15f), size = 52.dp, iconSize = 28.dp, corner = 16.dp
                         )
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -88,14 +88,14 @@ fun PracticeHubScreen(
                         }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        HeroPill(Icons.Default.Bolt, tr("${overview.todayXp}/${overview.dailyXpGoal} XP today", "ዛሬ ${overview.todayXp}/${overview.dailyXpGoal} XP"))
-                        HeroPill(Icons.Default.Style, tr("${s.dueCount} cards due", "${s.dueCount} ካርዶች"), iconTint = brand.onHero)
-                        HeroPill(Icons.Default.Healing, tr("${overview.unresolvedMistakes} open mistakes", "${overview.unresolvedMistakes} ስህተቶች"), iconTint = brand.onHero)
+                        HeroPill(AcademyBoldIcons.Bolt, tr("${overview.todayXp}/${overview.dailyXpGoal} XP today", "ዛሬ ${overview.todayXp}/${overview.dailyXpGoal} XP"))
+                        HeroPill(AcademyBoldIcons.Cards, tr("${s.dueCount} cards due", "${s.dueCount} ካርዶች"), iconTint = brand.onHero)
+                        HeroPill(AcademyBoldIcons.ShieldCheck, tr("${overview.unresolvedMistakes} open mistakes", "${overview.unresolvedMistakes} ስህተቶች"), iconTint = brand.onHero)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         HeroButton(
                             text = tr("Start challenge", "ፈተና ጀምር"),
-                            icon = Icons.Default.PlayArrow,
+                            icon = AcademyBoldIcons.Play,
                             onClick = onDaily,
                             modifier = Modifier.weight(1.2f)
                         )
@@ -143,14 +143,14 @@ fun PracticeHubScreen(
                         SunnyChunkyButton(
                             text = tr("Play picture round", "የስዕል ዙር ጫወት"),
                             onClick = onPictures,
-                            icon = Icons.Default.PlayArrow,
+                            icon = AcademyBoldIcons.Play,
                             modifier = Modifier.fillMaxWidth().testTag("practice_picture_play")
                         )
                     }
                 }
                 item(key = "practice_coach") {
                     CharacterCoachCard(
-                        mascot = artSnap.mascot("practice_hub"),
+                        mascot = artSnap.coach("ill_263_fox", "practice_hub"),
                         messageEn = if (overview.unresolvedMistakes > 0)
                             "Mix one repair quiz with one picture round: fix tricky rules, then reward your memory with clear visuals."
                         else
@@ -219,9 +219,11 @@ fun PracticeHubScreen(
                                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1
                                 )
                             }
-                            FilledTonalButton(onClick = { onOpenExam(rec.id) }, shape = RoundedCornerShape(12.dp)) {
-                                Text(tr("Open", "ክፈት"), maxLines = 1)
-                            }
+                            ColorfulChunkyButton(
+                                text = tr("Open", "ክፈት"),
+                                onClick = { onOpenExam(rec.id) },
+                                tone = VibrantTone.VIOLET, icon = AcademyBoldIcons.Play, minHeight = 42.dp
+                            )
                         }
                     }
                 }
@@ -235,7 +237,7 @@ fun PracticeHubScreen(
                         borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                            IconBadge(Icons.Default.Style, tint = MaterialTheme.colorScheme.secondary, size = 36.dp, corner = 12.dp)
+                            VibrantIconBadge(AcademyBoldIcons.Cards, VibrantTone.GREEN, size = 38.dp)
                             Text("${s.decks.size} ${tr("decks", "ዴኮች")}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Spacer(Modifier.height(10.dp))
@@ -251,7 +253,7 @@ fun PracticeHubScreen(
                         borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                            IconBadge(Icons.Default.Healing, tint = MaterialTheme.colorScheme.error, size = 36.dp, corner = 12.dp)
+                            VibrantIconBadge(AcademyBoldIcons.Target, VibrantTone.CORAL, size = 38.dp)
                             Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
                         Spacer(Modifier.height(10.dp))
@@ -270,18 +272,18 @@ fun PracticeHubScreen(
                     AcademyActionRow(
                         Icons.Default.Tune, tr("Custom Quiz Builder", "ብጁ ፈተና ማዘጋጃ"),
                         tr("Choose skills, CEFR levels and session length.", "ክህሎቶችን፣ የCEFR ደረጃዎችንና ጊዜ ይምረጡ።"),
-                        onCustom, tint = MaterialTheme.colorScheme.primary
+                        onCustom, tone = VibrantTone.BLUE
                     )
                     AcademyActionRow(
                         Icons.Default.Assignment, tr("Full Exam Library · ${overview.totalExams} exams", "ሙሉ የፈተና ቤተ መጽሐፍት · ${overview.totalExams}"),
                         tr("Timed runner, question palette, flags & answer review.", "ሰዓት የተገደበ፣ ምልክት ማድረጊያና የመልስ ግምገማ።"),
-                        onExams, tint = MaterialTheme.colorScheme.secondary,
+                        onExams, tone = VibrantTone.VIOLET,
                         trailingText = overview.bestScorePercent?.let { tr("Best $it%", "ከፍተኛ $it%") }
                     )
                     AcademyActionRow(
                         Icons.Default.Speed, tr("CEFR Placement Test", "የCEFR ደረጃ መለየት"),
                         tr("Find or re-check your recommended starting level.", "የሚመከርዎትን የመነሻ ደረጃ ይወስኑ።"),
-                        onPlacement, tint = MaterialTheme.colorScheme.tertiary
+                        onPlacement, tone = VibrantTone.TANGERINE
                     )
                 }
             }
@@ -297,19 +299,19 @@ fun PracticeHubScreen(
             item(key = "games_row") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuickActionTile(
-                        Icons.Default.Link, tr("Word Match", "ማጣመድ"),
+                        AcademyBoldIcons.Cards, tr("Word Match", "ማጣመድ"),
                         onClick = { onPlayGame(GameType.WORD_MATCHING) }, modifier = Modifier.weight(1f),
-                        tint = MaterialTheme.colorScheme.primary
+                        tone = VibrantTone.BLUE
                     )
                     QuickActionTile(
-                        Icons.Default.GridView, tr("Memory", "ትውስታ"),
+                        AcademyBoldIcons.Grid, tr("Memory", "ትውስታ"),
                         onClick = { onPlayGame(GameType.MEMORY_CARDS) }, modifier = Modifier.weight(1f),
-                        tint = MaterialTheme.colorScheme.secondary
+                        tone = VibrantTone.VIOLET
                     )
                     QuickActionTile(
-                        Icons.Default.Timer, tr("Speed Quiz", "ፍጥነት"),
+                        AcademyBoldIcons.Bolt, tr("Speed Quiz", "ፍጥነት"),
                         onClick = { onPlayGame(GameType.SPEED_QUIZ) }, modifier = Modifier.weight(1f),
-                        tint = MaterialTheme.colorScheme.tertiary
+                        tone = VibrantTone.SUNNY
                     )
                 }
             }
