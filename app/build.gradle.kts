@@ -88,6 +88,7 @@ android {
                 test.maxHeapSize = "2g"
                 test.testLogging {
                     events("passed", "failed", "skipped")
+                    showStandardStreams = System.getenv("CI") == "true"
                 }
                 // Deterministic single-line markers let ci_run_gradle.sh's live heartbeat pinpoint any hung test
                 // even when Actions kills the step at timeout-minutes (before JUnit XML / post-step parsers run).

@@ -94,6 +94,7 @@ class PictureStudioWorkflowTest {
                     description = "choice ${chosen.concept} round $roundNo"
                 )
                 compose.onNodeWithTag("picture_choice_${chosen.concept}").assertIsDisplayed().performClick()
+                println("[XL-STEP] quiz r=$roundNo choice=${chosen.concept} clicked")
                 // Second answer while revealed must be ignored by the ViewModel guard (UI cards also disable).
                 val other = round.options.first { it.concept != chosen.concept }
                 vm.choose(other)
@@ -107,7 +108,9 @@ class PictureStudioWorkflowTest {
 
                 // Let the modal feedback sheet finish its ~350ms slide-in before asserting viewport visibility.
                 repeat(6) { compose.pumpUi(stepMs = 100L, wallSleepMs = 15L) }
+                println("[XL-STEP] quiz r=$roundNo sheet settled, clicking continue")
                 compose.onNodeWithTag("feedback_continue").assertIsDisplayed().performClick()
+                println("[XL-STEP] quiz r=$roundNo continue clicked")
                 if (roundNo + 1 < totalRounds) {
                     compose.awaitCondition("advanced past round $roundNo", wallTimeoutMs = 10_000L) {
                         val s = vm.state.value
@@ -128,6 +131,7 @@ class PictureStudioWorkflowTest {
             assertThat(summary.total).isEqualTo(totalRounds)
             assertThat(summary.xpEarned).isEqualTo(expectedScore.xpEarned)
 
+            println("[XL-STEP] quiz finished, reading activities")
             val activities = runBlocking { db.learnerDao().getAllActivities(profile.id) }
                 .filter { it.activityType == "PICTURE_QUIZ" }
             assertThat(activities).hasSize(1)
@@ -139,8 +143,10 @@ class PictureStudioWorkflowTest {
             val xpAfter = runBlocking { container.learnerRepository.getProfile(profile.id)!!.totalXp }
             assertThat(xpAfter >= xpBefore + expectedScore.xpEarned).isTrue()
 
+            println("[XL-STEP] reading SRS rows")
             val boundTargets = answered.mapNotNull { a -> a.target.wordId?.let { it to a.correct } }.toMap()
             val srsRows = runBlocking { container.studyRepository.observeAllVocabProgress(profile.id).first() }
+            println("[XL-STEP] SRS rows read: ${srsRows.size}")
             // Every tracked row corresponds to a sense-checked target; unbound concepts never invent a wordId.
             assertThat(srsRows.keys).isEqualTo(boundTargets.keys)
             boundTargets.forEach { (wid, wasCorrect) ->
@@ -151,15 +157,19 @@ class PictureStudioWorkflowTest {
 
             // Celebration animation is finite (850ms): after ~1.5s of frames Compose idles cleanly.
             repeat(16) { compose.pumpUi(stepMs = 100L, wallSleepMs = 15L) }
+            println("[XL-STEP] celebration pumped, awaiting idle")
             compose.runOnIdle {
                 assertThat(vm.state.value.phase).isEqualTo(PictureQuizPhase.FINISHED)
             }
+            println("[XL-STEP] idle ok, scrolling to play_again")
 
             compose.onNodeWithTag("picture_play_again").performScrollTo().performClick()
+            println("[XL-STEP] play_again clicked")
             compose.awaitCondition("replay resets round state", wallTimeoutMs = 10_000L) {
                 val s = vm.state.value
                 s.phase == PictureQuizPhase.PLAYING && s.sessionNumber == 2 && s.results.isEmpty() && s.round?.roundIndex == 0
             }
+            println("[XL-STEP] replay verified")
         } finally {
             compose.runOnIdle { }
             container.shutdown()

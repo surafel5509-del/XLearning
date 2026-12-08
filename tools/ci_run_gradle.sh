@@ -13,8 +13,11 @@ if [ "${CI:-}" = "true" ]; then
     (
         for beat in 1 2 3 4 5 6 7 8 9; do
             sleep 60
-            python3 - "$LOG" "$beat" "$@" <<'PY' || break
+            XL_STEP_TAG="$$" python3 - "$LOG" "$beat" "$@" <<'PY' || break
+import os
 import re
+import signal
+import subprocess
 import sys
 from pathlib import Path
 
@@ -34,14 +37,77 @@ def esc(v: str) -> str:
 ended_names = {l.split()[2] for l in ends}
 active = [l.split()[2] for l in starts if l.split()[2] not in ended_names]
 failed = sum(1 for l in ends if " FAILED" in l)
+steps = [l for l in lines if l.startswith("[XL-STEP] ")]
 msg = (
     f"[heartbeat {beat}m] {task_args} | task={tasks[-1][7:] if tasks else '(configuring)'}"
     f" | started={len(starts)} ended={len(ends)} failed={failed}"
     f" | active={', '.join(active[-3:]) or '(none)'}"
-    f" | lastEnd={ends[-1][13:][:180] if ends else '(none)'}"
-    f" | tail={' // '.join(lines[-2:])[:220]}"
+    f" | lastEnd={ends[-1][13:][:140] if ends else '(none)'}"
+    f" | step={steps[-1][10:][:140] if steps else '-'}"
 )
 print("::notice::" + esc(msg))
+
+# Single-test stall diagnostics: capture a real Test Worker jstack on consecutive stalled beats and stop
+# the Gradle client at streak>=3 so annotations publish in ~4 minutes instead of hitting step timeout.
+state = Path(f"/tmp/xl-hb-{os.environ.get('XL_STEP_TAG', '0')}.state")
+active_key = active[-1] if len(active) == 1 else ""
+prev_key, prev_streak = "", 0
+if state.exists():
+    parts = state.read_text().strip().split("|")
+    if len(parts) == 2 and parts[1].isdigit():
+        prev_key, prev_streak = parts[0], int(parts[1])
+streak = prev_streak + 1 if active_key and active_key == prev_key else (1 if active_key else 0)
+state.write_text(f"{active_key}|{streak}")
+is_test_task = any("test" in a.lower() for a in sys.argv[3:])
+if not (is_test_task and active_key and streak >= 2):
+    sys.exit(0)
+
+java_bin = Path(os.environ.get("JAVA_HOME", "")) / "bin"
+jps = str(java_bin / "jps") if (java_bin / "jps").exists() else "jps"
+jstack = str(java_bin / "jstack") if (java_bin / "jstack").exists() else "jstack"
+try:
+    procs = subprocess.run([jps, "-l"], capture_output=True, text=True, timeout=10).stdout.splitlines()
+except Exception as exc:  # noqa: BLE001
+    print(f"::warning::[jstack] jps failed: {esc(str(exc))}")
+    sys.exit(0)
+worker_pids = [l.split()[0] for l in procs if "GradleWorkerMain" in l]
+wrapper_pids = [l.split()[0] for l in procs if "GradleWrapperMain" in l]
+dump = ""
+for pid in worker_pids[:1]:
+    try:
+        dump = subprocess.run([jstack, "-l", pid], capture_output=True, text=True, timeout=20).stdout
+    except Exception as exc:  # noqa: BLE001
+        dump = f"jstack failed: {exc}"
+Path(f"/tmp/gradle-jstack-beat{beat}.log").write_text(dump or "(no GradleWorkerMain found: " + " ; ".join(procs) + ")")
+summary: list[str] = []
+for block in dump.split("\n\n"):
+    if block.startswith('"Test worker"'):
+        frames = [l.strip() for l in block.splitlines() if l.strip()]
+        summary = frames[:14]
+        break
+if not summary:
+    interesting = [
+        l.strip() for l in dump.splitlines()
+        if any(k in l for k in ("englishmaster", "androidx.compose.ui.test", "Robolectric", "performScroll", "ModalBottomSheet"))
+    ]
+    summary = interesting[:12] or [l.strip() for l in dump.splitlines() if l.strip()][:6]
+head = f"[jstack beat={beat} streak={streak}] {active_key.split('#')[-1]} :: " + " <- ".join(
+    s.removeprefix("at ") for s in summary[:10]
+)
+print("::warning::" + esc(head[:900]))
+if streak >= 3:
+    print(f"::error::[test-watchdog] {esc(active_key)} made no progress for {streak} minutes; captured /tmp/gradle-jstack-beat{beat}.log and stopping stalled Gradle run.")
+    for pid in wrapper_pids:
+        try:
+            os.kill(int(pid), signal.SIGTERM)
+        except OSError:
+            pass
+    for pid in worker_pids:
+        try:
+            os.kill(int(pid), signal.SIGTERM)
+        except OSError:
+            pass
+    sys.exit(0)
 PY
         done
     ) &
@@ -54,6 +120,7 @@ stop_heartbeat() {
         wait "$HEARTBEAT_PID" 2>/dev/null || true
         HEARTBEAT_PID=""
     fi
+    rm -f "/tmp/xl-hb-$$.state"
 }
 trap stop_heartbeat EXIT
 
