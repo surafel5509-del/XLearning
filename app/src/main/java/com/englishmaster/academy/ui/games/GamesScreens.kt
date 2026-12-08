@@ -27,15 +27,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.core.common.GameType
+import com.englishmaster.academy.domain.engine.games.GameEngine
 import com.englishmaster.academy.domain.engine.games.WordDirection
+import com.englishmaster.academy.domain.engine.path.WordMatchPlanner
 import com.englishmaster.academy.ui.components.*
+import com.englishmaster.academy.ui.illustrations.AcademyAnimatedProgress
 import com.englishmaster.academy.ui.illustrations.CharacterCoachCard
 import com.englishmaster.academy.ui.illustrations.CoachTone
+import com.englishmaster.academy.ui.illustrations.IllustrationArt
 import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
 import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.tr
 import com.englishmaster.academy.ui.util.formatClock
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 
 @Composable
 fun GamesHubScreen(
@@ -48,19 +55,39 @@ fun GamesHubScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
     val artSnap = rememberIllustrationSnapshot()
+    val brand = academyBrand
     Scaffold(
+        containerColor = brand.pageLavender,
         snackbarHost = { SnackbarHost(rememberAcademySnackbar(vm)) },
         topBar = { AcademyTopBar(tr("Game Arcade (13 modes)", "የጨዋታዎች ማዕከል (13)"), tr("${state.level.shortLabel} · 100% offline · XP & achievements", "${state.level.shortLabel} · 100% ከመስመር ውጭ"), onBack = onBack) }
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding).testTag("games_hub_root"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            item(key = "arcade_headline") {
+                StepArrowHeader(step = 3, label = tr("13 OFFLINE MODES", "13 ጨዋታዎች"), testTag = "games_step_header")
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MarkerHeadline(
+                        lead = tr("Play,", "ተጫውተው"),
+                        highlight = tr("level up", "ያድጉ"),
+                        tail = tr("& recall more", "ያስታውሱ"),
+                        tone = VibrantTone.VIOLET,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 26.sp,
+                        testTag = "games_marker_headline"
+                    )
+                    artSnap.coach("ill_263_fox", "arcade_headline")?.let { fox ->
+                        IllustrationArt(fox, Modifier.size(80.dp), targetPx = 224, showHalo = false, contentDescription = null)
+                    }
+                }
+            }
             if (artSnap.isReady) {
                 item(key = "arcade_coach") {
                     CharacterCoachCard(
-                        mascot = artSnap.mascot("game_arcade"),
+                        mascot = artSnap.coach("ill_228_boy", "game_arcade"),
                         titleEn = "Play with purpose",
                         titleAm = "በዒላማ ይጫወቱ",
                         messageEn = "Memory & Word Match sharpen retrieval; Picture Studio adds A–Z, digits and picture rounds when you want a gentler warm-up.",
@@ -71,12 +98,12 @@ fun GamesHubScreen(
                 }
                 item(key = "arcade_pictures") {
                     AcademyActionRow(
-                        icon = Icons.Default.PhotoLibrary,
+                        icon = AcademyBoldIcons.Cards,
                         title = tr("Picture Studio · visual rounds", "የስዕል ስቱዲዮ · የስዕል ዙሮች"),
                         subtitle = tr("205 clear picture concepts with listen & match modes", "205 ግልጽ የስዕል ጽንሰ ሀሳቦች"),
                         onClick = onPictures,
-                        tint = academyBrand.tangerine,
-                        trailingText = tr("New", "አዲስ")
+                        tone = VibrantTone.TANGERINE,
+                        trailingText = tr("Play", "ተጫወት")
                     )
                 }
             }
@@ -86,7 +113,14 @@ fun GamesHubScreen(
                     colors = CardDefaults.cardColors(containerColor = academyBrand.pastelLemon, contentColor = academyBrand.onPastelLemon)
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(tr("Local rivals (simulated, transparent)", "የአካባቢ ተፎካካሪዎች (በስልክ ላይ የሚስሉ)"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            VibrantIconBadge(AcademyBoldIcons.Trophy, VibrantTone.SUNNY, size = 34.dp, filled = true)
+                            Text(
+                                tr("Local rivals (simulated, transparent)", "የአካባቢ ተፎካካሪዎች (በስልክ ላይ የሚስሉ)"),
+                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold,
+                                color = academyBrand.onPastelLemon
+                            )
+                        }
                         Text(
                             tr("Rivals are on-device probability models with published accuracy & response-time profiles — never real players or network bots.",
                                 "ተፎካካሪዎች በስልክዎ ላይ በግልጽ ተዛማጅነት የሚሰሉ ሞዴሎች ናቸው፤ እውነተኛ ተጫዋቾች አይደሉም።"),
@@ -103,18 +137,30 @@ fun GamesHubScreen(
             }
             items(GameType.entries, key = { it.name }) { g ->
                 val high = state.highScores[g] ?: 0
-                ElevatedCard(onClick = { if (g == GameType.DAILY_CHALLENGE) onDaily() else onPlay(g) }) {
-                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(gameIcon(g), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                val gTone = gameTone(g)
+                val gSpec = vibrantSpec(gTone)
+                AcademyCard(
+                    onClick = { if (g == GameType.DAILY_CHALLENGE) onDaily() else onPlay(g) },
+                    contentPadding = PaddingValues(14.dp),
+                    borderColor = gSpec.fill.copy(alpha = 0.30f),
+                    modifier = Modifier.testTag("game_mode_${g.name}")
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        VibrantIconBadge(gameIcon(g), gTone, size = 48.dp, filled = high > 0)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(if (ui.isAmharicUi) g.titleAm else g.titleEn, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                Text("+${g.baseXp} XP", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    if (ui.isAmharicUi) g.titleAm else g.titleEn,
+                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis
+                                )
+                                TonePill("+${g.baseXp} XP", VibrantTone.SUNNY, icon = AcademyBoldIcons.Bolt)
                             }
-                            if (!ui.isAmharicUi && ui.showAmharic) Text(g.titleAm, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(g.descriptionEn, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (high > 0) Text(tr("High score: $high pts", "ከፍተኛ ነጥብ፦ $high"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            if (!ui.isAmharicUi && ui.showAmharic) Text(g.titleAm, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(g.descriptionEn, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (high > 0) TonePill(tr("Best $high pts", "ከፍተኛ $high"), gTone, icon = AcademyBoldIcons.Trophy)
                         }
+                        Icon(AcademyBoldIcons.Play, null, tint = gSpec.strongInk, modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -122,20 +168,36 @@ fun GamesHubScreen(
     }
 }
 
-private fun gameIcon(g: GameType) = when (g) {
-    GameType.WORD_MATCHING -> Icons.Default.JoinInner
-    GameType.WORD_PUZZLE -> Icons.Default.Psychology
-    GameType.SPELLING_CHALLENGE -> Icons.Default.Spellcheck
-    GameType.GRAMMAR_BATTLE -> Icons.Default.Shield
-    GameType.SENTENCE_BUILDING -> Icons.Default.ViewStream
-    GameType.MEMORY_CARDS -> Icons.Default.GridView
+internal fun gameIcon(g: GameType): androidx.compose.ui.graphics.vector.ImageVector = when (g) {
+    GameType.WORD_MATCHING -> AcademyBoldIcons.Cards
+    GameType.WORD_PUZZLE -> AcademyBoldIcons.Sparkles
+    GameType.SPELLING_CHALLENGE -> AcademyBoldIcons.Volume
+    GameType.GRAMMAR_BATTLE -> AcademyBoldIcons.ShieldCheck
+    GameType.SENTENCE_BUILDING -> AcademyBoldIcons.BookOpen
+    GameType.MEMORY_CARDS -> AcademyBoldIcons.Grid
     GameType.CROSSWORD -> Icons.Default.Grid4x4
     GameType.WORD_SCRAMBLE -> Icons.Default.Shuffle
-    GameType.MISSING_WORD -> Icons.Default.SpaceBar
-    GameType.LISTENING_CHALLENGE -> Icons.Default.Hearing
-    GameType.SPEED_QUIZ -> Icons.Default.Bolt
-    GameType.DAILY_CHALLENGE -> Icons.Default.CalendarToday
-    GameType.LOCAL_RIVAL -> Icons.Default.EmojiEvents
+    GameType.MISSING_WORD -> AcademyBoldIcons.Pen
+    GameType.LISTENING_CHALLENGE -> AcademyBoldIcons.Headphones
+    GameType.SPEED_QUIZ -> AcademyBoldIcons.Bolt
+    GameType.DAILY_CHALLENGE -> AcademyBoldIcons.Star
+    GameType.LOCAL_RIVAL -> AcademyBoldIcons.Trophy
+}
+
+internal fun gameTone(g: GameType): VibrantTone = when (g) {
+    GameType.WORD_MATCHING -> VibrantTone.BLUE
+    GameType.WORD_PUZZLE -> VibrantTone.VIOLET
+    GameType.SPELLING_CHALLENGE -> VibrantTone.SKY
+    GameType.GRAMMAR_BATTLE -> VibrantTone.GREEN
+    GameType.SENTENCE_BUILDING -> VibrantTone.TANGERINE
+    GameType.MEMORY_CARDS -> VibrantTone.VIOLET
+    GameType.CROSSWORD -> VibrantTone.SKY
+    GameType.WORD_SCRAMBLE -> VibrantTone.CORAL
+    GameType.MISSING_WORD -> VibrantTone.TANGERINE
+    GameType.LISTENING_CHALLENGE -> VibrantTone.BLUE
+    GameType.SPEED_QUIZ -> VibrantTone.SUNNY
+    GameType.DAILY_CHALLENGE -> VibrantTone.LIME
+    GameType.LOCAL_RIVAL -> VibrantTone.CORAL
 }
 
 @Composable
@@ -234,7 +296,7 @@ private fun WordMatchingBoard(s: GamePlayState, vm: GamePlayViewModel, modifier:
                     val wrong = s.wrongPair?.first == w.id
                     MatchTile(
                         text = w.word, enabled = !done, selected = sel, done = done, error = wrong,
-                        onClick = { vm.selectWord(w.id) }
+                        tone = VibrantTone.BLUE, onClick = { vm.selectWord(w.id) }
                     )
                 }
             }
@@ -245,7 +307,7 @@ private fun WordMatchingBoard(s: GamePlayState, vm: GamePlayViewModel, modifier:
                     val wrong = s.wrongPair?.second == gloss
                     MatchTile(
                         text = gloss, enabled = !done, selected = sel, done = done, error = wrong,
-                        onClick = { vm.selectGloss(gloss) }
+                        tone = VibrantTone.VIOLET, onClick = { vm.selectGloss(gloss) }
                     )
                 }
             }
@@ -254,19 +316,57 @@ private fun WordMatchingBoard(s: GamePlayState, vm: GamePlayViewModel, modifier:
 }
 
 @Composable
-private fun MatchTile(text: String, enabled: Boolean, selected: Boolean, done: Boolean, error: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick, enabled = enabled,
-        shape = RoundedCornerShape(10.dp),
-        color = when {
-            done -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-            error -> MaterialTheme.colorScheme.errorContainer
-            selected -> MaterialTheme.colorScheme.primaryContainer
-            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-        },
-        border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+private fun MatchTile(
+    text: String, enabled: Boolean, selected: Boolean, done: Boolean, error: Boolean,
+    tone: VibrantTone, onClick: () -> Unit
+) {
+    val base = vibrantSpec(tone)
+    val good = vibrantSpec(VibrantTone.GREEN)
+    val bad = vibrantSpec(VibrantTone.CORAL)
+    val spec = when {
+        done -> good
+        error -> bad
+        selected -> base
+        else -> base
+    }
+    val bg = when {
+        done -> good.soft
+        error -> bad.soft
+        selected -> base.fill
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val ink = when {
+        done -> good.onSoft
+        error -> bad.onSoft
+        selected -> base.onFill
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    val lip = when {
+        done -> good.fill.copy(alpha = 0.35f)
+        error -> bad.fill.copy(alpha = 0.40f)
+        selected -> base.lip
+        else -> base.fill.copy(alpha = if (isDarkSurface()) 0.38f else 0.25f)
+    }
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(lip).padding(bottom = 3.dp)
     ) {
-        Text(text, modifier = Modifier.fillMaxWidth().padding(10.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = if (selected) FontWeight.Bold else null, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Surface(
+            onClick = onClick, enabled = enabled,
+            shape = RoundedCornerShape(12.dp),
+            color = bg,
+            contentColor = ink,
+            border = androidx.compose.foundation.BorderStroke(
+                if (selected) 0.dp else 1.2.dp,
+                if (done || error) spec.fill.copy(alpha = 0.35f) else base.fill.copy(alpha = 0.22f)
+            )
+        ) {
+            Text(
+                text,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 12.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 3, overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -283,23 +383,40 @@ private fun MemoryBoard(s: GamePlayState, vm: GamePlayViewModel, modifier: Modif
             items(s.memoryCards, key = { it.cardId }) { card ->
                 val faceUp = card.cardId in s.revealedCardIds || card.pairId in s.matchedPairIds
                 val matched = card.pairId in s.matchedPairIds
-                Surface(
-                    onClick = { vm.flipCard(card.cardId) },
-                    shape = RoundedCornerShape(12.dp),
-                    color = when {
-                        matched -> MaterialTheme.colorScheme.secondaryContainer
-                        faceUp -> MaterialTheme.colorScheme.primaryContainer
-                        else -> MaterialTheme.colorScheme.primary
-                    },
-                    modifier = Modifier.height(108.dp)
+                val memSpec = vibrantSpec(
+                    when {
+                        matched -> VibrantTone.GREEN
+                        faceUp -> if (card.isWordSide) VibrantTone.BLUE else VibrantTone.VIOLET
+                        else -> VibrantTone.VIOLET
+                    }
+                )
+                Box(
+                    Modifier.height(110.dp).clip(RoundedCornerShape(16.dp))
+                        .background(if (matched || faceUp) memSpec.fill.copy(alpha = 0.40f) else memSpec.lip)
+                        .padding(bottom = 4.dp)
                 ) {
-                    Box(Modifier.fillMaxSize().padding(6.dp), contentAlignment = Alignment.Center) {
-                        if (faceUp) Text(
-                            card.displayText, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis,
-                            style = if (card.isWordSide) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall,
-                            fontWeight = if (card.isWordSide) FontWeight.Bold else null
-                        )
-                        else Icon(Icons.Default.QuestionMark, null, tint = MaterialTheme.colorScheme.onPrimary)
+                    Surface(
+                        onClick = { vm.flipCard(card.cardId) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = when {
+                            matched -> memSpec.soft
+                            faceUp -> MaterialTheme.colorScheme.surface
+                            else -> memSpec.fill
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Box(Modifier.fillMaxSize().padding(6.dp), contentAlignment = Alignment.Center) {
+                            if (faceUp) {
+                                Text(
+                                    card.displayText, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                                    style = if (card.isWordSide) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (matched) memSpec.onSoft else memSpec.strongInk
+                                )
+                            } else {
+                                Icon(AcademyBoldIcons.Question, null, tint = memSpec.onFill, modifier = Modifier.size(30.dp))
+                            }
+                        }
                     }
                 }
             }
@@ -312,9 +429,19 @@ private fun WordEntryBoard(s: GamePlayState, vm: GamePlayViewModel, modifier: Mo
     val ui = LocalAcademyUi.current
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            LinearProgressIndicator(progress = { (s.itemIndex + 1).toFloat() / s.totalCount.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
+            AcademyAnimatedProgress(
+                fraction = (s.itemIndex + 1).toFloat() / s.totalCount.coerceAtLeast(1),
+                modifier = Modifier.fillMaxWidth(),
+                color = vibrantSpec(gameTone(s.gameType)).fill, height = 8.dp
+            )
             Spacer(Modifier.height(6.dp))
-            Text(tr("Item ${s.itemIndex + 1} of ${s.totalCount} · ${s.rawPoints} pts", "${s.itemIndex + 1}/${s.totalCount} · ${s.rawPoints} ነጥብ"), style = MaterialTheme.typography.labelMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    tr("Item ${s.itemIndex + 1} of ${s.totalCount}", "${s.itemIndex + 1}/${s.totalCount}"),
+                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold
+                )
+                TonePill("${s.rawPoints} pts", VibrantTone.SUNNY, icon = AcademyBoldIcons.Bolt)
+            }
         }
         when (s.gameType) {
             GameType.WORD_SCRAMBLE -> {
@@ -334,9 +461,11 @@ private fun WordEntryBoard(s: GamePlayState, vm: GamePlayViewModel, modifier: Mo
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = vm::playSpellingTarget) {
-                                Icon(Icons.Default.VolumeUp, null); Spacer(Modifier.width(6.dp)); Text(tr("Hear the word", "ቃሉን አዳምጥ"))
-                            }
+                            ColorfulChunkyButton(
+                                text = tr("Hear the word", "ቃሉን አዳምጥ"),
+                                onClick = vm::playSpellingTarget, tone = VibrantTone.SKY,
+                                icon = AcademyBoldIcons.Volume, modifier = Modifier.fillMaxWidth()
+                            )
                             Text("${w.partOfSpeech} · ${w.word.length} letters", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             Text(w.definitionEn, style = MaterialTheme.typography.bodyMedium)
                             if (s.showHint && w.exampleEn.isNotBlank()) {
@@ -353,9 +482,13 @@ private fun WordEntryBoard(s: GamePlayState, vm: GamePlayViewModel, modifier: Mo
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(tr("Clues ${s.cluesRevealed}/${p.clues.size} (fewer clues = more points)", "መልእክቶች ${s.cluesRevealed}/${p.clues.size}"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             p.clues.take(s.cluesRevealed).forEachIndexed { i, clue -> Text("${i + 1}. $clue", style = MaterialTheme.typography.bodyMedium) }
-                            OutlinedButton(onClick = vm::revealNextClue, enabled = s.cluesRevealed < p.clues.size && !s.itemLocked) {
-                                Icon(Icons.Default.Lightbulb, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Reveal next clue", "ሌላ መልእክት"))
-                            }
+                            OutlineChunkyButton(
+                                text = tr("Reveal next clue", "ሌላ መልእክት"),
+                                onClick = vm::revealNextClue,
+                                enabled = s.cluesRevealed < p.clues.size && !s.itemLocked,
+                                tone = VibrantTone.TANGERINE, icon = AcademyBoldIcons.Sparkles,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }
@@ -384,14 +517,21 @@ private fun WordEntryBoard(s: GamePlayState, vm: GamePlayViewModel, modifier: Mo
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (s.itemLocked) {
-                    Button(onClick = vm::advanceItem, modifier = Modifier.weight(1f)) {
-                        Text(if (s.itemIndex + 1 >= s.totalCount) tr("See results", "ውጤት") else tr("Next word", "ቀጣይ"))
-                    }
+                    ColorfulChunkyButton(
+                        text = if (s.itemIndex + 1 >= s.totalCount) tr("See results", "ውጤት") else tr("Next word", "ቀጣይ"),
+                        onClick = vm::advanceItem, tone = VibrantTone.BLUE, modifier = Modifier.weight(1f)
+                    )
                 } else {
-                    OutlinedButton(onClick = vm::giveUpItem) { Text(tr("Reveal", "አሳይ")) }
-                    Button(onClick = vm::submitTextItem, enabled = s.textInput.isNotBlank(), modifier = Modifier.weight(1f)) { Text(tr("Check", "ፈትሽ")) }
+                    OutlineChunkyButton(
+                        text = tr("Reveal", "አሳይ"), onClick = vm::giveUpItem, tone = VibrantTone.VIOLET
+                    )
+                    ColorfulChunkyButton(
+                        text = tr("Check", "ፈትሽ"), onClick = vm::submitTextItem,
+                        enabled = s.textInput.isNotBlank(), tone = VibrantTone.GREEN,
+                        icon = AcademyBoldIcons.Check, modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
@@ -403,39 +543,158 @@ private fun WordEntryBoard(s: GamePlayState, vm: GamePlayViewModel, modifier: Mo
 private fun SentenceBuilderBoard(s: GamePlayState, vm: GamePlayViewModel, modifier: Modifier) {
     val ch = s.sentences.getOrNull(s.itemIndex) ?: return
     val ui = LocalAcademyUi.current
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Text(tr("Sentence ${s.itemIndex + 1}/${s.totalCount}", "አረፍተ ነገር ${s.itemIndex + 1}/${s.totalCount}"), style = MaterialTheme.typography.labelLarge)
-            Text(ch.hintEn, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
-        }
-        item {
-            Surface(color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f), shape = RoundedCornerShape(12.dp)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(tr("Your sentence", "አረፍተ ነገርህ"), style = MaterialTheme.typography.labelMedium)
-                    Text(
-                        s.chosenTokenIndices.joinToString(" ") { ch.shuffledTokens[it] }.ifBlank { "…" },
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold
-                    )
-                    if (s.message.isNotBlank()) Text(s.message, style = MaterialTheme.typography.bodyMedium)
+    val art = rememberIllustrationSnapshot()
+    val built = s.chosenTokenIndices.map { ch.shuffledTokens[it] }
+    val builtOk = s.itemLocked && GameEngine.checkSentenceTokens(built, ch.correctSentence)
+    val answerTokens = WordMatchPlanner.tokenize(
+        built.joinToString(" "),
+        matchedWords = if (builtOk) built else built.dropLast(1),
+        missedWords = if (s.itemLocked && !builtOk) built else emptyList()
+    )
+    val wellSpec = vibrantSpec(if (s.itemLocked && builtOk) VibrantTone.GREEN else if (s.itemLocked) VibrantTone.CORAL else VibrantTone.BLUE)
+    val chipTones = listOf(VibrantTone.BLUE, VibrantTone.VIOLET, VibrantTone.SKY, VibrantTone.TANGERINE)
+    LazyColumn(
+        modifier.fillMaxSize().testTag("sentence_builder_root"),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item(key = "sb_hint") {
+            AcademyCard(
+                contentPadding = PaddingValues(14.dp),
+                borderColor = vibrantSpec(VibrantTone.TANGERINE).fill.copy(alpha = 0.30f)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    art.coach("ill_170_girl", "sentence_${s.itemIndex}")?.let { guide ->
+                        IllustrationArt(guide, Modifier.size(74.dp), targetPx = 192, showHalo = false, contentDescription = null)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            TonePill(
+                                tr("Sentence ${s.itemIndex + 1}/${s.totalCount}", "አረፍተ ነገር ${s.itemIndex + 1}/${s.totalCount}"),
+                                VibrantTone.TANGERINE, icon = AcademyBoldIcons.BookOpen
+                            )
+                            TonePill("+20 pts", VibrantTone.SUNNY, icon = AcademyBoldIcons.Star)
+                        }
+                        Surface(
+                            color = vibrantSpec(VibrantTone.TANGERINE).soft,
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(
+                                tr("Translate this thought:", "ይህን ወደ እንግሊዝኛ ይገልብጡ፦"),
+                                modifier = Modifier.padding(start = 10.dp, top = 8.dp, end = 10.dp),
+                                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold,
+                                color = vibrantSpec(VibrantTone.TANGERINE).onSoft
+                            )
+                            Text(
+                                ch.hintEn,
+                                modifier = Modifier.padding(start = 10.dp, bottom = 9.dp, end = 10.dp),
+                                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold,
+                                color = vibrantSpec(VibrantTone.TANGERINE).onSoft
+                            )
+                        }
+                        if (ui.showAmharic) {
+                            Text(
+                                tr("Tap words below in natural English order.", "ቃላቱን በተፈጥሯዊ ቅደም ተከተል ይንኩ።"),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
         }
-        item {
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item(key = "sb_answer") {
+            Surface(
+                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 92.dp).testTag("sentence_answer_well"),
+                color = wellSpec.soft.copy(alpha = if (s.itemLocked) 1f else 0.55f),
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, wellSpec.fill.copy(alpha = 0.35f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        tr("Your English sentence", "የእርስዎ አረፍተ ነገር"),
+                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold,
+                        color = wellSpec.onSoft
+                    )
+                    if (answerTokens.isEmpty()) {
+                        Text("…", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = wellSpec.onSoft)
+                    } else {
+                        WordMatchHighlight(
+                            tokens = answerTokens,
+                            activeTone = VibrantTone.BLUE,
+                            emphasizeIndex = if (!s.itemLocked) answerTokens.lastIndex else null,
+                            fontSize = 18.sp
+                        )
+                    }
+                    if (s.message.isNotBlank()) {
+                        Text(
+                            s.message,
+                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold,
+                            color = wellSpec.strongInk
+                        )
+                    }
+                }
+            }
+        }
+        item(key = "sb_bank") {
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 ch.shuffledTokens.forEachIndexed { idx, tok ->
                     val used = idx in s.chosenTokenIndices
-                    FilledTonalButton(onClick = { vm.tapToken(idx) }, enabled = !used && !s.itemLocked) { Text(tok) }
+                    val cSpec = vibrantSpec(chipTones[idx % chipTones.size])
+                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .testTag("sentence_token_$idx")
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(if (used) MaterialTheme.colorScheme.outlineVariant else cSpec.fill.copy(alpha = if (isDarkSurface()) 0.45f else 0.30f))
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                enabled = !used && !s.itemLocked,
+                                role = androidx.compose.ui.semantics.Role.Button
+                            ) { vm.tapToken(idx) }
+                            .padding(bottom = 3.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(if (used) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface)
+                                .border(
+                                    androidx.compose.foundation.BorderStroke(1.4.dp, cSpec.fill.copy(alpha = if (used) 0.18f else 0.40f)),
+                                    RoundedCornerShape(11.dp)
+                                )
+                                .padding(horizontal = 13.dp, vertical = 9.dp)
+                        ) {
+                            Text(
+                                tok,
+                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold,
+                                color = if (used) MaterialTheme.colorScheme.onSurfaceVariant else cSpec.strongInk
+                            )
+                        }
+                    }
                 }
             }
         }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = vm::undoToken, enabled = s.chosenTokenIndices.isNotEmpty() && !s.itemLocked) { Text(tr("Undo", "መልስ")) }
-                OutlinedButton(onClick = vm::resetTokens, enabled = s.chosenTokenIndices.isNotEmpty() && !s.itemLocked) { Text(tr("Clear", "አጽዳ")) }
+        item(key = "sb_controls") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlineChunkyButton(
+                    text = tr("Undo", "መልስ"), onClick = vm::undoToken,
+                    enabled = s.chosenTokenIndices.isNotEmpty() && !s.itemLocked, tone = VibrantTone.VIOLET, minHeight = 46.dp
+                )
+                OutlineChunkyButton(
+                    text = tr("Clear", "አጽዳ"), onClick = vm::resetTokens,
+                    enabled = s.chosenTokenIndices.isNotEmpty() && !s.itemLocked, tone = VibrantTone.CORAL, minHeight = 46.dp
+                )
                 if (s.itemLocked) {
-                    Button(onClick = vm::advanceItem, modifier = Modifier.weight(1f)) {
-                        Text(if (s.itemIndex + 1 >= s.totalCount) tr("Finish", "ጨርስ") else tr("Next sentence", "ቀጣይ"))
-                    }
+                    ColorfulChunkyButton(
+                        text = if (s.itemIndex + 1 >= s.totalCount) tr("Finish", "ጨርስ") else tr("Continue", "ቀጥል"),
+                        onClick = vm::advanceItem,
+                        tone = if (builtOk) VibrantTone.LIME else VibrantTone.BLUE,
+                        modifier = Modifier.weight(1f),
+                        testTag = "sentence_continue"
+                    )
                 }
             }
         }
@@ -510,11 +769,20 @@ private fun CrosswordBoard(s: GamePlayState, vm: GamePlayViewModel, modifier: Mo
                                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                                 label = { Text("${active.answer.length} letters") }
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = vm::revealCrosswordCell, enabled = s.crosswordInput.length < active.answer.length) {
-                                    Icon(Icons.Default.Lightbulb, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(tr("Letter (-3)", "ፊደል (-3)"))
-                                }
-                                Button(onClick = vm::submitCrosswordWord, enabled = s.crosswordInput.length == active.answer.length) { Text(tr("Check word", "ፈትሽ")) }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlineChunkyButton(
+                                    text = tr("Letter (-3)", "ፊደል (-3)"),
+                                    onClick = vm::revealCrosswordCell,
+                                    enabled = s.crosswordInput.length < active.answer.length,
+                                    tone = VibrantTone.TANGERINE, icon = AcademyBoldIcons.Sparkles
+                                )
+                                ColorfulChunkyButton(
+                                    text = tr("Check word", "ፈትሽ"),
+                                    onClick = vm::submitCrosswordWord,
+                                    enabled = s.crosswordInput.length == active.answer.length,
+                                    tone = VibrantTone.GREEN, icon = AcademyBoldIcons.Check,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         } else {
                             Text("✓ ${active.answer.uppercase()}", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
@@ -549,9 +817,12 @@ private fun ListeningGameBoard(s: GamePlayState, vm: GamePlayViewModel, modifier
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("Listen first, then answer (${s.answers.size}/${s.questions.size})", "መጀመሪያ አዳምጡ (${s.answers.size}/${s.questions.size})"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     if (t != null) {
-                        Button(onClick = vm::playListeningGame) {
-                            Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(tr("Play ${t.accent} clip (${t.durationSeconds}s)", "አጫውት (${t.durationSeconds} ሰ)"))
-                        }
+                        ColorfulChunkyButton(
+                            text = tr("Play ${t.accent} clip (${t.durationSeconds}s)", "አጫውት (${t.durationSeconds} ሰ)"),
+                            onClick = vm::playListeningGame,
+                            tone = VibrantTone.TANGERINE, icon = AcademyBoldIcons.Headphones,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
@@ -585,9 +856,9 @@ private fun QuizGameBoard(s: GamePlayState, vm: GamePlayViewModel, modifier: Mod
                         if (s.gameType == GameType.LOCAL_RIVAL) {
                             Text(tr("Rival Cup · Round ${s.cupRound}/3 (5 questions each)", "የዋንጫ ውድድር · ዙር ${s.cupRound}/3"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(tr("You: ${s.rawPoints} pts", "አንተ፦ ${s.rawPoints}"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                            Text("${s.rival.name} (${s.rival.titleEn}): ${s.opponentScore ?: 0} pts", fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            TonePill(tr("You · ${s.rawPoints} pts", "አንተ · ${s.rawPoints}"), VibrantTone.BLUE, icon = AcademyBoldIcons.Bolt, filled = true)
+                            TonePill("${s.rival.name} · ${s.opponentScore ?: 0} pts", VibrantTone.CORAL, icon = AcademyBoldIcons.Trophy)
                         }
                         Text(
                             tr("Simulated on-device: ${(s.rival.accuracy * 100).toInt()}% base accuracy, ~${s.rival.averageResponseSeconds}s response, strong in ${s.rival.strongSkill.labelEn}.",
