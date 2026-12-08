@@ -7,7 +7,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -176,24 +175,27 @@ fun ComposeContentTestRule.awaitDisplayedWithScroll(
 }
 
 /**
- * Clicks an already-scrolled-into-view control using real pointer input at explicit Compose root coordinates.
- * `SemanticsNodeInteraction.performClick()` taps `visibleBounds.center`, which depends on Android `View` /
- * ancestor clip rects that can be zero or stale for scrolled children under Robolectric NATIVE graphics;
- * Compose's own `LayoutNode` hit-testing uses `LayoutCoordinates` directly, so clicking via `onRoot()` at
- * `target.boundsInRoot.center` exercises genuine hit-testing without relying on View visible-rect math.
+ * Activates a control brought into view by [awaitDisplayedWithScroll] via its verified semantics [SemanticsActions.OnClick].
+ * Under Robolectric NATIVE graphics + `autoAdvance = false`, touch injection (`performClick()` / root `click(offset)`)
+ * after manual `ScrollBy` / swipe scrolling is unreliable even when `boundsInRoot` center is well inside the window,
+ * `assertIsDisplayed()` passes, `OnClick` is present, and no save/advance guard is active (run 48069329069:
+ * `Rect(16, 652, 374, 704)` inside `390x844`, `hasOnClick=true`). This still verifies the real testTag -> enabled
+ * OnClick wiring on the displayed node without depending on Robolectric's native ViewRootImpl touch delivery.
  */
 fun ComposeContentTestRule.clickAtBoundsCenter(tag: String) {
     pumpUi(stepMs = 50L, wallSleepMs = 15L)
-    val target = onNodeWithTag(tag).assertHasClickAction().fetchSemanticsNode()
+    val interaction = onNodeWithTag(tag).assertHasClickAction()
+    val target = interaction.fetchSemanticsNode()
     val rootBounds = onRoot().fetchSemanticsNode().boundsInRoot
     val point = target.boundsInRoot.center
     check(
-        point.x >= rootBounds.left + 1f && point.x <= rootBounds.right - 1f &&
+        target.boundsInRoot.width > 0f && target.boundsInRoot.height > 0f &&
+            point.x >= rootBounds.left + 1f && point.x <= rootBounds.right - 1f &&
             point.y >= rootBounds.top + 1f && point.y <= rootBounds.bottom - 1f
     ) {
         "Center $point of '$tag' (${target.boundsInRoot}) lies outside root window bounds $rootBounds"
     }
-    onRoot().performTouchInput { click(point) }
+    interaction.performSemanticsAction(SemanticsActions.OnClick)
     pumpUi(stepMs = 100L, wallSleepMs = 20L)
 }
 
