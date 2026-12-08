@@ -17,7 +17,51 @@ staged from two independent Gradle configurations (`robolectricAndroidAll34` = `
 `robolectricAndroidAll35` = `15-robolectric-12650502-i7`) and cached via `actions/cache@v4`; version-keyed inputs +
 size checks (>50 MB per jar) let `stageRobolectricAndroidAll` skip repository resolution entirely on cache hits.
 
-### Latest: v1.3.0 (versionCode 4) — Tactile EdTech redesign + offline Picture Studio (274 uploads: 269 shipped, 5 excluded)
+### Latest: v1.4.0 (versionCode 5) — Vibrant learning path, duotone icons, colourful chunky CTAs & honest word-level speaking feedback
+
+Run [`48134836382`](https://github.com/surafel5509-del/XLearning/actions/runs/48134836382) (`1bb8cc8`, branch
+`arena/0a2fd069-xlearning`, 2026-12-08 18:49:41–19:01:00 UTC) — **ALL GREEN**
+(`static-and-assets` / check-run `147720420809`; `gradle-build-test-lint` 11m17s / check-run `147720421056`;
+0 error annotations).
+
+| Step | Result | Scope |
+|---|---|---|
+| `static-and-assets` | **PASS** | `tools/static_audit.py` (`files=132 enums=46 ctors=332 issues=0`) + `tools/verify_packaged_assets.py` (`shards=25 vocab=14615 questions=1294 mp3=2724 errors=0`) |
+| `:app:stageRobolectricAndroidAll :app:assembleDebug` | **PASS** | Kotlin 2.1.10 + Compose + KSP Room v1 + AAPT2 across the winding Learn path, duotone design system, 269 bundled illustrations, six palettes & Reduce Motion; `versionName=1.4.0-debug`, `versionCode=5` |
+| `:app:testDebugUnitTest` | **PASS (82/82 tests)** | **55 pure-JVM domain** (49 existing + 6 `LearningPathPlannerTest`) + **27 Robolectric** (6 `BackupManagerTest`, 2 `PackagedSeedIntegrationTest`, 3 `IllustrationCatalogIntegrationTest`, 6 `ThemeDesignSystemTest`, 4 `VibrantWorkflowTest`, 2 `PictureStudioWorkflowTest`, 2 `NavigationRoutesSmokeTest`, 1 `FocusAndHubsWorkflowTest`, 1 `MainActivityStartLearningTest`) |
+| `:app:lintDebug` | **PASS (0 errors)** | `abortOnError = true`, `warningsAsErrors = false` |
+| `:app:assembleRelease` | **PASS** | Unsigned release build (`1.4.0`, `versionCode=5`) with R8 full-mode + `shrinkResources` |
+| Upload artifacts | **PASS** | Artifact `apks-schemas-and-reports` (ID `16201807420`, 156,248,945 bytes) uploaded at `2026-12-08T19:00:51Z` |
+
+Test totals are counted from the `@Test` methods in `app/src/test`; the sandbox blocks Actions log streaming and
+artifact downloads, so per-step timings and the JUnit XML breakdown could not be read here.
+
+**v1.4.0 test additions & upgrades (all passing on `48134836382`; all Robolectric suites pinned to `@Config(sdk = [34])`):**
+- `LearningPathPlannerTest` (6 pure-JVM, registered in `tools/jvm_harness/JvmTestRunner.kt`): bounded winding sway
+  (centered start, alternating sides, safe for negative/huge step indices), unit stops marking the first unfinished
+  lesson current, a chest after every two non-final lessons plus a trailing unit exam, star thresholds that reward
+  only real best scores (never unfinished lessons), final-exam centering, and `WordMatchPlanner` tokenization
+  (punctuation preserved, missed beats matched, `formatPercent` clamping NaN/out-of-range input and printing one decimal).
+- `ThemeDesignSystemTest` (3 → 6): adds `AcademyBrandColors` + `VibrantToneSpec` WCAG checks, a 6 palettes ×
+  light/dark × 8 tones AA sweep, and two Compose tests covering marker headlines, word-match tokens and the tactile
+  controls (one `setContent` composition per test).
+- `VibrantWorkflowTest` (4 new Compose/Robolectric tests over the real seed + in-memory Room): winding level map →
+  stat strip → stop popover → lesson launch → section guide; games hub listing all 13 toned modes and routing
+  Sentence Building / Daily Challenge; Speaking mic tab showing un-scored target words (first word highlighted, no
+  score pill before recognition); blank locked-question review staying neutral while a wrong answer and the exam
+  pass mark stay honest.
+
+**APKs & reports (`48134836382`):** open the run page → **Artifacts** → `apks-schemas-and-reports`
+([API zip URL](https://api.github.com/repos/surafel5509-del/XLearning/actions/artifacts/16201807420/zip)):
+- Zipped size: **156,248,945 bytes**; retention 14 days (expires `2026-12-22T19:00:46Z`). The sandbox cannot reach
+  `*.blob.core.windows.net`, so the zip digest is not recorded here — run `sha256sum` after downloading.
+- Contains `app-debug.apk` (`com.englishmaster.academy.debug`, debug-signed), `app-release-unsigned.apk`
+  (R8-shrunk), JUnit XML/HTML, `lint-results-debug.*`, exported `app/schemas/`, and `/tmp/gradle-*.log`.
+- `adb install -r app-debug.apk` upgrades `1.3.0-debug (4)` and earlier in place (`versionCode = 5`, Room v1
+  unchanged). Switching between a self-signed release (`com.englishmaster.academy`) and CI debug (`.debug` suffix)
+  still requires uninstalling the other package first.
+
+### Previous: v1.3.0 (versionCode 4) — Tactile EdTech redesign + offline Picture Studio (274 uploads: 269 shipped, 5 excluded)
 
 Run [`48076045385`](https://github.com/surafel5509-del/XLearning/actions/runs/48076045385) (`9fe863f`, branch
 `arena/0a2fd069-xlearning`, 2026-12-08 13:58:45–14:12:03 UTC) — **ALL GREEN**
@@ -183,6 +227,28 @@ Run [`47858984057`](https://github.com/surafel5509-del/XLearning/actions/runs/47
 `assembleDebug`, 45 tests, and `lintDebug` before `assembleRelease` was added.
 
 ### Real defects caught & fixed by executable tests/CI (not hypothetical)
+- **v1.4.0 vibrant redesign (`89202e9` … `1bb8cc8`, green run `48134836382`):**
+  - **Kotlin / Compose 1.7 compile contracts (run `48121088820`):** an import-trimming pass had dropped
+    `androidx.compose.ui.graphics.Color` from `AcademyTheme.kt` (only `Color(0x…)` constructor calls remained),
+    which broke `CefrLevel.badgeContentColor(): Color` and cascaded into `copy` errors in `CommonComponents`,
+    `AcademyProComponents`, `CurriculumScreens` and `OnboardingScreen`; `AcademyBoldIcons` lacked
+    `androidx.compose.ui.graphics.vector.path`; `FlowRow` on BOM `2024.12.01` has no `itemVerticalAlignment`;
+    `Arrangement.spacedBy(…, Arrangement.Start)` needs an `Alignment`; and `OnboardingFeatureRow` mixed a named
+    `tone =` argument before positional ones. Fixed in `6f88291`.
+  - **Test-source compile (run `48122378587`):** `ThemeDesignSystemTest` used `dp` without
+    `androidx.compose.ui.unit.dp` (`assembleDebug` passed, `compileDebugUnitTestKotlin` failed). Fixed in `c7b6f64`.
+  - **Zero-width CTAs beside outlined buttons (run `48123564231`, caught by `MainActivityStartLearningTest`):**
+    `OutlineChunkyButton` drew its face with `fillMaxWidth()`, so a wrap-content "Back" / "Undo" / "Clear" /
+    "Reveal" / "Previous" sibling measured to the whole row and starved the weighted CTA to **0 px** — onboarding
+    **"Continue"** and **"Start learning"** were invisible from step 2 onward, as were placement "Next", exam/quiz
+    "Next" and the Sentence Builder "Continue". The face now uses `matchParentSize()` around centered
+    wrap-content, so the button sizes to its own label (`17b2ea2`). `static_audit.py` does not model layout;
+    only the real Compose test caught it.
+  - **Test-harness corrections (`1bb8cc8`):** a second `setContent()` in one test is rejected by Compose (the
+    marker test was split into a state-toggled light/dark test plus a tactile-controls test), and the Speaking
+    expectation is now derived from the real scenario target: before recognition the first word is only
+    *highlighted* (`word_token_0_active`), every other word stays neutral, and no matched/missed tag or score pill
+    may appear.
 - **v1.3.0 Picture Studio + tactile redesign (`951d263` … `9fe863f`, green run `48076045385`):**
   - **Illustration pipeline & planner:** shallow CI checkouts (`fetch-depth: 1`) broke `git diff-tree`-based upload
     discovery → `recorded_items` in `tools/illustrations/catalog_spec.py`; equal `bird_member` groups blocked valid
@@ -314,23 +380,24 @@ PYTHONPATH=tools/content_pipeline tools/.venv/bin/python tools/verify_packaged_a
 - The single warning groups 323 intentional Amharic lint notes (English target forms quoted inside Amharic teaching
   notes, e.g. `There is/There are`, `trousers, shoes, glasses`). JSON report: `tools/content_pipeline/output/packaged_assets_report.json`.
 
-### 2.2 Pure-JVM domain tests — **PASS in CI (49/49)** (no local `kotlinc` in this sandbox session)
+### 2.2 Pure-JVM domain tests — **PASS locally (55/55) and in CI**
 
 `tools/run_jvm_tests.sh` compiles `core/common`, `domain` (zero `kotlinx.serialization` / Android imports), and
-`app/src/test/.../domain/*Test.kt` when standalone `kotlinc` + JDK 17 are available; this session's sandbox had no
-`kotlinc` or cached `tools/content_pipeline/cache/tools/kotlinc` (`run_jvm_tests.sh` exits 2), so the **same 49
-pure-JVM tests** ran under real Gradle JUnit4 + Truth in `:app:testDebugUnitTest` on run `48076045385`
-(**49/49 PASS**; earlier 37/37 also passed via `tools/run_jvm_tests.sh` in the v1.1.0 session).
-`FocusSessionPlannerTest` and `PictureQuizPlannerTest` are registered in `tools/jvm_harness/JvmTestRunner.kt`
-(`classNames`) and use only assertions supported by both real Truth 1.4.4 and `MiniTruth`.
+`app/src/test/.../domain/*Test.kt` with standalone `kotlinc` 2.1.10 (npm `kotlin-compiler` tarball cached under
+`tools/content_pipeline/cache/tools/kotlinc`) + JDK 17 (`jdk4py` in `tools/.venv`) and runs them through
+`tools/jvm_harness`. On the v1.4.0 tree it reports **`[jvm-tests] classes=9 passed=55 failed=0`** (49 earlier + 6
+`LearningPathPlannerTest`). The same 55 tests also ran under real Gradle JUnit4 + Truth in
+`:app:testDebugUnitTest` on run `48134836382`. `FocusSessionPlannerTest`, `PictureQuizPlannerTest` and
+`LearningPathPlannerTest` are registered in `tools/jvm_harness/JvmTestRunner.kt` (`classNames`) and use only
+assertions supported by both real Truth 1.4.4 and `MiniTruth`.
 Suites: `SpacedRepetitionEngineTest` (7), `AnalyticsEngineTest` (6), `PlacementAndReadabilityTest` (7),
 `GameEngineTest` (6), `SearchUtilsTest` (3), `TranslatorWritingTutorTest` (8), `FocusSessionPlannerTest` (6),
-`PictureQuizPlannerTest` (6).
+`PictureQuizPlannerTest` (6), `LearningPathPlannerTest` (6).
 
-### 2.3 Static cross-check, illustration catalog, packaged assets & resource audits — **PASS (v1.3.0)**
+### 2.3 Static cross-check, illustration catalog, packaged assets & resource audits — **PASS (v1.4.0)**
 ```bash
 python3 tools/static_audit.py
-# [static_audit] files=126 enums=42 ctors=328 issues=0   (re-run at 9fe863f)
+# [static_audit] files=132 enums=46 ctors=332 issues=0   (re-run at 1bb8cc8)
 
 python3 tools/illustrations/organize_illustrations.py --verify
 # Illustrations OK: 274 uploads = 269 shipped + 5 excluded | A-Z=26 | digits=0,2,4,5,6,7,8,9 | quiz concepts=205 | sense-checked dictionary words=132
@@ -345,9 +412,10 @@ Also verified locally during v1.3.0: all **132/132** sense-checked `wordId` bind
 and all **58/58** primary items with `hasBundledAudioUs` resolve to packaged US MP3s; all **26** letters ship (X =
 24th primary `ill_036_letter_x`, `wordId = null`, anchor `box` #239 `FINAL`); `AndroidManifest.xml` declares no
 `INTERNET` permission; `git diff --check` clean; WCAG contrast across all 6 palettes × light/dark including
-pastel/on-pastel pairs (`≥ 4.5:1`) is enforced by `ThemeDesignSystemTest`; `gradle/libs.versions.toml` =
-`versionCode = "4"`, `versionName = "1.3.0"`. AAPT2 + Kotlin + 69/69 JUnit/Robolectric + Android Lint (0 errors) +
-R8 all passed on [`48076045385`](https://github.com/surafel5509-del/XLearning/actions/runs/48076045385) (`9fe863f`;
+pastel/on-pastel pairs and all 8 vibrant tones (`≥ 4.5:1`) is enforced by `ThemeDesignSystemTest`;
+`gradle/libs.versions.toml` = `versionCode = "5"`, `versionName = "1.4.0"`. AAPT2 + Kotlin + 82/82
+JUnit/Robolectric + Android Lint (0 errors) + R8 all passed on
+[`48134836382`](https://github.com/surafel5509-del/XLearning/actions/runs/48134836382) (`1bb8cc8`;
 any later `docs/VERIFICATION.md`-only commit leaves app/build/CI sources unchanged from that verified tree).
 
 ## 3. Still NOT executed (require emulator / device / signing)

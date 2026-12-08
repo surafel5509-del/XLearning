@@ -6,7 +6,7 @@ Native Kotlin + Jetpack Compose (Material 3), Room + FTS4, DataStore, `AlarmMana
 Python content + Piper TTS audio pipeline. The app **does not declare `android.permission.INTERNET`**: lessons,
 dictionary, grammar, skills, exams, games, SRS, translator, MASTER Tutor, analytics, and backups all work on-device.
 
-Current version: **`1.3.0` (`versionCode = 4`)** — **Picture Studio** built from all 274 audited uploads (269 shipped), tactile press-depth controls, character coaching, 2×2 picture rounds with bottom feedback, bounded celebrations, Reduce motion, and WCAG-checked pastel/sunny/success/danger tokens across light & dark.
+Current version: **`1.4.0` (`versionCode = 5`)** — **vibrant learning path & duotone UI**: winding character-led Learn path with XP/streak popovers, marker-highlighted headlines, bold duotone icons and colourful chunky CTAs app-wide, honest word-level Speaking/Pronunciation feedback, and upgraded Quiz / Games / Home / Practice / Skills / Onboarding / Placement flows — on top of the v1.3.0 Picture Studio (274 audited uploads, 269 shipped), tactile press-depth controls, Reduce motion and WCAG-checked palettes.
 
 ## Shipped offline bundle (`offline-seed-piper-audio-build-1256ffcf`)
 
@@ -27,6 +27,15 @@ Current version: **`1.3.0` (`versionCode = 4`)** — **Picture Studio** built fr
 
 ## Features
 
+- **Vibrant learning path & duotone UI (v1.4.0):** the Learn level map is a **winding, character-led path**
+  (`LearningPathPlanner`: bounded sway, 3/2/1-star stops from real best scores, a chest every two lessons and a
+  unit-exam trophy) with a live XP / streak / daily-goal strip and a **Start** popover per stop. API-26-safe
+  **marker headlines**, bold duotone icons (`AcademyBoldIcons`) and colourful chunky CTAs
+  (`ColorfulChunkyButton` / `OutlineChunkyButton`) in eight WCAG-verified tones replace flat buttons app-wide.
+  Speaking & Pronunciation show **word-level match feedback** (`WordMatchPlanner`) only after a real recognizer
+  run and never invent an acoustic score. Quiz, Games (13 toned modes, 3D match tiles, large memory board),
+  Home, Practice, Skills, Onboarding (4 pastel steps) and Placement were upgraded in the same pass while keeping
+  every test hook, EN/AM strings, six palettes, dark mode and Reduce Motion.
 - **Picture Studio (v1.3.0, `Routes.PICTURES`):** every uploaded illustration organized in deterministic recorded order
   with zero-padded `globalOrder` filenames and a verified offline `manifest.json`. Explore all 8 folders with listen +
   detail sheets and sense-checked dictionary deep links, or play **8-round 2×2 quizzes** rotating **Name → Picture**,
@@ -94,7 +103,7 @@ dependency resolution (`google()` + `mavenCentral()`).
 
 ```bash
 ./gradlew :app:assembleDebug                 # app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest             # v1.3.0 adds PictureQuizPlannerTest, IllustrationCatalogIntegrationTest & PictureStudioWorkflowTest
+./gradlew :app:testDebugUnitTest             # v1.4.0 adds LearningPathPlannerTest, VibrantWorkflowTest & vibrant tone/theme tests
 ./gradlew :app:lintDebug
 ./gradlew :app:assembleRelease               # unsigned R8 + shrinkResources APK (sign with your release keystore)
 ./gradlew :app:connectedDebugAndroidTest     # emulator/device: offline manifest, openFd packaging, end-to-end import
@@ -102,31 +111,31 @@ dependency resolution (`google()` + `mavenCentral()`).
 
 Or open the repository root in **Android Studio Ladybug or newer** and run `app` (min SDK 26 / Android 8.0+).
 
-> **Build & test status (`1.3.0`, `versionCode = 4`):** the Arena authoring sandbox has no Android SDK and blocks
+> **Build & test status (`1.4.0`, `versionCode = 5`):** the Arena authoring sandbox has no Android SDK and blocks
 > Google/Maven downloads, so all SDK-dependent verification runs on [GitHub Actions](.github/workflows/android.yml).
-> Run [`48076045385`](https://github.com/surafel5509-del/XLearning/actions/runs/48076045385) (`9fe863f`) is **ALL GREEN**
-> with **0 error annotations**: static/asset verification (13s), offline-cached Robolectric SDK staging +
-> `:app:assembleDebug` (4m43s), `:app:testDebugUnitTest` (**69/69 tests in 1m38s**: 49 pure-JVM domain incl.
-> 6 `FocusSessionPlannerTest` + 6 `PictureQuizPlannerTest`; 6 `BackupManagerTest` + 2 `PackagedSeedIntegrationTest` +
-> 3 `IllustrationCatalogIntegrationTest` covering all 269 shipped / 5 excluded uploads; 2 `PictureStudioWorkflowTest`
-> browse-A–Z/X & 8-round quiz/XP/bound-SRS/replay tests; 1 real-`MainActivity` cold-import → onboarding → double-tap
-> **Start learning** test; 2 all-routes incl. Focus + 4 Picture Studio routes / wide-`NavigationRail` smoke tests;
-> 3 six-palette WCAG/live-Settings incl. Reduce Motion theme tests; 1 `FocusAndHubsWorkflowTest`), `:app:lintDebug`
-> (`abortOnError = true`, **0 errors**, 2m38s), and `:app:assembleRelease` (R8 + resource shrinking, 3m47s).
+> Run [`48134836382`](https://github.com/surafel5509-del/XLearning/actions/runs/48134836382) (`1bb8cc8`) is **ALL GREEN**
+> with **0 error annotations**: static/asset verification, offline-cached Robolectric SDK staging +
+> `:app:assembleDebug`, `:app:testDebugUnitTest` (**82/82 tests**: 55 pure-JVM domain incl. 6 new
+> `LearningPathPlannerTest`; 27 Robolectric incl. 4 new `VibrantWorkflowTest`, the 6-palette × light/dark × 8-tone
+> WCAG sweep, live Settings/Reduce Motion theme tests, the real-`MainActivity` cold-import → onboarding → double-tap
+> **Start learning** test, all-routes smoke tests, and the Picture Studio / Focus workflow tests), `:app:lintDebug`
+> (`abortOnError = true`, **0 errors**), and `:app:assembleRelease` (R8 + resource shrinking). The pure-JVM subset
+> also passes locally through `tools/run_jvm_tests.sh` (**55/55**, standalone `kotlinc` 2.1.10 + JDK 17).
 > `:app:connectedDebugAndroidTest` still requires an emulator or physical device. Full evidence, issues fixed along the
-> way, and reproduction commands: [docs/VERIFICATION.md](docs/VERIFICATION.md). (Earlier green runs: v1.2.0
+> way, and reproduction commands: [docs/VERIFICATION.md](docs/VERIFICATION.md). (Earlier green runs: v1.3.0
+> [`48076045385`](https://github.com/surafel5509-del/XLearning/actions/runs/48076045385), v1.2.0
 > [`47937132587`](https://github.com/surafel5509-del/XLearning/actions/runs/47937132587), v1.1.0
 > [`47897565588`](https://github.com/surafel5509-del/XLearning/actions/runs/47897565588).)
 
 ### Install the verified CI APK
 
-1. Open [Actions run `48076045385`](https://github.com/surafel5509-del/XLearning/actions/runs/48076045385) →
-   **Artifacts** → download **`apks-schemas-and-reports`** (156,034,433 bytes zipped,
-   `sha256:bf23faf1431f008977eae25d95d16d64bf6a2b2177f75ba347ac60c78ade03ea`, 14-day retention, expires
-   `2026-12-22T14:11:50Z`) and unzip it (or run `gh run download 48076045385 -n apks-schemas-and-reports`).
+1. Open [Actions run `48134836382`](https://github.com/surafel5509-del/XLearning/actions/runs/48134836382) →
+   **Artifacts** → download **`apks-schemas-and-reports`** (156,248,945 bytes zipped, 14-day retention, expires
+   `2026-12-22T19:00:46Z`; the authoring sandbox cannot download artifacts, so check the size and run `sha256sum`
+   after downloading) and unzip it (or run `gh run download 48134836382 -n apks-schemas-and-reports`).
 2. Install **`app-debug.apk`** (already debug-signed): copy it to your Android 8.0+ phone and tap it (allow install
    from your file manager/browser when prompted), or run `adb install -r app-debug.apk`.
-   `versionCode = 4` upgrades an earlier `1.2.0-debug (3)`, `1.1.0-debug (2)` or `1.0.0-debug (1)` install in place
+   `versionCode = 5` upgrades an earlier `1.3.0-debug (4)`, `1.2.0-debug (3)`, `1.1.0-debug (2)` or `1.0.0-debug (1)` install in place
    without touching Room data. If you previously installed a release-signed build (without `.debug` in its application
    ID), Android requires uninstalling that build before installing the debug APK (or signing
    `app-release-unsigned.apk` with the same release key instead).
@@ -142,7 +151,7 @@ python3 tools/illustrations/organize_illustrations.py --verify   # stdlib-only i
 # 2. Static Kotlin cross-check (imports, enums, named args, Compose opt-in, LazyDSL composable reads)
 python3 tools/static_audit.py
 
-# 3. Compile core/common + domain and execute pure-JVM tests incl. PictureQuizPlannerTest (requires kotlinc + JDK 17;
+# 3. Compile core/common + domain and execute pure-JVM tests incl. LearningPathPlannerTest (requires kotlinc + JDK 17;
 #    set KOTLINC_HOME/KOTLIN_LIB_DIR or use the cached tools/content_pipeline/cache/tools/kotlinc)
 tools/run_jvm_tests.sh
 ```

@@ -114,6 +114,7 @@ app/src/main/java/com/englishmaster/academy/
 | `XpCalculator` / `StreakCalculator` | Ranks, anti-farming XP, streaks | First-completion bonus vs 25% repeat XP; active yesterday keeps streak (`streakAtRisk`), gaps reset current streak while preserving longest |
 | `WeaknessAnalyzer` / `StudyPlannerEngine` / `ProgressAggregator` | Diagnostics & daily plan | Severity from unresolved ratio + skill penalty + occurrences; plan fits daily minute budget (±2m) and targets SRS, next lesson, weakness, skills; `MANUAL` task toggles preserved on regeneration |
 | `PictureQuizPlanner` | Picture Studio ordering, 2×2 distractors & scoring | Pure JVM (no Android/serialization); 205 primary quiz concepts in recorded `globalOrder` (A→Z / verified digit `conceptOrder` for ABCD/Numbers); unmastered-first (`mastery < 3`) targets without repeating `usedConcepts`; same-category 4-option grids blocking duplicate concept/`wordId`/`choiceGroup`, `bird`/`fish` hypernym-member pairs and beginner lookalikes; `characters` excluded from MCQ; bounded XP `4 + 2×correct + 4` perfect bonus (max 24 for 8/8); deterministic mascot & `star`/`boy` reward picks |
+| `LearningPathPlanner` / `WordMatchPlanner` (`domain/engine/path/`) | Winding Learn path layout & word-level speech feedback | Pure JVM; `Math.floorMod` sway `[0,.48,.72,.48,0,-.48,-.72,-.48]` is centered, alternating and bounded for any step index; stars 3 ≥90% / 2 ≥70% / 1 completed / 0 unfinished from real best scores; chest after every two non-final lessons plus a trailing unit exam; tokenizer uses `Locale.ROOT`, keeps punctuation, prefers MISSED over MATCHED, and `formatPercent` clamps NaN / out-of-range input to `0.0%`–`100.0%` and prints exactly one decimal (`32.26` → `32.3%`) |
 | `FocusSessionPlanner` | Guided Focus Session progression | Pure task/minute/XP progress (separate `taskFraction` vs clamped `minuteFraction`); first-open / wrap-once next-incomplete / skip / safe-index rules; streak-risk check using `StreakCalculator.MIN_DAILY_XP` (≥10 XP) |
 | `PlacementScorer` | Multi-level CEFR placement | Highest level with ≥60% level accuracy **and** ≥50% cumulative accuracy up to that level (blocks lucky advanced guesses); confidence 25–96%; EN/AM rationale |
 | `ReadabilityAnalyzer` | FK grade, Reading Ease, WPM | Heuristic syllables, CEFR suggestion, level target WPM (60→200), WPM guard <3s and cap 600 |
@@ -267,3 +268,24 @@ app/src/main/java/com/englishmaster/academy/
   celebrations** switch (`reduce_motion_switch`) persisted in DataStore and `BackupManager`.
 - **R8:** `app/proguard-rules.pro` keeps `Companion` + `serializer(...)` for `data.illustrations.**` alongside seed,
   repository, mapper, backup, and entity DTOs.
+
+## 10. Vibrant design system, winding Learn path & honest word feedback (v1.4.0)
+
+- **Design tokens (`ui/components/VibrantDesignSystem.kt`):** `VibrantTone { BLUE, GREEN, LIME, SUNNY, TANGERINE, VIOLET,
+  CORAL, SKY }` → `VibrantToneSpec(fill, onFill, lip, soft, onSoft, strongInk, lightInk, page)` from the pure
+  `vibrantSpecFor(tone, brand, dark)`; every fill/on-fill, soft/on-soft, strong-ink and page pair is asserted ≥ 4.5:1
+  (strong ink ≥ 5.0:1 on soft wells) across all six palettes × light/dark in `ThemeDesignSystemTest`. Components:
+  `ColorfulChunkyButton`, `OutlineChunkyButton` (wrap-content face via `matchParentSize()` so weighted siblings keep
+  their width), `StepArrowHeader`, `MarkerHighlightText` / `MarkerHeadline` (API-26-safe box-drawing highlight),
+  `TonePill`, `VibrantIconBadge`, `ScoreFeedbackPill`, `WordMatchHighlight`, `WaveformRoundButton`,
+  `CharacterShowcaseCard`; `AcademyBoldIcons` supplies duotone `ImageVector`s built without `material-icons-extended`.
+- **Learn path (`ui/components/LearningPathComponents.kt`, `ui/curriculum/CurriculumScreens.kt`):** `LevelMapScreen`
+  renders `LearningPathPlanner` stops (`PathNodeButton`, `WindingPathStopRow`, `SectionRibbonBanner`) with a live
+  XP / streak / daily-goal strip (`LevelMapViewModel` re-reads the active profile inside the progress `collect`) and a
+  `LessonPopoverCard` whose primary CTA launches the lesson or unit exam.
+- **Speech honesty:** Speaking and Pronunciation tokenize the target line with `WordMatchPlanner` and colour words only
+  after a real `SpeechAssessmentResult`; before recognition the first word is highlighted as the shadowing cue and no
+  score pill is rendered. `SpeechCapability` distinguishes on-device recognition, unverified-offline recognizers and
+  self-recording-only devices, and the app never invents an acoustic phoneme score.
+- **Shell:** `TopDestination.tone` tints the bottom bar / navigation rail icons; Onboarding uses four pastel steps with
+  tone-matched CTAs; Placement ends on `Start at <level>`.
