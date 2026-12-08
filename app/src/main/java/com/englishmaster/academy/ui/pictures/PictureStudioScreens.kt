@@ -354,7 +354,9 @@ fun PictureCategoryScreen(
     val ui = LocalAcademyUi.current
 
     selected?.let { item ->
-        ModalBottomSheet(onDismissRequest = { selected = null }) {
+        // Open directly expanded so young learners see the artwork + primary Listen button without an extra drag.
+        val detailSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(onDismissRequest = { selected = null }, sheetState = detailSheetState) {
             PictureItemDetailContent(
                 item = item,
                 mastery = item.wordId?.let { s.masteryByWordId[it] },

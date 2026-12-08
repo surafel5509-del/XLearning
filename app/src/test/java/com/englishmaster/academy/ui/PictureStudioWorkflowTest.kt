@@ -8,7 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ApplicationProvider
 import com.englishmaster.academy.RobolectricTestSupport
 import com.englishmaster.academy.core.common.AppResult
@@ -88,8 +88,12 @@ class PictureStudioWorkflowTest {
                 val chosen = if (answerCorrectly) round.target
                     else round.options.first { it.concept != round.target.concept }
 
-                compose.onNodeWithTag("picture_choice_${chosen.concept}")
-                    .performScrollTo().assertIsDisplayed().performClick()
+                compose.awaitMatcher(
+                    hasTestTag("picture_choice_${chosen.concept}"),
+                    wallTimeoutMs = 8_000L,
+                    description = "choice ${chosen.concept} round $roundNo"
+                )
+                compose.onNodeWithTag("picture_choice_${chosen.concept}").assertIsDisplayed().performClick()
                 // Second answer while revealed must be ignored by the ViewModel guard (UI cards also disable).
                 val other = round.options.first { it.concept != chosen.concept }
                 vm.choose(other)
@@ -194,12 +198,23 @@ class PictureStudioWorkflowTest {
                 primaries.map { it.choiceLabel } == ('A'..'Z').map { it.toString() }
             }
 
-            compose.onNodeWithTag("picture_category_root")
-                .performScrollToNode(hasTestTag("picture_item_ill_036_letter_x"))
+            // Single-shot LazyList ScrollToIndex + bounded waits: performScrollToNode polls for lazy children
+            // across frames and can spin indefinitely under autoAdvance=false + Robolectric NATIVE graphics.
+            val gallery = vm.state.value.catalog.category("abcd")
+            val xGridRow = gallery.indexOfFirst { it.id == "ill_036_letter_x" }.coerceAtLeast(0) / 3
+            val leadingRows = 2 // play-category CTA + alphabet coach note
+            compose.onNodeWithTag("picture_category_root").performScrollToIndex(leadingRows + xGridRow)
+            compose.awaitMatcher(
+                hasTestTag("picture_item_ill_036_letter_x"),
+                wallTimeoutMs = 8_000L,
+                description = "letter X tile after ScrollToIndex(${leadingRows + xGridRow})"
+            )
+            repeat(3) { compose.pumpUi(stepMs = 100L, wallSleepMs = 15L) }
             compose.onNodeWithTag("picture_item_ill_036_letter_x").assertIsDisplayed().performClick()
             compose.awaitText("X is the last sound in box", wallTimeoutMs = 10_000L, substring = true)
+            compose.awaitMatcher(hasTestTag("picture_detail_listen"), wallTimeoutMs = 8_000L, description = "detail listen button")
             repeat(6) { compose.pumpUi(stepMs = 100L, wallSleepMs = 15L) }
-            compose.onNodeWithTag("picture_detail_listen").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("picture_detail_listen").assertIsDisplayed()
             compose.runOnIdle { }
         } finally {
             compose.runOnIdle { }
