@@ -89,10 +89,14 @@ data class LevelMapState(
     val passedUnitExamIds: Set<String> = emptySet(),
     val finalExam: Exam? = null,
     val finalPassed: Boolean = false,
+    val totalXp: Long = 0L,
+    val currentStreak: Int = 0,
+    val dailyXpGoal: Int = 50,
     val error: String? = null
 ) {
     fun lessonsFor(unit: CourseUnit): List<Lesson> = lessons.filter { it.unitId == unit.id }
     val completedCount: Int get() = lessons.count { progress[it.id]?.status == ProgressStatus.COMPLETED }
+    val levelXpEarned: Int get() = progress.values.sumOf { it.xpEarned.coerceAtLeast(0) }
 }
 
 class LevelMapViewModel(container: AppContainer, private val levelCode: String) : AcademyViewModel(container) {
@@ -113,11 +117,14 @@ class LevelMapViewModel(container: AppContainer, private val levelCode: String) 
             container.contentRepository.observeLessons(lv, ContentTrack.CORE),
             container.learnerRepository.observeAllLessonProgress(profile.id)
         ) { lessons, progress -> lessons to progress }.collect { (lessons, progress) ->
+            val freshProfile = container.learnerRepository.getActiveProfile() ?: profile
             _state.update {
                 it.copy(
                     loading = false, level = lv, levelEntity = levelEntity, units = units, lessons = lessons,
                     progress = progress, passedUnitExamIds = attempts,
-                    finalExam = finalExam, finalPassed = finalExam?.id in attempts
+                    finalExam = finalExam, finalPassed = finalExam?.id in attempts,
+                    totalXp = freshProfile.totalXp, currentStreak = freshProfile.currentStreak,
+                    dailyXpGoal = freshProfile.dailyXpGoal
                 )
             }
         }

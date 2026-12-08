@@ -2,6 +2,7 @@
 
 package com.englishmaster.academy.ui.curriculum
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -26,12 +28,24 @@ import com.englishmaster.academy.core.common.ContentTrack
 import com.englishmaster.academy.domain.model.ContentBlock
 import com.englishmaster.academy.domain.model.Lesson
 import com.englishmaster.academy.domain.model.ProgressStatus
+import com.englishmaster.academy.domain.engine.path.LearningPathPlanner
+import com.englishmaster.academy.domain.engine.path.LearningPathStop
+import com.englishmaster.academy.domain.engine.path.PathLessonInput
+import com.englishmaster.academy.domain.engine.path.PathStopKind
+import com.englishmaster.academy.domain.engine.path.PathStopStatus
+import com.englishmaster.academy.ui.illustrations.StreakPill
+import com.englishmaster.academy.ui.illustrations.XpPill
+import com.englishmaster.academy.ui.illustrations.rememberIllustrationSnapshot
+import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.components.*
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.accentColor
 import com.englishmaster.academy.ui.theme.badgeContentColor
 import com.englishmaster.academy.ui.theme.tr
 import com.englishmaster.academy.ui.util.formatClock
+import androidx.compose.ui.graphics.Color
+import com.englishmaster.academy.ui.illustrations.AcademyAnimatedProgress
+import com.englishmaster.academy.ui.illustrations.IllustrationArt
 
 @Composable
 fun LearnHubScreen(
@@ -48,7 +62,9 @@ fun LearnHubScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
-    val brand = com.englishmaster.academy.ui.theme.academyBrand
+    val brand = academyBrand
+    val learnArt = rememberIllustrationSnapshot()
+    val learnCoach = learnArt.coach("ill_228_boy", "learn_hub")
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -81,7 +97,18 @@ fun LearnHubScreen(
             }
             item(key = "learn_hero") {
                 AcademyHeroCard {
-                    OverlineLabel(tr("YOUR CEFR PATHWAY", "የCEFR መንገድዎ"), color = brand.onHeroMuted)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        OverlineLabel(tr("YOUR CEFR PATHWAY", "የCEFR መንገድዎ"), modifier = Modifier.weight(1f), color = brand.onHeroMuted)
+                        if (learnCoach != null) {
+                            com.englishmaster.academy.ui.illustrations.IllustrationArt(
+                                item = learnCoach,
+                                modifier = Modifier.size(52.dp),
+                                targetPx = 160,
+                                showHalo = false,
+                                contentDescription = null
+                            )
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
@@ -115,20 +142,20 @@ fun LearnHubScreen(
                         )
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        HeroPill(Icons.Default.School, tr("7 CEFR levels", "7 ደረጃዎች"), iconTint = brand.onHero)
-                        HeroPill(Icons.Default.BusinessCenter, tr("4 career academies", "4 የሙያ አካዳሚዎች"), iconTint = brand.onHero)
+                        HeroPill(AcademyBoldIcons.GradCap, tr("7 CEFR levels", "7 ደረጃዎች"), iconTint = brand.onHero)
+                        HeroPill(AcademyBoldIcons.Trophy, tr("4 career academies", "4 የሙያ አካዳሚዎች"), iconTint = brand.onHero)
                         HeroPill(Icons.Default.CloudOff, tr("100% offline", "100% ከመስመር ውጭ"))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         HeroButton(
                             text = if (next != null) tr("Resume Lesson ${next.lessonNumber}", "ትምህርት ${next.lessonNumber} ቀጥል") else tr("Open level map", "ካርታ ክፈት"),
-                            icon = Icons.Default.PlayArrow,
+                            icon = AcademyBoldIcons.Play,
                             onClick = { if (next != null) onOpenLesson(next.id) else onOpenLevel(active.code) },
                             modifier = Modifier.weight(1.2f)
                         )
                         HeroButton(
                             text = tr("${active.shortLabel} map", "${active.shortLabel} ካርታ"),
-                            icon = Icons.Default.Map,
+                            icon = AcademyBoldIcons.Flag,
                             primary = false,
                             onClick = { onOpenLevel(active.code) },
                             modifier = Modifier.weight(1f)
@@ -249,10 +276,22 @@ fun LearnHubScreen(
                 val (done, total) = state.trackProgress[track] ?: (0 to (state.trackCounts[track] ?: 0))
                 val frac = if (total > 0) done.toFloat() / total else 0f
                 val (descEn, descAm) = trackDescription(track)
-                val tint = MaterialTheme.colorScheme.secondary
-                AcademyCard(onClick = { onOpenTrack(track) }, contentPadding = PaddingValues(16.dp)) {
+                val trackTone = when (track) {
+                    ContentTrack.BUSINESS -> VibrantTone.TANGERINE
+                    ContentTrack.ACADEMIC -> VibrantTone.VIOLET
+                    ContentTrack.UNIVERSITY -> VibrantTone.SKY
+                    ContentTrack.INTERVIEW -> VibrantTone.CORAL
+                    ContentTrack.CORE -> VibrantTone.BLUE
+                }
+                val trackSpec = vibrantSpec(trackTone)
+                val tint = trackSpec.strongInk
+                AcademyCard(
+                    onClick = { onOpenTrack(track) },
+                    contentPadding = PaddingValues(16.dp),
+                    borderColor = trackSpec.fill.copy(alpha = 0.28f)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        IconBadge(trackIcon(track), tint = tint, size = 44.dp, corner = 14.dp)
+                        VibrantIconBadge(trackIcon(track), tone = trackTone, size = 46.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 if (ui.isAmharicUi) track.titleAm else track.titleEn,
@@ -262,10 +301,10 @@ fun LearnHubScreen(
                                 Text(track.titleAm, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             }
                         }
-                        Surface(color = tint.copy(alpha = if (isDarkSurface()) 0.22f else 0.10f), shape = RoundedCornerShape(10.dp)) {
+                        Surface(color = trackSpec.soft, shape = RoundedCornerShape(10.dp)) {
                             Text(
-                                "$done/$total", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                                color = tint, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                "$done/$total", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold,
+                                color = trackSpec.onSoft, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
                     }
@@ -289,25 +328,21 @@ fun LearnHubScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        QuickActionTile(Icons.Default.Book, tr("Dictionary", "መዝገበ ቃላት"), onOpenDictionary, Modifier.weight(1f), "14,615", MaterialTheme.colorScheme.primary)
-                        QuickActionTile(Icons.Default.AutoFixHigh, tr("Grammar guide", "ሰዋሰው"), onOpenGrammar, Modifier.weight(1f), "55", MaterialTheme.colorScheme.secondary)
+                        QuickActionTile(AcademyBoldIcons.BookOpen, tr("Dictionary", "መዝገበ ቃላት"), onOpenDictionary, Modifier.weight(1f), "14,615", tone = VibrantTone.BLUE)
+                        QuickActionTile(AcademyBoldIcons.Sparkles, tr("Grammar guide", "ሰዋሰው"), onOpenGrammar, Modifier.weight(1f), "55", tone = VibrantTone.VIOLET)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        QuickActionTile(Icons.Default.GraphicEq, tr("Pronunciation", "አጠራር"), onOpenPronunciation, Modifier.weight(1f), "US·GB", MaterialTheme.colorScheme.tertiary, containerColor = brand.pastelPeach, contentColor = brand.onPastelPeach)
-                        QuickActionTile(Icons.Default.FactCheck, tr("Exams", "ፈተናዎች"), onOpenExams, Modifier.weight(1f), "CEFR", MaterialTheme.colorScheme.primary, containerColor = brand.pastelLavender, contentColor = brand.onPastelLavender)
+                        QuickActionTile(AcademyBoldIcons.Waveform, tr("Pronunciation", "አጠራር"), onOpenPronunciation, Modifier.weight(1f), "US·GB", tone = VibrantTone.GREEN)
+                        QuickActionTile(AcademyBoldIcons.ShieldCheck, tr("Exams", "ፈተናዎች"), onOpenExams, Modifier.weight(1f), "CEFR", tone = VibrantTone.TANGERINE)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         QuickActionTile(
-                            Icons.Default.PhotoLibrary, tr("Picture Studio", "የስዕል ስቱዲዮ"), onOpenPictures,
-                            Modifier.weight(1f).testTag("learn_picture_studio"), "A–Z · 269", MaterialTheme.colorScheme.primary,
-                            containerColor = brand.pastelBlue,
-                            contentColor = brand.onPastelBlue
+                            AcademyBoldIcons.Cards, tr("Picture Studio", "የስዕል ስቱዲዮ"), onOpenPictures,
+                            Modifier.weight(1f).testTag("learn_picture_studio"), "A–Z · 269", tone = VibrantTone.SKY
                         )
                         QuickActionTile(
-                            Icons.Default.Abc, tr("Letters & digits", "ፊደላትና ቁጥሮች"), onOpenPictures,
-                            Modifier.weight(1f), "0–9", MaterialTheme.colorScheme.tertiary,
-                            containerColor = brand.pastelLemon,
-                            contentColor = brand.onPastelLemon
+                            AcademyBoldIcons.Star, tr("Letters & digits", "ፊደላትና ቁጥሮች"), onOpenPictures,
+                            Modifier.weight(1f), "0–9", tone = VibrantTone.CORAL
                         )
                     }
                 }
@@ -318,9 +353,9 @@ fun LearnHubScreen(
 
 private fun trackIcon(track: ContentTrack) = when (track) {
     ContentTrack.BUSINESS -> Icons.Default.BusinessCenter
-    ContentTrack.ACADEMIC -> Icons.AutoMirrored.Filled.MenuBook
-    ContentTrack.UNIVERSITY -> Icons.Default.AccountBalance
-    else -> Icons.Default.RecordVoiceOver
+    ContentTrack.ACADEMIC -> AcademyBoldIcons.BookOpen
+    ContentTrack.UNIVERSITY -> AcademyBoldIcons.GradCap
+    else -> AcademyBoldIcons.Mic
 }
 
 private fun trackDescription(track: ContentTrack): Pair<String, String> = when (track) {
@@ -331,6 +366,16 @@ private fun trackDescription(track: ContentTrack): Pair<String, String> = when (
     ContentTrack.CORE -> "Structured CEFR lessons from Pre-A1 to C2." to "ከPre-A1 እስከ C2 የተዋቀሩ ትምህርቶች።"
 }
 
+internal fun unitTone(unitNumber: Int): VibrantTone {
+    val cycle = listOf(
+        VibrantTone.GREEN, VibrantTone.BLUE, VibrantTone.VIOLET, VibrantTone.TANGERINE,
+        VibrantTone.SKY, VibrantTone.CORAL
+    )
+    return cycle[Math.floorMod(unitNumber - 1, cycle.size)]
+}
+
+private val pathCompanionIds = listOf("ill_228_boy", "ill_170_girl", "ill_263_fox", "ill_232_lion")
+
 @Composable
 fun LevelMapScreen(
     vm: LevelMapViewModel,
@@ -340,14 +385,19 @@ fun LevelMapScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
+    val brand = academyBrand
+    val artSnap = rememberIllustrationSnapshot()
     val e = state.levelEntity
+    var selectedStopId by rememberSaveable { mutableStateOf<String?>(null) }
+    var openGuides by rememberSaveable { mutableStateOf<List<Int>>(emptyList()) }
 
     Scaffold(
+        containerColor = brand.pageMint,
         snackbarHost = { SnackbarHost(rememberAcademySnackbar(vm)) },
         topBar = {
             AcademyTopBar(
                 title = "${state.level.shortLabel} · ${if (ui.isAmharicUi) state.level.titleAm else state.level.titleEn}",
-                subtitle = tr("${state.completedCount}/${state.lessons.size} core lessons completed", "${state.completedCount}/${state.lessons.size} ትምህርቶች ተጠናቅቀዋል"),
+                subtitle = tr("${state.completedCount}/${state.lessons.size} core lessons · ${state.levelXpEarned} level XP", "${state.completedCount}/${state.lessons.size} ትምህርቶች · ${state.levelXpEarned} XP"),
                 onBack = onBack
             )
         }
@@ -356,86 +406,298 @@ fun LevelMapScreen(
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             return@Scaffold
         }
+        if (state.error != null && state.units.isEmpty()) {
+            Column(Modifier.padding(padding).padding(16.dp)) { ErrorBanner(state.error!!, onRetry = vm::observe) }
+            return@Scaffold
+        }
+
+        // Pure planner mapping: never call composable tr() inside remember; pick EN/AM strings explicitly.
+        val unitPlans = remember(state.units, state.lessons, state.progress, state.passedUnitExamIds, ui.isAmharicUi) {
+            var step = 0
+            state.units.map { unit ->
+                val lsns = state.lessonsFor(unit)
+                val inputs = lsns.map { lsn ->
+                    val pr = state.progress[lsn.id]
+                    PathLessonInput(
+                        id = lsn.id,
+                        title = if (ui.isAmharicUi && lsn.titleAm.isNotBlank()) lsn.titleAm else lsn.titleEn,
+                        lessonNumber = lsn.lessonNumber,
+                        xpReward = lsn.xpReward,
+                        estimatedMinutes = lsn.estimatedMinutes,
+                        completed = pr?.status == ProgressStatus.COMPLETED,
+                        inProgress = pr?.status == ProgressStatus.IN_PROGRESS,
+                        bestScorePercent = pr?.scorePercent
+                    )
+                }
+                val examTitle = if (ui.isAmharicUi) "የክፍል ${unit.unitNumber} ፈተና" else "Unit ${unit.unitNumber} Test"
+                val stops = LearningPathPlanner.buildUnitStops(
+                    unitId = unit.id,
+                    unitTitle = if (ui.isAmharicUi && unit.titleAm.isNotBlank()) unit.titleAm else unit.titleEn,
+                    lessons = inputs,
+                    startingStep = step,
+                    examId = unit.unitTestExamId,
+                    examTitle = examTitle,
+                    examPassed = unit.unitTestExamId in state.passedUnitExamIds
+                )
+                step += stops.size
+                Triple(unit, lsns, stops)
+            }
+        }
+        val totalSteps = unitPlans.sumOf { it.third.size }
+        val finalStop = state.finalExam?.let { final ->
+            LearningPathPlanner.finalExamStop(
+                examId = final.id,
+                title = if (ui.isAmharicUi && final.titleAm.isNotBlank()) final.titleAm else final.titleEn,
+                stepIndex = totalSteps,
+                passed = state.finalPassed,
+                questionCount = final.questionIds.size,
+                durationMinutes = final.durationMinutes
+            )
+        }
+        val allStops = unitPlans.flatMap { it.third }
+        val defaultCurrentId = allStops.firstOrNull { it.status == PathStopStatus.CURRENT }?.id
+            ?: finalStop?.takeIf { it.status == PathStopStatus.CURRENT }?.id
+            ?: allStops.firstOrNull()?.id
+        val effectiveSelectedId = selectedStopId ?: defaultCurrentId
+
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxSize().padding(padding).testTag("level_map_root"),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (e != null) {
+            item(key = "stat_strip") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().testTag("level_map_stat_strip"),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        TonePill(
+                            text = state.level.shortLabel,
+                            tone = VibrantTone.VIOLET,
+                            icon = AcademyBoldIcons.ShieldCheck,
+                            testTag = "level_map_level_pill"
+                        )
+                        StreakPill(days = state.currentStreak)
+                        XpPill(xp = state.totalXp)
+                    }
+                }
+            }
+
+            if (unitPlans.isEmpty()) {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = state.level.accentColor().copy(alpha = 0.12f))) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            BilingualBlock(e.descriptionEn, e.descriptionAm, enStyle = MaterialTheme.typography.bodyMedium)
-                            HorizontalDivider()
-                            val objectivesEn = com.englishmaster.academy.data.mapper.SeedCodecs.parseStrings(e.objectivesJson)
-                            val objectivesAm = com.englishmaster.academy.data.mapper.SeedCodecs.parseStrings(e.objectivesAmJson)
-                            Text(tr("Can-do objectives", "በዚህ ደረጃ የሚገኙ ችሎታዎች"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            objectivesEn.forEachIndexed { i, obj ->
-                                BilingualBlock("• $obj", objectivesAm.getOrNull(i).orEmpty(), enStyle = MaterialTheme.typography.bodySmall, amStyle = MaterialTheme.typography.bodySmall)
+                    EmptyStateCard(
+                        tr("No units in this level yet", "በዚህ ደረጃ ክፍሎች የሉም"),
+                        tr("Explore another CEFR level from Learn.", "ከተማር ሌላ የCEFR ደረጃ ይምረጡ።"),
+                        icon = AcademyBoldIcons.BookOpen
+                    )
+                }
+            }
+
+            unitPlans.forEachIndexed { unitIdx, (unit, unitLessons, stops) ->
+                val tone = unitTone(unit.unitNumber)
+                val done = unitLessons.count { state.progress[it.id]?.status == ProgressStatus.COMPLETED }
+                val guideOpen = unit.unitNumber in openGuides
+                val examPassed = unit.unitTestExamId in state.passedUnitExamIds
+                val companion = artSnap.coach(
+                    pathCompanionIds[Math.floorMod(unitIdx, pathCompanionIds.size)],
+                    "level_path_${state.level.code}_${unit.id}"
+                )
+                val nextLesson = unitLessons.firstOrNull { state.progress[it.id]?.status != ProgressStatus.COMPLETED }
+                    ?: unitLessons.firstOrNull()
+
+                item(key = "banner_${unit.id}") {
+                    Spacer(Modifier.height(if (unitIdx == 0) 2.dp else 12.dp))
+                    SectionRibbonBanner(
+                        overline = tr(
+                            "Section ${unit.unitNumber} · ${state.level.shortLabel} · ${unit.theme}",
+                            "ክፍል ${unit.unitNumber} · ${state.level.shortLabel}"
+                        ),
+                        title = if (ui.isAmharicUi && unit.titleAm.isNotBlank()) unit.titleAm else unit.titleEn,
+                        subtitle = if (ui.isAmharicUi && unit.summaryAm.isNotBlank()) unit.summaryAm else unit.summaryEn,
+                        done = done,
+                        total = unitLessons.size,
+                        tone = tone,
+                        guideExpanded = guideOpen,
+                        onToggleGuide = {
+                            openGuides = if (guideOpen) openGuides - unit.unitNumber else openGuides + unit.unitNumber
+                        },
+                        testTag = "section_banner_${unit.unitNumber}"
+                    )
+                }
+
+                if (guideOpen) {
+                    item(key = "guide_${unit.id}") {
+                        AcademyCard(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            borderColor = vibrantSpec(tone).fill.copy(alpha = 0.30f),
+                            contentPadding = PaddingValues(14.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                VibrantIconBadge(AcademyBoldIcons.BookOpen, tone, size = 38.dp)
+                                Text(
+                                    tr("Unit ${unit.unitNumber} guide", "የክፍል ${unit.unitNumber} መመሪያ"),
+                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (examPassed) TonePill(tr("Test passed", "ፈተና አልፈዋል"), VibrantTone.GREEN, icon = AcademyBoldIcons.Check)
+                            }
+                            if (e != null && (unitIdx == 0 || openGuides.size == 1)) {
+                                Spacer(Modifier.height(8.dp))
+                                BilingualBlock(e.descriptionEn, e.descriptionAm, enStyle = MaterialTheme.typography.bodySmall)
+                                val objectivesEn = com.englishmaster.academy.data.mapper.SeedCodecs.parseStrings(e.objectivesJson)
+                                val objectivesAm = com.englishmaster.academy.data.mapper.SeedCodecs.parseStrings(e.objectivesAmJson)
+                                if (objectivesEn.isNotEmpty()) {
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        tr("Can-do objectives", "የደረጃ ችሎታዎች"),
+                                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold
+                                    )
+                                    objectivesEn.take(4).forEachIndexed { i, obj ->
+                                        BilingualBlock(
+                                            "• $obj", objectivesAm.getOrNull(i).orEmpty(),
+                                            enStyle = MaterialTheme.typography.bodySmall, amStyle = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            state.units.forEach { unit ->
-                val unitLessons = state.lessonsFor(unit)
-                val done = unitLessons.count { state.progress[it.id]?.status == ProgressStatus.COMPLETED }
-                val allDone = unitLessons.isNotEmpty() && done == unitLessons.size
-                val examPassed = unit.unitTestExamId in state.passedUnitExamIds
-                item(key = unit.id) {
-                    SectionHeader(
-                        "Unit ${unit.unitNumber}: ${unit.titleEn}", "ክፍል ${unit.unitNumber}: ${unit.titleAm}"
-                    )
-                    Text(if (ui.isAmharicUi) unit.summaryAm else unit.summaryEn, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                items(unitLessons, key = { it.id }) { lsn -> LessonRow(lsn, state.progress[lsn.id], onOpenLesson) }
-                item(key = unit.unitTestExamId) {
-                    OutlinedCard(
-                        onClick = { onOpenExam(unit.unitTestExamId) },
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    ) {
-                        ListItem(
-                            headlineContent = { Text(tr("Unit ${unit.unitNumber} Test", "የክፍል ${unit.unitNumber} ፈተና"), fontWeight = FontWeight.SemiBold) },
-                            supportingContent = {
-                                Text(
-                                    when {
-                                        examPassed -> tr("Passed · retake anytime to practice", "ዓልፈዋል · ለልምምድ እንደገና መውሰድ ይችላሉ")
-                                        allDone -> tr("Ready — 14 questions covering this unit", "ዝግጁ — 14 የዚህን ክፍል የሚሸፍኑ ጥያቄዎች")
-                                        else -> tr("Recommended after finishing all 3 lessons ($done/${unitLessons.size} done)", "3ቱን ትምህርቶች ከማጠናቀቅ በኋላ ($done/${unitLessons.size})")
+                itemsIndexedCompat(stops) { idx, stop ->
+                    val nextSway = stops.getOrNull(idx + 1)?.swayFraction ?: finalStop?.takeIf { unitIdx == unitPlans.lastIndex }?.swayFraction
+                    WindingPathStopRow(
+                        stop = stop,
+                        tone = tone,
+                        selected = effectiveSelectedId == stop.id,
+                        onClick = {
+                            selectedStopId = if (effectiveSelectedId == stop.id) "" else stop.id
+                        },
+                        companion = companion,
+                        nextSway = nextSway,
+                        testTag = "path_stop_${stop.id}",
+                        popover = {
+                            when (stop.kind) {
+                                PathStopKind.LESSON -> {
+                                    val lsn = unitLessons.firstOrNull { it.id == stop.id }
+                                    val label = when {
+                                        stop.inProgress -> tr("Continue +${stop.xpReward} XP", "ቀጥል +${stop.xpReward} XP")
+                                        stop.status == PathStopStatus.COMPLETED -> tr("Review +${stop.xpReward} XP", "ድግግሞሽ +${stop.xpReward} XP")
+                                        else -> tr("Start +${stop.xpReward} XP", "ጀምር +${stop.xpReward} XP")
                                     }
-                                )
-                            },
-                            leadingContent = {
-                                Icon(if (examPassed) Icons.Default.Verified else Icons.Default.Quiz, null,
-                                    tint = if (examPassed) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary)
-                            },
-                            trailingContent = { Icon(Icons.Default.ChevronRight, null) }
-                        )
-                    }
+                                    LessonPopoverCard(
+                                        stop = stop,
+                                        tone = tone,
+                                        primaryLabel = label,
+                                        onPrimary = { onOpenLesson(stop.id) },
+                                        amharicTitle = lsn?.titleAm,
+                                        testTag = "lesson_popover",
+                                        primaryTestTag = "lesson_popover_start"
+                                    )
+                                }
+                                PathStopKind.REVIEW_CHEST -> {
+                                    val unlocked = stop.status == PathStopStatus.COMPLETED
+                                    LessonPopoverCard(
+                                        stop = stop.copy(
+                                            title = if (unlocked) tr("Streak Chest unlocked!", "የመንገድ ሳጥን ተከፍቷል!")
+                                            else tr("Streak Chest", "የመንገድ ሳጥን")
+                                        ),
+                                        tone = VibrantTone.TANGERINE,
+                                        primaryLabel = when {
+                                            nextLesson != null && !unlocked ->
+                                                tr("Next lesson · +${nextLesson.xpReward} XP", "ቀጣይ ትምህርት · +${nextLesson.xpReward} XP")
+                                            else -> tr("Open Unit ${unit.unitNumber} Test", "የክፍል ${unit.unitNumber} ፈተና ክፈት")
+                                        },
+                                        onPrimary = {
+                                            if (!unlocked && nextLesson != null) onOpenLesson(nextLesson.id)
+                                            else onOpenExam(unit.unitTestExamId)
+                                        },
+                                        secondaryText = if (unlocked)
+                                            tr("Both lessons before this chest are complete — take the unit test to bank your checkpoint.", "ከሳጥኑ በፊት ያሉት ሁለቱም ትምህርቶች ተጠናቅቀዋል።")
+                                        else tr("Finish the two lessons before this chest to light it up.", "ሳጥኑ እንዲበራ ከእሱ በፊት ያሉትን ሁለቱ ትምህርቶች ያጠናቅቁ።"),
+                                        testTag = "lesson_popover",
+                                        primaryTestTag = "lesson_popover_start"
+                                    )
+                                }
+                                PathStopKind.UNIT_EXAM -> {
+                                    LessonPopoverCard(
+                                        stop = stop,
+                                        tone = VibrantTone.VIOLET,
+                                        primaryLabel = if (stop.status == PathStopStatus.COMPLETED)
+                                            tr("Retake Unit Test", "ፈተናውን እንደገና ውሰድ")
+                                        else tr("Start Unit Test", "የክፍል ፈተና ጀምር"),
+                                        onPrimary = { onOpenExam(stop.id) },
+                                        secondaryText = if (done < unitLessons.size)
+                                            tr("$done/${unitLessons.size} lessons done — you can practice now or finish all lessons first.", "$done/${unitLessons.size} ትምህርቶች ተጠናቅቀዋል።")
+                                        else tr("All unit lessons complete — ready for your checkpoint!", "ሁሉም ትምህርቶች ተጠናቅቀዋል!"),
+                                        testTag = "lesson_popover",
+                                        primaryTestTag = "lesson_popover_start"
+                                    )
+                                }
+                                PathStopKind.LEVEL_FINAL -> Unit
+                            }
+                        }
+                    )
                 }
             }
 
-            state.finalExam?.let { final ->
-                item {
-                    ElevatedCard(
-                        onClick = { onOpenExam(final.id) },
-                        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f))
-                    ) {
-                        ListItem(
-                            headlineContent = { Text(final.titleEn, fontWeight = FontWeight.Bold) },
-                            supportingContent = {
-                                Text(if (state.finalPassed) tr("Passed! You can advance to the next level.", "ዓልፈዋል! ወደ ቀጣይ ደረጃ መሸጋገር ይችላሉ።")
-                                else tr("${final.questionIds.size} questions · ${final.durationMinutes} min · pass ${final.passingScorePercent}%", "${final.questionIds.size} ጥያቄዎች · ${final.durationMinutes} ደቂቃ · ማለፊያ ${final.passingScorePercent}%"))
-                            },
-                            leadingContent = { Icon(Icons.Default.WorkspacePremium, null, tint = MaterialTheme.colorScheme.tertiary) },
-                            trailingContent = { Icon(Icons.Default.ChevronRight, null) }
-                        )
-                    }
+            if (finalStop != null) {
+                item(key = "final_banner") {
+                    Spacer(Modifier.height(14.dp))
+                    SectionRibbonBanner(
+                        overline = tr("LEVEL FINALE · ${state.level.shortLabel}", "የደረጃ መጨረሻ · ${state.level.shortLabel}"),
+                        title = tr("Level Final Challenge", "የደረጃ መጨረሻ ፈተና"),
+                        subtitle = if (state.finalPassed)
+                            tr("Passed! You can advance to the next level or replay for mastery.", "ዓልፈዋል! ወደ ቀጣይ ደረጃ መሸጋገር ይችላሉ።")
+                        else tr("${state.completedCount}/${state.lessons.size} lessons complete · pass ${state.finalExam?.passingScorePercent}% to advance", "${state.completedCount}/${state.lessons.size} ትምህርቶች · ማለፊያ ${state.finalExam?.passingScorePercent}%"),
+                        done = if (state.finalPassed) 1 else 0,
+                        total = 1,
+                        tone = VibrantTone.SUNNY,
+                        guideExpanded = false,
+                        onToggleGuide = { selectedStopId = finalStop.id },
+                        testTag = "section_banner_final"
+                    )
+                }
+                item(key = "final_stop") {
+                    WindingPathStopRow(
+                        stop = finalStop,
+                        tone = VibrantTone.SUNNY,
+                        selected = effectiveSelectedId == finalStop.id,
+                        onClick = { selectedStopId = if (effectiveSelectedId == finalStop.id) "" else finalStop.id },
+                        companion = artSnap.coach("ill_228_boy", "level_final_${state.level.code}"),
+                        nextSway = null,
+                        testTag = "path_stop_${finalStop.id}",
+                        popover = {
+                            LessonPopoverCard(
+                                stop = finalStop,
+                                tone = VibrantTone.SUNNY,
+                                primaryLabel = if (state.finalPassed) tr("Retake Final Exam", "መጨረሻ ፈተና እንደገና") else tr("Start Final Exam", "መጨረሻ ፈተና ጀምር"),
+                                onPrimary = { onOpenExam(finalStop.id) },
+                                secondaryText = state.finalExam?.descriptionEn,
+                                amharicTitle = state.finalExam?.titleAm,
+                                testTag = "lesson_popover",
+                                primaryTestTag = "lesson_popover_start"
+                            )
+                        }
+                    )
                 }
             }
         }
     }
+}
+
+/** Non-composable index wrapper so `items` keys stay stable inside the LazyListScope builder. */
+private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedCompat(
+    stops: List<LearningPathStop>,
+    row: @Composable (Int, LearningPathStop) -> Unit
+) {
+    items(stops.size, key = { idx -> stops[idx].id }) { idx -> row(idx, stops[idx]) }
 }
 
 @Composable
@@ -443,9 +705,20 @@ private fun LessonRow(lesson: Lesson, progress: com.englishmaster.academy.domain
     val ui = LocalAcademyUi.current
     val done = progress?.status == ProgressStatus.COMPLETED
     val started = progress?.status == ProgressStatus.IN_PROGRESS
-    Card(onClick = { onOpen(lesson.id) }) {
+    val tone = when {
+        done -> VibrantTone.GREEN
+        started -> VibrantTone.TANGERINE
+        else -> VibrantTone.BLUE
+    }
+    val spec = vibrantSpec(tone)
+    AcademyCard(
+        onClick = { onOpen(lesson.id) },
+        contentPadding = PaddingValues(6.dp),
+        borderColor = spec.fill.copy(alpha = 0.25f)
+    ) {
         ListItem(
-            headlineContent = { Text(lesson.titleEn, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold) },
+            colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+            headlineContent = { Text(lesson.titleEn, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold) },
             supportingContent = {
                 Column {
                     if (ui.showAmharic && lesson.titleAm.isNotBlank()) Text(lesson.titleAm, style = MaterialTheme.typography.bodySmall)
@@ -460,15 +733,10 @@ private fun LessonRow(lesson: Lesson, progress: com.englishmaster.academy.domain
                 }
             },
             leadingContent = {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (done) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                        if (done) Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.secondary)
-                        else Text("${lesson.lessonNumber}", fontWeight = FontWeight.Bold)
-                    }
-                }
+                VibrantIconBadge(
+                    icon = if (done) AcademyBoldIcons.Check else AcademyBoldIcons.Play,
+                    tone = tone, size = 40.dp, filled = done || started
+                )
             },
             trailingContent = { Icon(Icons.Default.ChevronRight, null) }
         )
@@ -507,9 +775,13 @@ fun TrackScreen(
             }
             state.finalExam?.let { ex ->
                 item {
-                    Button(onClick = { onOpenExam(ex.id) }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.WorkspacePremium, null); Spacer(Modifier.width(8.dp)); Text(tr("Track Final Assessment", "የአካዳሚው መጨረሻ ግምገማ"))
-                    }
+                    ColorfulChunkyButton(
+                        text = tr("Track Final Assessment", "የአካዳሚው መጨረሻ ግምገማ"),
+                        onClick = { onOpenExam(ex.id) },
+                        tone = VibrantTone.VIOLET,
+                        icon = AcademyBoldIcons.Trophy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
@@ -544,23 +816,26 @@ fun LessonDetailScreen(
         },
         bottomBar = {
             if (lesson != null && state.outcome == null) {
-                Surface(tonalElevation = 3.dp) {
-                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (state.questions.isNotEmpty()) {
-                            LinearProgressIndicator(
-                                progress = { state.answeredCount.toFloat() / state.questions.size },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        Button(
-                            onClick = { vm.submit() },
-                            enabled = state.canSubmit && !state.submitting,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            if (state.submitting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                            else Text(if (state.questions.isEmpty()) tr("Mark lesson complete", "ትምህርቱን እንደተጠናቀቀ ምልክት አድርግ") else tr("Finish lesson (${state.answeredCount}/${state.questions.size})", "ትምህርቱን ጨርስ (${state.answeredCount}/${state.questions.size})"))
-                        }
+                AcademyBottomActionBar {
+                    if (state.questions.isNotEmpty()) {
+                        com.englishmaster.academy.ui.illustrations.AcademyAnimatedProgress(
+                            fraction = state.answeredCount.toFloat() / state.questions.size,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = vibrantSpec(VibrantTone.GREEN).fill,
+                            height = 6.dp
+                        )
                     }
+                    ColorfulChunkyButton(
+                        text = if (state.questions.isEmpty()) tr("Mark lesson complete", "ትምህርቱን እንደተጠናቀቀ ምልክት አድርግ")
+                            else tr("Finish lesson (${state.answeredCount}/${state.questions.size})", "ትምህርቱን ጨርስ (${state.answeredCount}/${state.questions.size})"),
+                        onClick = { vm.submit() },
+                        tone = if (state.canSubmit) VibrantTone.GREEN else VibrantTone.BLUE,
+                        enabled = state.canSubmit && !state.submitting,
+                        loading = state.submitting,
+                        icon = AcademyBoldIcons.Check,
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "lesson_finish_button"
+                    )
                 }
             }
         }
@@ -591,11 +866,49 @@ fun LessonDetailScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                item {
-                    BilingualBlock(lesson.titleEn, lesson.titleAm, enStyle = MaterialTheme.typography.headlineSmall, enWeight = FontWeight.Bold)
-                    if (lesson.objectives.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        lesson.objectives.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+                item(key = "lesson_intro") {
+                    val lessonArt = rememberIllustrationSnapshot()
+                    val introTone = unitTone(lesson.lessonNumber)
+                    val introSpec = vibrantSpec(introTone)
+                    AcademyCard(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        borderColor = introSpec.fill.copy(alpha = 0.30f),
+                        contentPadding = PaddingValues(16.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    CefrChip(lesson.level)
+                                    TonePill(tr("Lesson ${lesson.lessonNumber}", "ትምህርት ${lesson.lessonNumber}"), introTone)
+                                    TonePill("+${lesson.xpReward} XP", VibrantTone.SUNNY, icon = AcademyBoldIcons.Bolt)
+                                }
+                                BilingualBlock(
+                                    lesson.titleEn, lesson.titleAm,
+                                    enStyle = MaterialTheme.typography.titleLarge, enWeight = FontWeight.ExtraBold
+                                )
+                            }
+                            val pointer = lessonArt.coach("ill_170_girl", "lesson_${lesson.id}")
+                            if (pointer != null) {
+                                com.englishmaster.academy.ui.illustrations.IllustrationArt(
+                                    item = pointer, modifier = Modifier.size(76.dp), targetPx = 224, showHalo = false,
+                                    contentDescription = null
+                                )
+                            }
+                        }
+                        if (lesson.objectives.isNotEmpty()) {
+                            Spacer(Modifier.height(10.dp))
+                            Surface(color = introSpec.soft, shape = RoundedCornerShape(14.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        tr("Goals (~${lesson.estimatedMinutes} min)", "ግቦች (~${lesson.estimatedMinutes} ደቂቃ)"),
+                                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = introSpec.onSoft
+                                    )
+                                    lesson.objectives.forEach {
+                                        Text("• $it", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = introSpec.onSoft)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -605,10 +918,18 @@ fun LessonDetailScreen(
                         SectionHeader(tr("Integrated skill activities", "አብራሪ የክህሎት ተግባራት"), "አብራሪ የክህሎት ተግባራት")
                         @OptIn(ExperimentalLayoutApi::class)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            lesson.readingPassageId?.let { ElevatedButton(onClick = { onOpenReading(it) }) { Icon(Icons.Default.MenuBook, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Reading passage", "የንባብ ጽሑፍ")) } }
-                            lesson.listeningTrackId?.let { ElevatedButton(onClick = { onOpenListening(it) }) { Icon(Icons.Default.Headphones, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Listening audio", "የማዳመጥ ድምፅ")) } }
-                            lesson.speakingScenarioId?.let { ElevatedButton(onClick = { onOpenSpeaking(it) }) { Icon(Icons.Default.RecordVoiceOver, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Speaking scenario", "የንግግር ሁኔታ")) } }
-                            lesson.writingTask?.let { ElevatedButton(onClick = { onOpenWriting(it.id) }) { Icon(Icons.Default.EditNote, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Writing task", "የጽሑፍ ተግባር")) } }
+                            lesson.readingPassageId?.let { id ->
+                                ColorfulChunkyButton(tr("Reading passage", "የንባብ ጽሑፍ"), { onOpenReading(id) }, VibrantTone.BLUE, icon = AcademyBoldIcons.BookOpen, minHeight = 46.dp)
+                            }
+                            lesson.listeningTrackId?.let { id ->
+                                ColorfulChunkyButton(tr("Listening audio", "የማዳመጥ ድምፅ"), { onOpenListening(id) }, VibrantTone.VIOLET, icon = AcademyBoldIcons.Headphones, minHeight = 46.dp)
+                            }
+                            lesson.speakingScenarioId?.let { id ->
+                                ColorfulChunkyButton(tr("Speaking scenario", "የንግግር ሁኔታ"), { onOpenSpeaking(id) }, VibrantTone.TANGERINE, icon = AcademyBoldIcons.Mic, minHeight = 46.dp)
+                            }
+                            lesson.writingTask?.let { wt ->
+                                ColorfulChunkyButton(tr("Writing task", "የጽሑፍ ተግባር"), { onOpenWriting(wt.id) }, VibrantTone.CORAL, icon = AcademyBoldIcons.Pen, minHeight = 46.dp)
+                            }
                         }
                     }
                 }
@@ -624,10 +945,12 @@ fun LessonDetailScreen(
                     items(state.vocabWords, key = { it.id }) { w ->
                         Surface(
                             onClick = { onOpenWord(w.id) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, vibrantSpec(VibrantTone.SKY).fill.copy(alpha = 0.22f))
                         ) {
                             ListItem(
+                                colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                                 headlineContent = {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(w.word, fontWeight = FontWeight.Bold)
@@ -636,7 +959,9 @@ fun LessonDetailScreen(
                                 },
                                 supportingContent = { Text(w.translationAm.ifBlank { w.definitionEn }, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                 trailingContent = {
-                                    IconButton(onClick = { vm.playWord(w) }) { Icon(Icons.Default.VolumeUp, tr("Play ${w.word}", "አሰማ")) }
+                                    IconButton(onClick = { vm.playWord(w) }) {
+                                        Icon(AcademyBoldIcons.Volume, tr("Play ${w.word}", "አሰማ"), tint = vibrantSpec(VibrantTone.SKY).strongInk)
+                                    }
                                 }
                             )
                         }
@@ -646,11 +971,16 @@ fun LessonDetailScreen(
                 if (state.grammarTopics.isNotEmpty()) {
                     item { SectionHeader(tr("Grammar rules & Amharic transfer notes", "የሰዋሰው ህጎች እና ከአማርኛ የሚመጡ ስህተቶች"), "የሰዋሰው ህጎች") }
                     items(state.grammarTopics, key = { it.id }) { g ->
-                        OutlinedCard(onClick = { onOpenGrammar(g.id) }) {
+                        AcademyCard(
+                            onClick = { onOpenGrammar(g.id) },
+                            contentPadding = PaddingValues(6.dp),
+                            borderColor = vibrantSpec(VibrantTone.VIOLET).fill.copy(alpha = 0.25f)
+                        ) {
                             ListItem(
-                                headlineContent = { Text(g.titleEn, fontWeight = FontWeight.SemiBold) },
+                                colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                                headlineContent = { Text(g.titleEn, fontWeight = FontWeight.ExtraBold) },
                                 supportingContent = { Text(if (ui.showAmharic) g.titleAm else g.summaryEn, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                                leadingContent = { Icon(Icons.Default.AutoFixHigh, null, tint = MaterialTheme.colorScheme.primary) },
+                                leadingContent = { VibrantIconBadge(AcademyBoldIcons.Sparkles, VibrantTone.VIOLET, size = 40.dp) },
                                 trailingContent = { Icon(Icons.Default.ChevronRight, null) }
                             )
                         }
@@ -659,16 +989,31 @@ fun LessonDetailScreen(
 
                 lesson.speakingTask?.let { st ->
                     item {
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f))) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(tr("Speaking practice", "የንግግር ልምምድ"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        AcademyCard(
+                            containerColor = vibrantSpec(VibrantTone.GREEN).soft,
+                            borderColor = vibrantSpec(VibrantTone.GREEN).fill.copy(alpha = 0.30f)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    VibrantIconBadge(AcademyBoldIcons.Mic, VibrantTone.GREEN, size = 36.dp, filled = true)
+                                    Text(
+                                        tr("Speaking practice", "የንግግር ልምምድ"),
+                                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold,
+                                        color = vibrantSpec(VibrantTone.GREEN).onSoft
+                                    )
+                                }
                                 BilingualBlock(st.promptEn, st.promptAm)
                                 if (st.keyPhrases.isNotEmpty()) Text(st.keyPhrases.joinToString("\n") { "• $it" }, style = MaterialTheme.typography.bodySmall)
                                 if (st.sampleAnswerEn.isNotBlank()) {
                                     HorizontalDivider()
                                     Text(tr("Model answer", "ናሙና መልስ"), style = MaterialTheme.typography.labelLarge)
                                     Text(st.sampleAnswerEn, style = MaterialTheme.typography.bodyMedium)
-                                    TextButton(onClick = { vm.playAssetOrText(null, st.sampleAnswerEn) }) { Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Listen to model", "ናሙናውን አዳምጥ")) }
+                                    OutlineChunkyButton(
+                                        text = tr("Listen to model", "ናሙናውን አዳምጥ"),
+                                        onClick = { vm.playAssetOrText(null, st.sampleAnswerEn) },
+                                        tone = VibrantTone.GREEN,
+                                        icon = AcademyBoldIcons.Volume
+                                    )
                                 }
                             }
                         }
