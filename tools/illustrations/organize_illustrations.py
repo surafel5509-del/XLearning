@@ -201,7 +201,12 @@ def slug_for(concept_key: str, role: str, style: str, flag: str | None, used: se
     return f"{candidate}-{n}"
 
 
-def build_records(words: dict[str, dict[str, Any]], source_resolver, apply: bool) -> tuple[list[dict], list[str]]:
+def build_records(
+    words: dict[str, dict[str, Any]],
+    source_resolver,
+    apply: bool,
+    recorded_items: list[dict] | None = None,
+) -> tuple[list[dict], list[str]]:
     errors: list[str] = []
     expected_keys = set()
     records: list[dict] = []
@@ -210,9 +215,22 @@ def build_records(words: dict[str, dict[str, Any]], source_resolver, apply: bool
     global_order = 0
 
     for batch, uploaded_at, count in BATCHES:
-        files = batch_files(batch)
+        if not apply and recorded_items is not None:
+            # --verify / --rebuild must also pass on shallow CI checkouts (actions/checkout fetch-depth: 1)
+            # where historical upload commits are not in the local object store. Order comes from the manifest.
+            batch_rows = sorted(
+                (r for r in recorded_items if r["batch"] == batch),
+                key=lambda r: r["batchIndex"],
+            )
+            files = [r["originalFile"] for r in batch_rows]
+            if [r["batchIndex"] for r in batch_rows] != list(range(1, len(batch_rows) + 1)):
+                errors.append(f"{batch}: non-contiguous batchIndex in manifest")
+            origin = "manifest"
+        else:
+            files = batch_files(batch)
+            origin = "git"
         if len(files) != count:
-            errors.append(f"{batch}: git lists {len(files)} images, spec expects {count}")
+            errors.append(f"{batch}: {origin} lists {len(files)} images, spec expects {count}")
         for idx, original in enumerate(files, 1):
             global_order += 1
             key = (batch, idx)
@@ -637,7 +655,7 @@ def main() -> int:
         )
         return ROOT / rec["repoPath"] if rec else ROOT / original
 
-    rebuilt, errs = build_records(words, repo_source, apply=False)
+    rebuilt, errs = build_records(words, repo_source, apply=False, recorded_items=records)
     errors.extend(errs)
     annotate_primaries(rebuilt)
 

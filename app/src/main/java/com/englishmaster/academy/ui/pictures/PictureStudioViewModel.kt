@@ -117,7 +117,7 @@ data class PictureQuizUiState(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PictureQuizViewModel(
-    private val container: AppContainer,
+    container: AppContainer,
     private val requestedCategory: String = "mixed"
 ) : AcademyViewModel(container) {
     private val _state = MutableStateFlow(PictureQuizUiState(categoryKey = requestedCategory.ifBlank { "mixed" }))

@@ -348,25 +348,28 @@ fun ProfilesScreen(
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(s.profiles, key = { it.id }) { prof ->
                 val active = prof.id == s.activeId
-                ElevatedCard(
+                val scheme = MaterialTheme.colorScheme
+                val cardBg = if (active) academyBrand.pastelBlue else scheme.surface
+                val cardInk = if (active) academyBrand.onPastelBlue else scheme.onSurface
+                val subInk = if (active) academyBrand.onPastelBlue else scheme.onSurfaceVariant
+                val leadInk = if (active) academyBrand.onPastelBlue else scheme.primary
+                val deleteInk = if (active) academyBrand.onPastelBlue else scheme.error
+                val borderColor = if (active) scheme.primary.copy(alpha = 0.45f) else scheme.outlineVariant.copy(alpha = 0.7f)
+                Card(
                     onClick = { if (!active) vm.switchTo(prof.id) },
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    border = androidx.compose.foundation.BorderStroke(
-                        if (active) 1.6.dp else 1.dp,
-                        if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-                    ),
-                    colors = CardDefaults.elevatedCardColors(
-                        containerColor = if (active) academyBrand.pastelBlue else MaterialTheme.colorScheme.surface,
-                        contentColor = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.onSurface
-                    )
+                    border = androidx.compose.foundation.BorderStroke(if (active) 1.6.dp else 1.dp, borderColor),
+                    colors = CardDefaults.cardColors(containerColor = cardBg, contentColor = cardInk),
+                    elevation = CardDefaults.cardElevation(defaultElevation = if (active) 2.dp else 1.dp)
                 ) {
                     ListItem(
                         colors = ListItemDefaults.colors(
                             containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                            headlineColor = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.onSurface,
-                            supportingColor = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.onSurfaceVariant,
-                            leadingIconColor = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.primary,
-                            trailingIconColor = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.onSurfaceVariant
+                            headlineColor = cardInk,
+                            supportingColor = subInk,
+                            leadingIconColor = leadInk,
+                            trailingIconColor = subInk
                         ),
                         headlineContent = {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -377,12 +380,12 @@ fun ProfilesScreen(
                         supportingContent = {
                             Text("${prof.currentLevel.shortLabel} → ${prof.targetLevel.shortLabel} · ${prof.totalXp} XP · 🔥${prof.currentStreak}d · ${prof.dailyGoalMinutes} min/day · ${prof.preferredAccent.name}")
                         },
-                        leadingContent = { Icon(Icons.Default.AccountCircle, null, modifier = Modifier.size(40.dp), tint = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.primary) },
+                        leadingContent = { Icon(Icons.Default.AccountCircle, null, modifier = Modifier.size(40.dp), tint = leadInk) },
                         trailingContent = {
                             Row {
                                 if (!active) TextButton(onClick = { vm.switchTo(prof.id) }) { Text(tr("Switch", "ቀይር")) }
                                 IconButton(onClick = { renameTarget = prof }) { Icon(Icons.Default.Edit, tr("Rename", "አርትዕ")) }
-                                IconButton(onClick = { deleteTarget = prof }) { Icon(Icons.Default.DeleteOutline, tr("Delete", "ሰርዝ"), tint = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.error) }
+                                IconButton(onClick = { deleteTarget = prof }) { Icon(Icons.Default.DeleteOutline, tr("Delete", "ሰርዝ"), tint = deleteInk) }
                             }
                         }
                     )

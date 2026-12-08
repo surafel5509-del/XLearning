@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.ripple.ripple
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -133,7 +132,6 @@ fun ChunkyButton(
                 .background(faceColor)
                 .clickable(
                     interactionSource = interaction,
-                    indication = ripple(color = inkColor),
                     enabled = active,
                     role = Role.Button,
                     onClick = onClick
@@ -285,7 +283,6 @@ fun PictureChoiceCard(
                 .border(if (state == ChoiceVisualState.IDLE) 1.5.dp else 2.2.dp, border, shape)
                 .clickable(
                     interactionSource = interaction,
-                    indication = ripple(color = border),
                     enabled = enabled,
                     role = Role.Button,
                     onClick = onClick
@@ -385,7 +382,6 @@ fun TextChoiceCard(
                 .border(if (state == ChoiceVisualState.IDLE) 1.5.dp else 2.2.dp, border, shape)
                 .clickable(
                     interactionSource = interaction,
-                    indication = ripple(color = border),
                     enabled = enabled,
                     role = Role.Button,
                     onClick = onClick

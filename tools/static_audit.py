@@ -123,6 +123,7 @@ STALE = [
     "playbackSpeed", "recognizedText", "missingWords", "OFFLINE_RECOGNITION_READY",
     "ONLINE_RECOGNIZER_ONLY", "IssueSeverity.AWKWARD", "IssueSeverity.INAPPROPRIATE",
     "::speaker.isInitialized", "::container.isInitialized }", "setMistakeResolved",
+    "androidx.compose.material.ripple.ripple", "sheetGesturesEnabled =",
 ]
 
 LAZY_BUILDERS = {"LazyColumn", "LazyRow", "LazyVerticalGrid", "LazyHorizontalGrid"}

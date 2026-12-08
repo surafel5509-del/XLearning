@@ -316,7 +316,6 @@ fun AnswerFeedbackBottomSheet(
     ModalBottomSheet(
         onDismissRequest = { /* Continue advances */ },
         sheetState = sheetState,
-        sheetGesturesEnabled = false,
         dragHandle = null,
         containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)

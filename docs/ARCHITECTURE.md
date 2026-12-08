@@ -214,8 +214,11 @@ app/src/main/java/com/englishmaster/academy/
   order (`c691c2a` → `20d201b` → `bca6d4b` → `a7b4783` → `07d214c`, filename-sorted inside each batch because web upload
   does not preserve picker order). `organize_illustrations.py` writes zero-padded `NNN_slug.ext` names into the eight
   category folders and emits camelCase `assets/illustrations/manifest.json` (`schemaVersion = 1`, 274 records =
-  **269 shipped + 5 excluded**). `organize_illustrations.py --verify` (stdlib-only) is called by
-  `tools/verify_packaged_assets.py` in both local checks and CI.
+  **269 shipped + 5 excluded**). `organize_illustrations.py --verify` (stdlib-only) re-derives every record from
+  `catalog_spec.py` + the packaged seed + image bytes using the manifest's recorded `(batch, batchIndex, originalFile)`
+  order — **no `git diff-tree` on historical batch commits**, so shallow `actions/checkout` (`fetch-depth: 1`) works —
+  and is called by `tools/verify_packaged_assets.py` in both local checks and CI. `git diff-tree` is needed only for a
+  first-time `--apply` from unorganized root uploads.
 - **Exclusions & honest labels:** rifle (#85), radiation sign (#237), three Shutterstock-watermarked JPGs (#267, #268,
   #272) live only in `docs/illustrations/excluded/`; `unicorn` is additionally barred from catalog quiz/mascot/reward/UI
   roles. Primary A–Z letters come from one consistent doodle set; **X** is anchored to **final** position in `box`.
