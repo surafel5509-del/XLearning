@@ -3,8 +3,10 @@
 package com.englishmaster.academy.ui
 
 import android.app.Application
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.englishmaster.academy.RobolectricTestSupport
 import com.englishmaster.academy.core.common.AppResult
@@ -23,7 +26,10 @@ import com.englishmaster.academy.di.AppContainer
 import com.englishmaster.academy.domain.engine.path.WordMatchPlanner
 import com.englishmaster.academy.domain.model.Question
 import com.englishmaster.academy.ui.components.QuestionCard
+import com.englishmaster.academy.ui.components.QuestionStage
 import com.englishmaster.academy.ui.components.QuizResultCard
+import com.englishmaster.academy.ui.components.questionToneCycle
+import com.englishmaster.academy.ui.components.questionToneFor
 import com.englishmaster.academy.ui.curriculum.LevelMapScreen
 import com.englishmaster.academy.ui.curriculum.LevelMapViewModel
 import com.englishmaster.academy.ui.games.GamesHubScreen
@@ -271,5 +277,69 @@ class VibrantWorkflowTest {
         compose.runOnIdle { showResult.value = true }
         compose.awaitText("Below the 70% pass mark", wallTimeoutMs = 8_000L, substring = true)
         compose.awaitText("60%", wallTimeoutMs = 8_000L)
+    }
+
+    @Test
+    fun questionToneCyclesPerQuestionAndCorrectAnswersCelebrateWithoutHidingFeedback() {
+        val cycle = questionToneCycle()
+        assertThat(cycle).hasSize(8)
+        for (i in 0..15) {
+            assertThat(questionToneFor(i)).isEqualTo(cycle[i % cycle.size])
+            assertThat(questionToneFor(i)).isNotEqualTo(questionToneFor(i + 1))
+        }
+        assertThat(questionToneFor(-1)).isEqualTo(cycle[cycle.size - 1])
+
+        val question = Question(
+            id = "q_tone_1",
+            skill = Skill.VOCABULARY,
+            type = QuestionType.MCQ,
+            level = CefrLevel.A1,
+            ownerId = "lsn_a1_1",
+            promptEn = "Which word means 'book'?",
+            promptAm = "የትኛው ቃል 'መጽሐፍ' ማለት ነው?",
+            contextText = "",
+            options = listOf("book", "pen", "desk", "chair"),
+            correctAnswer = "book",
+            explanationEn = "Book is the English word for መጽሐፍ.",
+            explanationAm = "",
+            topicTag = "vocab",
+            difficulty = 1,
+            timeLimitSeconds = 30
+        )
+        val index = mutableStateOf(0)
+        val selected = mutableStateOf("")
+
+        compose.setContent {
+            AcademyTheme(uiConfig = AcademyUiConfig(reduceMotion = false)) {
+                QuestionStage(tone = questionToneFor(index.value), modifier = Modifier.fillMaxSize()) {
+                    QuestionCard(
+                        question = question,
+                        index = index.value,
+                        total = 3,
+                        selectedAnswer = selected.value,
+                        onAnswer = { selected.value = it },
+                        revealFeedback = true
+                    )
+                }
+            }
+        }
+
+        compose.awaitMatcher(hasTestTag("question_stage_tone_BLUE"), wallTimeoutMs = 8_000L)
+        compose.onNodeWithTag("question_tone_BLUE").assertIsDisplayed()
+        compose.onNodeWithText("Question 1 of 3").assertIsDisplayed()
+
+        compose.runOnIdle { index.value = 1 }
+        compose.awaitMatcher(hasTestTag("question_stage_tone_TANGERINE"), wallTimeoutMs = 8_000L)
+        compose.onNodeWithTag("question_tone_TANGERINE").assertIsDisplayed()
+        compose.onNodeWithText("Question 2 of 3").assertIsDisplayed()
+
+        compose.runOnIdle { index.value = 2 }
+        compose.awaitMatcher(hasTestTag("question_stage_tone_GREEN"), wallTimeoutMs = 8_000L)
+        compose.onNodeWithTag("question_tone_GREEN").assertIsDisplayed()
+
+        // Correct answer: the bounded confetti burst runs and the honest feedback stays visible.
+        compose.runOnIdle { selected.value = question.correctAnswer }
+        compose.awaitText("Good Job", wallTimeoutMs = 8_000L, substring = true)
+        compose.onNodeWithTag("question_card_${question.id}").assertIsDisplayed()
     }
 }

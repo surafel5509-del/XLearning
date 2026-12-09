@@ -599,7 +599,7 @@ fun PlacementScreen(
                                     }
                                     vm.next()
                                 },
-                                tone = VibrantTone.BLUE,
+                                tone = questionToneFor(state.index + 1),
                                 modifier = Modifier.weight(1f)
                             )
                         } else {
@@ -671,7 +671,8 @@ fun PlacementScreen(
                 }
             }
             q != null -> Column(
-                modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+                modifier = Modifier.fillMaxSize().questionStage(questionToneFor(state.index))
+                    .padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 LinearMeter((state.index + 1).toFloat() / state.total, tr("Question ${state.index + 1} of ${state.total}", "ጥያቄ ${state.index + 1} ከ${state.total}"), q.level.shortLabel)

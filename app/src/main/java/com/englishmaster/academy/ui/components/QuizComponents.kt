@@ -45,7 +45,9 @@ fun QuestionCard(
     shuffleSeed: Long = 0L,
     onSpeakContext: ((String) -> Unit)? = null,
     onLockAnswer: (() -> Unit)? = null,
-    forceLocked: Boolean = false
+    forceLocked: Boolean = false,
+    tone: VibrantTone = questionToneFor(index),
+    celebrate: Boolean = !forceLocked
 ) {
     val ui = LocalAcademyUi.current
     val options = remember(question.id, shuffleSeed) { question.shuffledOptions(shuffleSeed) }
@@ -54,261 +56,268 @@ fun QuestionCard(
     val locked = forceLocked || (revealFeedback && hasAnswer && (isChoice || onLockAnswer == null))
     var draft by remember(question.id) { mutableStateOf(selectedAnswer.orEmpty()) }
     val answeredCorrectly = revealFeedback && hasAnswer && question.isCorrect(selectedAnswer.orEmpty())
-    val headerTone = when (question.skill) {
-        Skill.READING -> VibrantTone.BLUE
-        Skill.LISTENING -> VibrantTone.VIOLET
-        Skill.SPEAKING, Skill.PRONUNCIATION -> VibrantTone.TANGERINE
-        Skill.WRITING -> VibrantTone.CORAL
-        Skill.VOCABULARY, Skill.PHRASES -> VibrantTone.SKY
-        Skill.GRAMMAR -> VibrantTone.GREEN
-        Skill.MIXED -> VibrantTone.BLUE
-    }
-    val headerSpec = vibrantSpec(headerTone)
+    val headerSpec = vibrantSpec(tone)
     val quizArt = rememberIllustrationSnapshot()
 
-    AcademyCard(
-        modifier = modifier.fillMaxWidth().testTag("question_card_${question.id}"),
-        borderColor = when {
-            revealFeedback && hasAnswer && answeredCorrectly -> vibrantSpec(VibrantTone.GREEN).fill.copy(alpha = 0.45f)
-            revealFeedback && hasAnswer -> vibrantSpec(VibrantTone.CORAL).fill.copy(alpha = 0.45f)
-            else -> headerSpec.fill.copy(alpha = 0.25f)
-        },
-        contentPadding = PaddingValues(16.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    Box(modifier.fillMaxWidth()) {
+        AnimatedEntrance(key = question.id) {
+            AcademyCard(
+                modifier = Modifier.fillMaxWidth().testTag("question_card_${question.id}"),
+                borderColor = when {
+                    revealFeedback && hasAnswer && answeredCorrectly -> vibrantSpec(VibrantTone.GREEN).fill.copy(alpha = 0.45f)
+                    revealFeedback && hasAnswer -> vibrantSpec(VibrantTone.CORAL).fill.copy(alpha = 0.45f)
+                    else -> headerSpec.fill.copy(alpha = 0.45f)
+                },
+                contentPadding = PaddingValues(0.dp)
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().background(headerSpec.fill).padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CefrChip(question.level)
-                    TonePill(
-                        text = tr("${question.skill.labelEn} · ${index + 1}/$total", "${question.skill.labelAm} · ${index + 1}/$total"),
-                        tone = headerTone,
-                        icon = question.skill.skillIcon()
+                    Text(
+                        tr("Question ${index + 1} of $total", "ጥያቄ ${index + 1} ከ$total"),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = headerSpec.onFill
                     )
-                }
-                if (onSpeakContext != null && question.contextText.isNotBlank()) {
-                    IconButton(onClick = { onSpeakContext(question.contextText) }) {
-                        Icon(AcademyBoldIcons.Volume, contentDescription = tr("Listen", "አዳምጥ"), tint = headerSpec.strongInk)
-                    }
-                }
-            }
-
-            if (question.contextText.isNotBlank()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (onSpeakContext != null) {
-                        val buddy = quizArt.coach("ill_263_fox", "question_${question.skill.name}")
-                        if (buddy != null) {
-                            IllustrationArt(
-                                item = buddy, modifier = Modifier.size(48.dp), targetPx = 144,
-                                showHalo = false, contentDescription = null
-                            )
-                        }
-                    }
-                    Surface(
-                        modifier = Modifier.weight(1f),
-                        color = headerSpec.soft,
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, headerSpec.fill.copy(alpha = 0.20f))
-                    ) {
-                        Text(
-                            question.contextText,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = headerSpec.onSoft
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TonePill(text = question.level.shortLabel, tone = tone, testTag = "question_tone_${tone.name}")
+                        TonePill(
+                            text = tr(question.skill.labelEn, question.skill.labelAm),
+                            tone = tone,
+                            icon = question.skill.skillIcon()
                         )
                     }
                 }
-            }
-
-            BilingualBlock(
-                en = question.promptEn,
-                am = question.promptAm,
-                enStyle = MaterialTheme.typography.titleMedium,
-                enWeight = FontWeight.ExtraBold
-            )
-
-            if (isChoice) {
-                options.forEachIndexed { optIndex, opt ->
-                    val isSelected = opt == selectedAnswer
-                    val isCorrectOpt = question.isCorrect(opt)
-                    val brand = academyBrand
-                    val container = when {
-                        revealFeedback && isSelected && isCorrectOpt -> brand.successContainer
-                        revealFeedback && isSelected && !isCorrectOpt -> brand.dangerContainer
-                        revealFeedback && hasAnswer && isCorrectOpt -> brand.successContainer.copy(alpha = 0.75f)
-                        isSelected -> MaterialTheme.colorScheme.primaryContainer
-                        else -> MaterialTheme.colorScheme.surface
-                    }
-                    val optionTextColor = when {
-                        revealFeedback && isSelected && isCorrectOpt -> brand.onSuccessContainer
-                        revealFeedback && isSelected && !isCorrectOpt -> brand.onDangerContainer
-                        revealFeedback && hasAnswer && isCorrectOpt -> brand.onSuccessContainer
-                        isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
-                        else -> MaterialTheme.colorScheme.onSurface
-                    }
-                    val border = BorderStroke(
-                        width = if (isSelected || (revealFeedback && hasAnswer && isCorrectOpt)) 2.dp else 1.2.dp,
-                        color = when {
-                            revealFeedback && hasAnswer && isCorrectOpt -> brand.success
-                            revealFeedback && isSelected -> brand.danger
-                            isSelected -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.outlineVariant
-                        }
-                    )
-                    val slotTone = listOf(VibrantTone.BLUE, VibrantTone.GREEN, VibrantTone.TANGERINE, VibrantTone.VIOLET)[optIndex % 4]
-                    val slotSpec = vibrantSpec(slotTone)
-                    val slotPastel = slotSpec.soft
-                    val onSlotPastel = slotSpec.onSoft
-                    val lipColor = when {
-                        revealFeedback && hasAnswer && isCorrectOpt -> vibrantSpec(VibrantTone.GREEN).fill.copy(alpha = 0.45f)
-                        revealFeedback && isSelected && !isCorrectOpt -> vibrantSpec(VibrantTone.CORAL).fill.copy(alpha = 0.45f)
-                        isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-                        locked -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        else -> slotSpec.fill.copy(alpha = if (isDarkSurface()) 0.35f else 0.25f)
-                    }
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 3.dp)
-                            .background(lipColor, RoundedCornerShape(16.dp))
-                            .padding(bottom = 2.5.dp)
-                            .selectable(
-                                selected = isSelected,
-                                enabled = !locked,
-                                role = Role.RadioButton,
-                                onClick = { onAnswer(opt) }
-                            ),
-                        shape = RoundedCornerShape(16.dp),
-                        color = container,
-                        contentColor = optionTextColor,
-                        border = border
-                    ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (question.contextText.isNotBlank()) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = when {
-                                    revealFeedback && hasAnswer && isCorrectOpt -> brand.success.copy(alpha = 0.18f)
-                                    revealFeedback && isSelected && !isCorrectOpt -> brand.danger.copy(alpha = 0.16f)
-                                    isSelected -> MaterialTheme.colorScheme.primary
-                                    else -> slotPastel
-                                },
-                                contentColor = when {
-                                    revealFeedback && hasAnswer && isCorrectOpt -> brand.onSuccessContainer
-                                    revealFeedback && isSelected && !isCorrectOpt -> brand.onDangerContainer
-                                    isSelected -> MaterialTheme.colorScheme.onPrimary
-                                    else -> onSlotPastel
+                            if (onSpeakContext != null) {
+                                val buddy = quizArt.coach("ill_263_fox", "question_${question.skill.name}")
+                                if (buddy != null) {
+                                    IllustrationArt(
+                                        item = buddy, modifier = Modifier.size(48.dp), targetPx = 144,
+                                        showHalo = false, contentDescription = null
+                                    )
                                 }
+                            }
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                color = headerSpec.soft,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, headerSpec.fill.copy(alpha = 0.20f))
                             ) {
                                 Text(
-                                    ('A' + optIndex).toString(),
-                                    modifier = Modifier.size(28.dp).wrapContentSize(Alignment.Center),
-                                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold
+                                    question.contextText,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = headerSpec.onSoft
                                 )
                             }
-                            Text(
-                                opt,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (isSelected || (revealFeedback && hasAnswer && isCorrectOpt)) FontWeight.ExtraBold else FontWeight.Bold,
-                                color = optionTextColor,
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (revealFeedback && hasAnswer && isCorrectOpt) {
-                                Icon(AcademyBoldIcons.Check, contentDescription = null, tint = optionTextColor, modifier = Modifier.size(22.dp))
-                            } else if (revealFeedback && isSelected) {
-                                Icon(AcademyBoldIcons.Close, contentDescription = null, tint = optionTextColor, modifier = Modifier.size(22.dp))
+                            if (onSpeakContext != null) {
+                                IconButton(onClick = { onSpeakContext(question.contextText) }) {
+                                    Icon(
+                                        AcademyBoldIcons.Volume,
+                                        contentDescription = tr("Listen", "አዳምጥ"),
+                                        tint = headerSpec.strongInk
+                                    )
+                                }
                             }
                         }
                     }
-                }
-            } else {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { if (!locked) draft = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        Text(
-                            when (question.type) {
-                                QuestionType.DICTATION -> tr("Type exactly what you hear", "የሰማኸውን በትክክል ጻፍ")
-                                QuestionType.REORDER -> tr("Write the words in correct order", "ቃላቱን በትክክለኛ ቅደም ተከተል ጻፍ")
-                                else -> tr("Your answer", "መልስህ")
-                            }
-                        )
-                    },
-                    singleLine = question.type != QuestionType.ERROR_CORRECTION,
-                    enabled = !locked,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        if (draft.isNotBlank()) onAnswer(draft.trim())
-                    })
-                )
-                if (!locked) {
-                    AcademyPrimaryButton(
-                        text = tr("Check answer", "መልስ ፈትሽ"),
-                        onClick = { onAnswer(draft.trim()) },
-                        enabled = draft.isNotBlank(),
-                        tone = headerTone,
-                        icon = AcademyBoldIcons.Check,
-                        modifier = Modifier.align(Alignment.End)
-                    )
-                }
-            }
 
-            if (revealFeedback && hasAnswer) {
-                HorizontalDivider()
-                val fbSpec = vibrantSpec(if (answeredCorrectly) VibrantTone.GREEN else VibrantTone.CORAL)
-                val fbBg = fbSpec.soft
-                val fbInk = fbSpec.onSoft
-                Surface(
-                    color = fbBg,
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.2.dp, fbSpec.fill.copy(alpha = 0.30f))
-                ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(fbSpec.fill),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    if (answeredCorrectly) AcademyBoldIcons.Check else AcademyBoldIcons.Close,
-                                    contentDescription = null,
-                                    tint = fbSpec.onFill,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                    BilingualBlock(
+                        en = question.promptEn,
+                        am = question.promptAm,
+                        enStyle = MaterialTheme.typography.titleLarge,
+                        enWeight = FontWeight.ExtraBold
+                    )
+
+                    if (isChoice) {
+                        options.forEachIndexed { optIndex, opt ->
+                        AnimatedEntrance(key = "${question.id}:$optIndex", delayMs = optIndex * 45L) {
+                            val isSelected = opt == selectedAnswer
+                            val isCorrectOpt = question.isCorrect(opt)
+                            val brand = academyBrand
+                            val slotTone = listOf(VibrantTone.BLUE, VibrantTone.GREEN, VibrantTone.TANGERINE, VibrantTone.VIOLET)[optIndex % 4]
+                            val slotSpec = vibrantSpec(slotTone)
+                            val container = when {
+                                revealFeedback && isSelected && isCorrectOpt -> brand.successContainer
+                                revealFeedback && isSelected && !isCorrectOpt -> brand.dangerContainer
+                                revealFeedback && hasAnswer && isCorrectOpt -> brand.successContainer.copy(alpha = 0.75f)
+                                isSelected -> slotSpec.fill
+                                else -> slotSpec.soft
                             }
-                            Text(
-                                if (answeredCorrectly) tr("Good Job! Correct!", "በጣም ጥሩ! ትክክል ነው!")
-                                else tr("Not quite — correct answer: ${question.correctAnswer}", "የተሳሳተ — ትክክለኛ መልስ፦ ${question.correctAnswer}"),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = fbInk,
-                                modifier = Modifier.weight(1f)
+                            val optionTextColor = when {
+                                revealFeedback && isSelected && isCorrectOpt -> brand.onSuccessContainer
+                                revealFeedback && isSelected && !isCorrectOpt -> brand.onDangerContainer
+                                revealFeedback && hasAnswer && isCorrectOpt -> brand.onSuccessContainer
+                                isSelected -> slotSpec.onFill
+                                else -> slotSpec.onSoft
+                            }
+                            val border = BorderStroke(
+                                width = if (isSelected || (revealFeedback && hasAnswer && isCorrectOpt)) 2.5.dp else 1.5.dp,
+                                color = when {
+                                    revealFeedback && hasAnswer && isCorrectOpt -> brand.success
+                                    revealFeedback && isSelected -> brand.danger
+                                    isSelected -> slotSpec.fill
+                                    else -> slotSpec.fill.copy(alpha = if (isDarkSurface()) 0.55f else 0.40f)
+                                }
+                            )
+                            val lipColor = when {
+                                revealFeedback && hasAnswer && isCorrectOpt -> vibrantSpec(VibrantTone.GREEN).fill.copy(alpha = 0.45f)
+                                revealFeedback && isSelected && !isCorrectOpt -> vibrantSpec(VibrantTone.CORAL).fill.copy(alpha = 0.45f)
+                                isSelected -> slotSpec.lip
+                                locked -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                else -> slotSpec.fill.copy(alpha = if (isDarkSurface()) 0.55f else 0.40f)
+                            }
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 3.dp)
+                                    .background(lipColor, RoundedCornerShape(16.dp))
+                                    .padding(bottom = 2.5.dp)
+                                    .selectable(
+                                        selected = isSelected,
+                                        enabled = !locked,
+                                        role = Role.RadioButton,
+                                        onClick = { onAnswer(opt) }
+                                    ),
+                                shape = RoundedCornerShape(16.dp),
+                                color = container,
+                                contentColor = optionTextColor,
+                                border = border
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 13.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = when {
+                                            revealFeedback && hasAnswer && isCorrectOpt -> brand.success.copy(alpha = 0.18f)
+                                            revealFeedback && isSelected && !isCorrectOpt -> brand.danger.copy(alpha = 0.16f)
+                                            else -> slotSpec.fill
+                                        },
+                                        contentColor = when {
+                                            revealFeedback && hasAnswer && isCorrectOpt -> brand.onSuccessContainer
+                                            revealFeedback && isSelected && !isCorrectOpt -> brand.onDangerContainer
+                                            else -> slotSpec.onFill
+                                        }
+                                    ) {
+                                        Text(
+                                            ('A' + optIndex).toString(),
+                                            modifier = Modifier.size(32.dp).wrapContentSize(Alignment.Center),
+                                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+                                    Text(
+                                        opt,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = optionTextColor,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (revealFeedback && hasAnswer && isCorrectOpt) {
+                                        Icon(AcademyBoldIcons.Check, contentDescription = null, tint = optionTextColor, modifier = Modifier.size(22.dp))
+                                    } else if (revealFeedback && isSelected) {
+                                        Icon(AcademyBoldIcons.Close, contentDescription = null, tint = optionTextColor, modifier = Modifier.size(22.dp))
+                                    }
+                                }
+                            }
+                        }
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = { if (!locked) draft = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = {
+                                Text(
+                                    when (question.type) {
+                                        QuestionType.DICTATION -> tr("Type exactly what you hear", "የሰማኸውን በትክክል ጻፍ")
+                                        QuestionType.REORDER -> tr("Write the words in correct order", "ቃላቱን በትክክለኛ ቅደም ተከተል ጻፍ")
+                                        else -> tr("Your answer", "መልስህ")
+                                    }
+                                )
+                            },
+                            singleLine = question.type != QuestionType.ERROR_CORRECTION,
+                            enabled = !locked,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                if (draft.isNotBlank()) onAnswer(draft.trim())
+                            })
+                        )
+                        if (!locked) {
+                            AcademyPrimaryButton(
+                                text = tr("Check answer", "መልስ ፈትሽ"),
+                                onClick = { onAnswer(draft.trim()) },
+                                enabled = draft.isNotBlank(),
+                                tone = tone,
+                                icon = AcademyBoldIcons.Check,
+                                modifier = Modifier.align(Alignment.End)
                             )
                         }
-                        if (question.explanationEn.isNotBlank()) {
-                            Text(question.explanationEn, style = MaterialTheme.typography.bodyMedium, color = fbInk)
-                            if (LocalAcademyUi.current.showAmharic && question.explanationAm.isNotBlank()) {
-                                Text(question.explanationAm, style = MaterialTheme.typography.bodySmall, color = fbInk.copy(alpha = 0.9f))
-                            }
-                        }
+                    }
+
+                    if (revealFeedback && hasAnswer) {
+                        HorizontalDivider()
+                        val fbSpec = vibrantSpec(if (answeredCorrectly) VibrantTone.GREEN else VibrantTone.CORAL)
+                        val fbBg = fbSpec.soft
+                        val fbInk = fbSpec.onSoft
+                        Surface(
+                            color = fbBg,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.2.dp, fbSpec.fill.copy(alpha = 0.30f))
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(fbSpec.fill),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            if (answeredCorrectly) AcademyBoldIcons.Check else AcademyBoldIcons.Close,
+                                            contentDescription = null,
+                                            tint = fbSpec.onFill,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    Text(
+                                        if (answeredCorrectly) tr("Good Job! Correct!", "በጣም ጥሩ! ትክክል ነው!")
+                                        else tr("Not quite — correct answer: ${question.correctAnswer}", "የተሳሳተ — ትክክለኛ መልስ፦ ${question.correctAnswer}"),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = fbInk,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                if (question.explanationEn.isNotBlank()) {
+                                    Text(question.explanationEn, style = MaterialTheme.typography.bodyMedium, color = fbInk)
+                                    if (LocalAcademyUi.current.showAmharic && question.explanationAm.isNotBlank()) {
+                                        Text(question.explanationAm, style = MaterialTheme.typography.bodySmall, color = fbInk.copy(alpha = 0.9f))
+                                    }
+                                }
                     }
                 }
             }
+                }
+            }
+        }
+        if (celebrate) {
+            ConfettiBurst(
+                trigger = if (revealFeedback && hasAnswer && answeredCorrectly) "${question.id}:${selectedAnswer.orEmpty()}" else null,
+                modifier = Modifier.matchParentSize()
+            )
         }
     }
 }
@@ -333,8 +342,9 @@ fun QuizResultCard(
     val reward = artSnap.reward(percent)
     val passMark = passingPercent ?: 60
     val stars = when { total <= 0 -> 0; percent >= 90 -> 3; percent >= passMark -> 2; passed -> 2; else -> if (percent > 0) 1 else 0 }
+    Box(modifier.fillMaxWidth()) {
     AcademyCard(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         borderColor = (if (passed) academyBrand.sunny else MaterialTheme.colorScheme.primary).copy(alpha = 0.55f),
         shape = RoundedCornerShape(26.dp),
         contentPadding = PaddingValues(24.dp)
@@ -370,10 +380,10 @@ fun QuizResultCard(
             }
             StarRatingRow(earned = stars, total = 3, size = 26.dp)
             Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-            Text(
-                "$percent%",
+            AnimatedCountUp(
+                value = percent,
+                suffix = "%",
                 style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Black,
                 color = vibrantSpec(if (passed) VibrantTone.GREEN else VibrantTone.CORAL).strongInk
             )
             Text(tr("$correct of $total correct · +$xpEarned XP", "ከ$total $correct ትክክል · +$xpEarned XP"), style = MaterialTheme.typography.bodyLarge)
@@ -404,5 +414,7 @@ fun QuizResultCard(
                 )
             }
         }
+    }
+        ConfettiBurst(trigger = if (passed) "$title:$percent" else null, modifier = Modifier.matchParentSize())
     }
 }

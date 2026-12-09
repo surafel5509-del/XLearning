@@ -203,7 +203,7 @@ fun ExamRunnerScreen(
                         if (state.index < state.questions.lastIndex) {
                             ColorfulChunkyButton(
                                 text = tr("Next", "ቀጣይ"), onClick = vm::next,
-                                tone = VibrantTone.BLUE, modifier = Modifier.weight(1f)
+                                tone = questionToneFor(state.index + 1), modifier = Modifier.weight(1f)
                             )
                         } else {
                             ColorfulChunkyButton(
@@ -299,11 +299,12 @@ fun ExamRunnerScreen(
         } else {
             LinearProgressIndicator(
                 progress = { (state.index + 1).toFloat() / state.questions.size },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                color = vibrantSpec(questionToneFor(state.index)).fill
             )
         }
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().questionStage(questionToneFor(state.index)).padding(padding),
             contentPadding = PaddingValues(16.dp)
         ) {
             item {
@@ -382,7 +383,7 @@ fun PracticeQuizScreen(
                             if (s.index < s.questions.lastIndex) {
                                 ColorfulChunkyButton(
                                     text = tr("Next (${s.answers.size}/${s.questions.size})", "ቀጣይ (${s.answers.size}/${s.questions.size})"),
-                                    onClick = vm::next, tone = VibrantTone.BLUE, modifier = Modifier.weight(1.3f)
+                                    onClick = vm::next, tone = questionToneFor(s.index + 1), modifier = Modifier.weight(1.3f)
                                 )
                             } else {
                                 ColorfulChunkyButton(
@@ -480,7 +481,10 @@ fun PracticeQuizScreen(
             return@Scaffold
         }
         val q = s.questions[s.index]
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().questionStage(questionToneFor(s.index)).padding(padding),
+            contentPadding = PaddingValues(16.dp)
+        ) {
             item {
                 QuestionCard(
                     question = q, index = s.index, total = s.questions.size,
