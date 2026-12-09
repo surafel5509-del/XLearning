@@ -308,7 +308,7 @@ fun HomeScreen(
 
                     // Continue learning
                     item(key = "continue_header") {
-                        AnimatedEntrance(key = "continue_header") {
+                        AnimatedEntrance(key = "continue_header", modifier = Modifier.testTag("home_continue_header")) {
                             SectionHeader(
                                 tr("Continue learning", "መማርዎን ይቀጥሉ"), "መማርዎን ይቀጥሉ",
                                 overlineEn = "CURRICULUM", overlineAm = "ሥርዓተ ትምህርት",

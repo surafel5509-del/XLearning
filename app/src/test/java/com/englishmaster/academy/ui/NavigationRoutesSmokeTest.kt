@@ -8,12 +8,10 @@ import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -203,17 +201,20 @@ class NavigationRoutesSmokeTest {
                 }
             }
             compose.awaitMatcher(hasTestTag("home_root_list"), wallTimeoutMs = 30_000L, description = "wide Home dashboard")
+            // Home animates its cards in; finish that before idle-sensitive assertions and use the bounded
+            // scroll helper (performScrollToNode can park the main thread under autoAdvance = false).
+            compose.settleMotion()
             compose.onNodeWithText("Hello, Tablet Learner!").assertIsDisplayed()
-            compose.onNodeWithTag("home_root_list").performScrollToNode(hasText("Continue learning"))
-            compose.onNodeWithText("Continue learning").assertIsDisplayed()
+            compose.awaitDisplayedWithScroll("home_root_list", "home_continue_header")
             for (route in listOf("learn", "skills", "practice", "more", "home")) {
                 compose.onNodeWithTag("top_nav_$route").assertIsDisplayed().performClick()
                 compose.pumpUi(stepMs = 150L, wallSleepMs = 120L)
+                compose.settleMotion()
             }
             compose.awaitMatcher(hasTestTag("home_root_list"), wallTimeoutMs = 30_000L, description = "wide Home after rail round-trip")
+            compose.settleMotion()
             compose.onNodeWithText("Hello, Tablet Learner!").assertIsDisplayed()
-            compose.onNodeWithTag("home_root_list").performScrollToNode(hasText("Continue learning"))
-            compose.onNodeWithText("Continue learning").assertIsDisplayed()
+            compose.awaitDisplayedWithScroll("home_root_list", "home_continue_header")
         } finally {
             container.shutdown()
             db.close()

@@ -5,13 +5,11 @@ package com.englishmaster.academy.ui
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.englishmaster.academy.EnglishMasterApp
@@ -60,10 +58,10 @@ class MainActivityStartLearningTest {
         }
 
         compose.awaitMatcher(hasTestTag("home_root_list"), wallTimeoutMs = 45_000L, description = "Home dashboard")
+        // Home animates its cards in (entrance + count-up + confetti); finish those before any waitForIdle() call.
+        compose.settleMotion()
         compose.onNodeWithText("Hello, Selam!").assertIsDisplayed()
-        compose.onNodeWithTag("home_root_list")
-            .performScrollToNode(hasText("Continue learning"))
-        compose.onNodeWithText("Continue learning").assertIsDisplayed()
+        compose.awaitDisplayedWithScroll("home_root_list", "home_continue_header")
         assertThat(compose.onAllNodesWithText("No active learner profile").fetchSemanticsNodes(atLeastOneRootRequired = false))
             .isEmpty()
 
@@ -75,10 +73,12 @@ class MainActivityStartLearningTest {
         for (route in listOf("learn", "skills", "practice", "more", "home")) {
             compose.onNodeWithTag("top_nav_$route").assertIsDisplayed().performClick()
             compose.pumpUi(stepMs = 150L, wallSleepMs = 120L)
+            // Each tab animates its cards in; let that finish before the next idle-sensitive tap.
+            compose.settleMotion()
         }
         compose.awaitMatcher(hasTestTag("home_root_list"), wallTimeoutMs = 30_000L, description = "Home after tab round-trip")
+        compose.settleMotion()
         compose.onNodeWithText("Hello, Selam!").assertIsDisplayed()
-        compose.onNodeWithTag("home_root_list").performScrollToNode(hasText("Continue learning"))
-        compose.onNodeWithText("Continue learning").assertIsDisplayed()
+        compose.awaitDisplayedWithScroll("home_root_list", "home_continue_header")
     }
 }

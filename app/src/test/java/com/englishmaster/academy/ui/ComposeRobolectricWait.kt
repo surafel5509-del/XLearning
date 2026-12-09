@@ -37,6 +37,43 @@ fun ComposeContentTestRule.pumpUi(stepMs: Long = 100L, wallSleepMs: Long = 40L) 
     if (wallSleepMs > 0) Thread.sleep(wallSleepMs)
 }
 
+/**
+ * Steps the virtual clock until the semantics tree has been geometrically stable for [quietFrames] frames
+ * (default 1.2 s) or [maxFrames] is reached, then returns. With `autoAdvance = false`, `waitForIdle()` — used by
+ * `assertIsDisplayed()`, `performClick()`, `performScrollToNode()` and `runOnIdle()` — never returns while any
+ * animation still awaits a frame, so the app's finite entrance / count-up / confetti animations have to be driven
+ * to their end first. A late-arriving item (new node id) or an in-flight entrance (changing bounds) keeps the
+ * loop going; an indeterminate progress indicator is not handled here because it animates forever.
+ */
+fun ComposeContentTestRule.settleMotion(maxFrames: Int = 80, stepMs: Long = 100L, quietFrames: Int = 12) {
+    var quiet = 0
+    var last = ""
+    repeat(maxFrames) {
+        pumpUi(stepMs = stepMs, wallSleepMs = 10L)
+        val signature = runCatching { motionSignature() }.getOrDefault("")
+        if (signature.isNotEmpty() && signature == last) {
+            quiet++
+            if (quiet >= quietFrames) return
+        } else {
+            quiet = 0
+            last = signature
+        }
+    }
+}
+
+private fun ComposeContentTestRule.motionSignature(): String {
+    val nodes = onAllNodes(SemanticsMatcher("any node") { true }, useUnmergedTree = true)
+        .fetchSemanticsNodes(atLeastOneRootRequired = false)
+    val sb = StringBuilder()
+    for (node in nodes) {
+        val b = node.boundsInRoot
+        sb.append(node.id).append(':')
+            .append(b.left.toInt()).append(',').append(b.top.toInt()).append(',')
+            .append(b.right.toInt()).append(',').append(b.bottom.toInt()).append(';')
+    }
+    return sb.toString()
+}
+
 private fun wallNowMs(): Long = System.nanoTime() / 1_000_000L
 
 private fun ComposeContentTestRule.semanticsDump(): String =
@@ -86,7 +123,9 @@ fun ComposeContentTestRule.awaitDisplayedWithScroll(
         (hasTestTag(rootTag) or hasAnyAncestor(hasTestTag(rootTag)))
     for (step in 0..maxSteps) {
         if (wallNowMs() >= deadline) break
-        pumpUi(stepMs = 100L, wallSleepMs = 20L)
+        // 400 ms of virtual time: long enough for a freshly composed item's 320 ms entrance animation to finish
+        // before assertIsDisplayed() below asks the clock to be idle.
+        repeat(4) { pumpUi(stepMs = 100L, wallSleepMs = 5L) }
         val composed = runCatching {
             onAllNodesWithTag(targetTag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }.getOrDefault(false)
