@@ -1,10 +1,14 @@
 package com.englishmaster.academy.ui.assistant
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -15,10 +19,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.domain.engine.translator.TranslationConfidence
 import com.englishmaster.academy.domain.engine.translator.TranslationDirection
@@ -26,7 +37,10 @@ import com.englishmaster.academy.domain.model.TutorRef
 import com.englishmaster.academy.ui.components.*
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.tr
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TranslatorScreen(
     vm: TranslatorViewModel,
@@ -35,96 +49,503 @@ fun TranslatorScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
     val snackbarHost = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { vm.messages.collect { snackbarHost.showSnackbar(it) } }
+    LaunchedEffect(state.input, state.direction, state.autoDetect) {
+        if (state.input.isNotBlank()) {
+            delay(350)
+            vm.translate()
+        }
+    }
+
+    val res = state.result
+    val direction = res?.direction ?: state.direction
+    val toAmharic = direction == TranslationDirection.EN_TO_AM
+    val sourceTone = if (toAmharic) VibrantTone.BLUE else VibrantTone.GREEN
+    val targetTone = if (toAmharic) VibrantTone.GREEN else VibrantTone.BLUE
+    val sourceSpec = vibrantSpec(sourceTone)
+    val targetSpec = vibrantSpec(targetTone)
+    val englishLabel = tr("English", "እንግሊዝኛ")
+    val amharicLabel = tr("Amharic", "አማርኛ")
+    val copiedMessage = tr("Copied", "ተቀድቷል")
+    val sampleTones = listOf(
+        VibrantTone.BLUE, VibrantTone.GREEN, VibrantTone.VIOLET, VibrantTone.TANGERINE,
+        VibrantTone.SKY, VibrantTone.CORAL, VibrantTone.SUNNY
+    )
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHost) },
-        topBar = { AcademyTopBar(tr("Offline Translator", "ከመስመር ውጭ ተርጓሚ"), tr("English ↔ Amharic · phrase bank + dictionary", "እንግሊዝኛ ↔ አማርኛ · የሐረግ ባንክ + መዝገበ ቃላት"), onBack = onBack) }
+        topBar = {
+            AcademyTopBar(
+                tr("Offline Translator", "ከመስመር ውጭ ተርጓሚ"),
+                tr("English ↔ Amharic · 100% offline", "እንግሊዝኛ ↔ አማርኛ · 100% ከመስመር ውጭ"),
+                onBack = onBack
+            )
+        }
     ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding).testTag("translator_root"),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SegmentedButton(selected = state.autoDetect, onClick = { vm.setDirection(null) }, shape = SegmentedButtonDefaults.itemShape(0, 3)) { Text(tr("Auto", "በራስ")) }
-                SegmentedButton(selected = !state.autoDetect && state.direction == TranslationDirection.EN_TO_AM, onClick = { vm.setDirection(TranslationDirection.EN_TO_AM) }, shape = SegmentedButtonDefaults.itemShape(1, 3)) { Text("EN → AM") }
-                SegmentedButton(selected = !state.autoDetect && state.direction == TranslationDirection.AM_TO_EN, onClick = { vm.setDirection(TranslationDirection.AM_TO_EN) }, shape = SegmentedButtonDefaults.itemShape(2, 3)) { Text("AM → EN") }
+            item(key = "headline") {
+                AnimatedEntrance(key = "headline") {
+                    MarkerHeadline(
+                        lead = tr("Translate", "ተርጉም"),
+                        highlight = tr("offline", "ከመስመር ውጭ"),
+                        tail = tr("in seconds", "በሰከንዶች"),
+                        tone = sourceTone,
+                        fontSize = 24.sp,
+                        testTag = "translator_headline"
+                    )
+                }
             }
 
-            Card {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = state.input, onValueChange = vm::setInput, modifier = Modifier.fillMaxWidth(),
-                        label = { Text(tr("Enter English or Amharic", "በእንግሊዝኛ ወይም በአማርኛ ይጻፉ")) },
-                        minLines = 3
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = vm::translate, enabled = state.input.isNotBlank() && !state.loading) {
-                            Icon(Icons.Default.Translate, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Translate", "ተርጉም"))
+            item(key = "languages") {
+                AnimatedEntrance(key = "languages") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            LanguagePill(
+                                label = englishLabel,
+                                selected = !state.autoDetect && toAmharic,
+                                tone = VibrantTone.BLUE,
+                                onClick = { vm.setDirection(TranslationDirection.EN_TO_AM) },
+                                modifier = Modifier.weight(1f),
+                                testTag = "translator_lang_en"
+                            )
+                            SwapRoundButton(
+                                onClick = vm::swap,
+                                enabled = state.input.isNotBlank(),
+                                tone = VibrantTone.VIOLET,
+                                testTag = "translator_swap_langs"
+                            )
+                            LanguagePill(
+                                label = amharicLabel,
+                                selected = !state.autoDetect && !toAmharic,
+                                tone = VibrantTone.GREEN,
+                                onClick = { vm.setDirection(TranslationDirection.AM_TO_EN) },
+                                modifier = Modifier.weight(1f),
+                                testTag = "translator_lang_am"
+                            )
                         }
-                        OutlinedButton(onClick = vm::swap, enabled = state.result != null) {
-                            Icon(Icons.Default.SwapVert, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Swap", "ቀያይር"))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TonePill(
+                                text = tr("Auto-detect", "በራስ መለያ"),
+                                tone = VibrantTone.VIOLET,
+                                icon = Icons.Default.AutoAwesome,
+                                filled = state.autoDetect,
+                                modifier = Modifier.clickable(role = Role.Button) { vm.setDirection(null) },
+                                testTag = "translator_auto"
+                            )
+                            Text(
+                                if (toAmharic) "$englishLabel → $amharicLabel" else "$amharicLabel → $englishLabel",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                        IconButton(onClick = vm::clear) { Icon(Icons.Default.Clear, tr("Clear", "አጽዳ")) }
                     }
                 }
             }
 
-            val res = state.result
-            if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (res != null) {
-                ElevatedCard(colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                if (res.direction == TranslationDirection.EN_TO_AM) "English → አማርኛ" else "አማርኛ → English",
-                                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)
+            item(key = "source") {
+                AnimatedEntrance(key = "source") {
+                    AcademyCard(
+                        containerColor = sourceSpec.soft,
+                        borderColor = sourceSpec.fill.copy(alpha = 0.45f)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TonePill(
+                                text = if (toAmharic) englishLabel else amharicLabel,
+                                tone = sourceTone,
+                                filled = true
                             )
-                            val (confLabel, tint) = when (res.confidence) {
-                                TranslationConfidence.EXACT_PHRASE -> tr("Exact phrase", "ትክክለኛ ሐረግ") to MaterialTheme.colorScheme.secondary
-                                TranslationConfidence.HIGH -> tr("High", "ከፍተኛ") to MaterialTheme.colorScheme.secondary
-                                TranslationConfidence.PARTIAL -> tr("Partial gloss", "ከፊል ትርጉም") to MaterialTheme.colorScheme.tertiary
-                                TranslationConfidence.LOW -> tr("Low coverage", "ዝቅተኛ") to MaterialTheme.colorScheme.error
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                "${state.input.length}/500",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = sourceSpec.onSoft.copy(alpha = 0.75f)
+                            )
+                            IconButton(onClick = vm::clear, enabled = state.input.isNotEmpty()) {
+                                Icon(Icons.Default.Clear, tr("Clear", "አጽዳ"), tint = sourceSpec.onSoft)
                             }
-                            InfoPill(Icons.Default.Verified, confLabel, tint)
                         }
-                        Text(res.translatedText, style = MaterialTheme.typography.titleLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (res.direction == TranslationDirection.AM_TO_EN) {
-                                OutlinedButton(onClick = vm::speakSource) {
-                                    Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Listen", "አዳምጥ"))
+                        TextField(
+                            value = state.input,
+                            onValueChange = { if (it.length <= 500) vm.setInput(it) },
+                            modifier = Modifier.fillMaxWidth().testTag("translator_input"),
+                            placeholder = {
+                                Text(
+                                    tr("Type English or Amharic…", "በእንግሊዝኛ ወይም በአማርኛ ይጻፉ…"),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = sourceSpec.onSoft.copy(alpha = 0.7f)
+                                )
+                            },
+                            textStyle = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                color = sourceSpec.onSoft
+                            ),
+                            minLines = 4,
+                            maxLines = 8,
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                disabledContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                cursorColor = sourceSpec.fill
+                            )
+                        )
+                    }
+                }
+            }
+
+            item(key = "actions") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ColorfulChunkyButton(
+                        text = tr("Translate", "ተርጉም"),
+                        onClick = vm::translate,
+                        tone = sourceTone,
+                        modifier = Modifier.weight(1.4f),
+                        enabled = state.input.isNotBlank() && !state.loading,
+                        loading = state.loading,
+                        icon = Icons.Default.Translate,
+                        testTag = "translator_translate"
+                    )
+                    OutlineChunkyButton(
+                        text = tr("Swap", "ቀያይር"),
+                        onClick = vm::swap,
+                        tone = VibrantTone.VIOLET,
+                        modifier = Modifier.weight(1f),
+                        enabled = state.input.isNotBlank(),
+                        icon = Icons.Default.SwapVert,
+                        testTag = "translator_swap"
+                    )
+                }
+            }
+
+            if (res != null) {
+                item(key = "result_${res.sourceText}_${res.direction}") {
+                    AnimatedEntrance(key = "result_${res.sourceText}") {
+                        AcademyCard(borderColor = targetSpec.fill) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                TonePill(
+                                    text = if (toAmharic) amharicLabel else englishLabel,
+                                    tone = targetTone,
+                                    filled = true
+                                )
+                                Spacer(Modifier.weight(1f))
+                                val (confLabel, confTone) = when {
+                                    res.confidence == TranslationConfidence.EXACT_PHRASE ->
+                                        tr("Exact phrase", "ትክክለኛ ሐረግ") to VibrantTone.GREEN
+                                    res.reordered ->
+                                        tr("Reordered gloss", "ቃል በቃል ትርጉም") to VibrantTone.SUNNY
+                                    res.confidence == TranslationConfidence.HIGH ->
+                                        tr("High", "ከፍተኛ") to VibrantTone.GREEN
+                                    res.confidence == TranslationConfidence.PARTIAL ->
+                                        tr("Partial gloss", "ከፊል ትርጉም") to VibrantTone.SUNNY
+                                    else -> tr("Low coverage", "ዝቅተኛ") to VibrantTone.CORAL
+                                }
+                                TonePill(
+                                    text = confLabel,
+                                    tone = confTone,
+                                    icon = Icons.Default.Verified,
+                                    testTag = "translator_confidence"
+                                )
+                            }
+                            SelectionContainer {
+                                Text(
+                                    res.translatedText,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = targetSpec.strongInk,
+                                    modifier = Modifier.testTag("translator_result_text")
+                                )
+                            }
+                            if (res.transliteration.isNotBlank()) {
+                                Text(
+                                    res.transliteration,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontStyle = FontStyle.Italic,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.testTag("translator_transliteration")
+                                )
+                            }
+                            if (res.literalText.isNotBlank() && res.literalText != res.translatedText) {
+                                Text(
+                                    tr("Literal word order", "ቀጥታ የቃል ቅደም ተከተል") + ": " + res.literalText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlineChunkyButton(
+                                    text = tr("Listen", "አዳምጥ"),
+                                    onClick = vm::speakSource,
+                                    tone = targetTone,
+                                    modifier = Modifier.weight(1f),
+                                    icon = Icons.Default.VolumeUp,
+                                    testTag = "translator_listen"
+                                )
+                                OutlineChunkyButton(
+                                    text = tr("Copy", "ቅዳ"),
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(res.translatedText))
+                                        scope.launch { snackbarHost.showSnackbar(copiedMessage) }
+                                    },
+                                    tone = VibrantTone.SUNNY,
+                                    modifier = Modifier.weight(1f),
+                                    icon = Icons.Default.ContentCopy,
+                                    testTag = "translator_copy"
+                                )
+                            }
+                            if (res.notes.isNotEmpty()) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Column(
+                                        Modifier.padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            tr("How this translation was built", "ይህ ትርጉም እንዴት ተሰራ"),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        res.notes.forEach { note ->
+                                            Text(
+                                                "• $note",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
                                 }
                             }
-                            OutlinedButton(onClick = { clipboard.setText(AnnotatedString(res.translatedText)) }) {
-                                Icon(Icons.Default.ContentCopy, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Copy", "ቅዳ"))
-                            }
-                        }
-                        if (res.notes.isNotEmpty()) {
-                            HorizontalDivider()
-                            res.notes.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     }
                 }
-                if (res.tokens.isNotEmpty()) {
-                    Text(tr("Word-by-word breakdown", "ቃል በቃል ማብራሪያ"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    res.tokens.forEach { tok ->
-                        Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), shape = RoundedCornerShape(8.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(tok.sourceToken + if (tok.lookupLemma != tok.sourceToken.lowercase()) " (${tok.lookupLemma})" else "", fontWeight = FontWeight.SemiBold)
-                                Text(tok.translated, color = if (tok.found) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
+
+                item(key = "tokens_${res.sourceText}") {
+                    AnimatedEntrance(key = "tokens") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                tr("Word by word", "ቃል በቃል"),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                res.tokens
+                                    .filter { tok ->
+                                        tok.sourceToken.isNotBlank() && tok.translated.isNotBlank() &&
+                                            tok.sourceToken.any { ch -> ch.isLetterOrDigit() }
+                                    }
+                                    .forEach { tok ->
+                                        val spec = vibrantSpec(if (tok.found) targetTone else VibrantTone.CORAL)
+                                        Surface(
+                                            color = spec.soft,
+                                            contentColor = spec.onSoft,
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Row(
+                                                Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    tok.sourceToken,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Icon(AcademyBoldIcons.ArrowRight, null, Modifier.size(14.dp))
+                                                Text(
+                                                    tok.translated,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.ExtraBold
+                                                )
+                                            }
+                                        }
+                                    }
                             }
                         }
                     }
                 }
             } else if (state.input.isBlank()) {
-                Text(tr("Try an example:", "ምሳሌ ይሞክሩ፦"), style = MaterialTheme.typography.labelLarge)
-                vm.sampleInputs.forEach { sample ->
-                    OutlinedCard(onClick = { vm.setInput(sample); vm.translate() }) {
-                        Text(sample, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                item(key = "samples") {
+                    AnimatedEntrance(key = "samples") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                tr("Try an example", "ምሳሌ ይሞክሩ"),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            vm.sampleInputs.forEachIndexed { idx, sample ->
+                                val tone = sampleTones[idx % sampleTones.size]
+                                val spec = vibrantSpec(tone)
+                                Surface(
+                                    color = spec.soft,
+                                    contentColor = spec.onSoft,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                                        vm.setInput(sample)
+                                        vm.translate()
+                                    }
+                                ) {
+                                    Row(
+                                        Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        VibrantIconBadge(
+                                            icon = Icons.Default.Translate,
+                                            tone = tone,
+                                            size = 34.dp,
+                                            filled = true
+                                        )
+                                        Text(
+                                            sample,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (state.history.isNotEmpty()) {
+                item(key = "history") {
+                    AnimatedEntrance(key = "history") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                tr("Recent translations", "የቅርብ ጊዜ ትርጉሞች"),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            state.history.take(6).forEach { entry ->
+                                val tone = if (entry.direction == TranslationDirection.EN_TO_AM) {
+                                    VibrantTone.BLUE
+                                } else {
+                                    VibrantTone.GREEN
+                                }
+                                val spec = vibrantSpec(tone)
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, spec.fill.copy(alpha = 0.35f)),
+                                    modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                                        vm.restore(entry)
+                                    }
+                                ) {
+                                    Row(
+                                        Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                entry.source,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                entry.translated,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = spec.strongInk,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Icon(Icons.Default.History, null, tint = spec.fill)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LanguagePill(
+    label: String,
+    selected: Boolean,
+    tone: VibrantTone,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    testTag: String? = null
+) {
+    val spec = vibrantSpec(tone)
+    Surface(
+        modifier = modifier
+            .heightIn(min = 52.dp)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) spec.fill else spec.soft,
+        contentColor = if (selected) spec.onFill else spec.onSoft,
+        border = BorderStroke(2.dp, if (selected) spec.lip else spec.fill.copy(alpha = 0.35f))
+    ) {
+        Box(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun SwapRoundButton(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    tone: VibrantTone,
+    testTag: String
+) {
+    val spec = vibrantSpec(tone)
+    Box(
+        modifier = Modifier.size(54.dp).clip(CircleShape)
+            .background(if (enabled) spec.fill else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .testTag(testTag),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Default.SwapHoriz,
+            tr("Swap languages", "ቋንቋዎችን ቀያይር"),
+            tint = if (enabled) spec.onFill else MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

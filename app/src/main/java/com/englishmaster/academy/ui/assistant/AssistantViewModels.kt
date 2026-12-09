@@ -17,13 +17,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
+data class TranslatorHistoryEntry(
+    val source: String,
+    val translated: String,
+    val direction: TranslationDirection
+)
+
 data class TranslatorState(
     val input: String = "",
     val direction: TranslationDirection = TranslationDirection.EN_TO_AM,
     val autoDetect: Boolean = true,
     val result: TranslationResult? = null,
     val loading: Boolean = false,
-    val bankSize: Int = 0
+    val bankSize: Int = 0,
+    val history: List<TranslatorHistoryEntry> = emptyList()
 )
 
 class TranslatorViewModel(container: AppContainer) : AcademyViewModel(container) {
@@ -36,7 +43,9 @@ class TranslatorViewModel(container: AppContainer) : AcademyViewModel(container)
         "She has been studying English for two years.",
         "I look forward to hearing from you.",
         "እንግሊዝኛ መናገር እፈልጋለሁ።",
-        "እባክህ ቀስ ብለህ ተናገር።"
+        "እባክዎ ቀስ ብለው ይናገሩ።",
+        "I do not drink coffee.",
+        "Where is the bus stop?"
     )
 
     fun setInput(v: String) = _state.update { it.copy(input = v) }
@@ -57,6 +66,13 @@ class TranslatorViewModel(container: AppContainer) : AcademyViewModel(container)
 
     fun clear() = _state.update { it.copy(input = "", result = null) }
 
+    fun restore(entry: TranslatorHistoryEntry) {
+        _state.update {
+            it.copy(input = entry.source, direction = entry.direction, autoDetect = false)
+        }
+        translate()
+    }
+
     fun translate() {
         val text = _state.value.input.trim()
         if (text.isEmpty()) { _state.update { it.copy(result = null) }; return }
@@ -66,7 +82,11 @@ class TranslatorViewModel(container: AppContainer) : AcademyViewModel(container)
             val s = _state.value
             val dir = if (s.autoDetect) tr.detectDirection(text) else s.direction
             val res = tr.translate(text, dir)
-            _state.update { it.copy(loading = false, result = res, direction = res.direction) }
+            _state.update { s ->
+                val entry = TranslatorHistoryEntry(text, res.translatedText, res.direction)
+                val history = (listOf(entry) + s.history.filterNot { it.source.equals(text, true) }).take(8)
+                s.copy(loading = false, result = res, direction = res.direction, history = history)
+            }
         }
     }
 
