@@ -4,6 +4,8 @@ import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.core.common.LearningMode
 import com.englishmaster.academy.core.common.Skill
 import com.englishmaster.academy.domain.engine.analytics.WeaknessInsight
+import com.englishmaster.academy.domain.engine.translator.CuratedPhrasePairs
+import com.englishmaster.academy.domain.engine.translator.EthiopicTransliterator
 import com.englishmaster.academy.domain.engine.translator.LocalPhraseTranslator
 import com.englishmaster.academy.domain.engine.translator.TranslationConfidence
 import com.englishmaster.academy.domain.engine.translator.TranslationDirection
@@ -222,5 +224,110 @@ class TranslatorWritingTutorTest {
         assertThat(tr.intent).isEqualTo(TutorIntent.TRANSLATE)
         assertThat(tr.text).contains("ቡና")
         assertThat(tr.refs.map { it.type }).contains("TRANSLATOR")
+    }
+
+    private val rich = LocalPhraseTranslator(
+        phraseBankEnToAm = CuratedPhrasePairs.enToAm + mapOf(
+            "Thank you very much." to "በጣም አመሰግናለሁ።",
+            "How are you?" to "እንዴት ነህ?"
+        ),
+        enToAmGlosses = mapOf(
+            "coffee" to listOf("ቡና"), "drink" to listOf("መጠጣት"), "eat" to listOf("መብላት"),
+            "rice" to listOf("ሩዝ"), "go" to listOf("መሄድ"), "school" to listOf("ትምህርት ቤት"),
+            "study" to listOf("መማር"), "english" to listOf("እንግሊዝኛ"), "bus" to listOf("አውቶብስ"),
+            "happy" to listOf("ደስተኛ"), "swim" to listOf("መዋኘት"), "book" to listOf("መጽሐፍ"),
+            "want" to listOf("መፈለግ"), "come" to listOf("መምጣት"), "live" to listOf("መኖር"),
+            "lime" to listOf("ኖራ")
+        ),
+        enPartsOfSpeech = mapOf(
+            "drink" to "verb", "eat" to "verb", "go" to "verb", "study" to "verb", "swim" to "verb",
+            "want" to "verb", "come" to "verb", "live" to "verb", "lime" to "noun"
+        )
+    )
+
+    @Test
+    fun `translator puts the amharic verb last and drops articles`() {
+        val r = rich.translate("I drink coffee.")
+        assertThat(r.direction).isEqualTo(TranslationDirection.EN_TO_AM)
+        assertThat(r.translatedText).isEqualTo("እኔ ቡና መጠጣት።")
+        assertThat(r.reordered).isTrue()
+        assertThat(r.literalText).isEqualTo("እኔ መጠጣት ቡና።")
+        assertThat(r.tokens.first { it.sourceToken == "coffee" }.translated).isEqualTo("ቡና")
+
+        val withArticle = rich.translate("I drink the coffee")
+        assertThat(withArticle.translatedText).isEqualTo("እኔ ቡና መጠጣት")
+        assertThat(withArticle.tokens.first { it.sourceToken == "the" }.translated).isEmpty()
+    }
+
+    @Test
+    fun `translator negates verbs with the amharic circumfix`() {
+        assertThat(rich.translate("I do not drink coffee.").translatedText).isEqualTo("እኔ ቡና አልጠጣም።")
+        assertThat(rich.translate("She does not drink coffee.").translatedText).isEqualTo("እሷ ቡና አይጠጣም።")
+        assertThat(rich.translate("He is not happy.").translatedText).isEqualTo("እሱ ደስተኛ አይደለም።")
+    }
+
+    @Test
+    fun `translator handles auxiliaries progressive infinitives and circumpositions`() {
+        assertThat(rich.translate("She is studying English.").translatedText)
+            .isEqualTo("እሷ እንግሊዝኛ እየመማር ነው።")
+        assertThat(rich.translate("I want to eat rice.").translatedText)
+            .isEqualTo("እኔ ሩዝ መብላት መፈለግ።")
+        assertThat(rich.translate("I am on the bus.").translatedText)
+            .isEqualTo("እኔ በአውቶብስ ላይ ነው።")
+        val future = rich.translate("They will come tomorrow.")
+        assertThat(future.translatedText).isEqualTo("እነሱ ነገ መምጣት።")
+        assertThat(future.tokens.first { it.sourceToken == "will" }.translated).isEmpty()
+    }
+
+    @Test
+    fun `translator keeps question words next to the verb`() {
+        assertThat(rich.translate("Where is the bus?").translatedText).isEqualTo("አውቶብስ የት ነው?")
+        assertThat(rich.translate("What is this?").translatedText).isEqualTo("ይህ ምን ነው?")
+    }
+
+    @Test
+    fun `transliterator reads ethiopic in latin letters`() {
+        assertThat(EthiopicTransliterator.transliterate("ሰላም")).isEqualTo("Selam")
+        assertThat(EthiopicTransliterator.transliterate("ቡና")).isEqualTo("Buna")
+        assertThat(EthiopicTransliterator.transliterate("እኔ")).isEqualTo("Enee")
+        assertThat(EthiopicTransliterator.transliterate("አመሰግናለሁ።")).isEqualTo("Amesegnalehu.")
+        assertThat(EthiopicTransliterator.transliterate("")).isEmpty()
+        assertThat(EthiopicTransliterator.hasEthiopic("abc")).isFalse()
+
+        val r = rich.translate("I drink coffee.")
+        assertThat(r.transliteration).isEqualTo("Enee buna mechechat.")
+        val am = rich.translate("እኔ ቡና መጠጣት።")
+        assertThat(am.transliteration).isEqualTo("Enee buna mechechat.")
+    }
+
+    @Test
+    fun `amharic to english moves the verb after the subject and reads inflected verbs`() {
+        val r = rich.translate("እኔ ቡና መጠጣት።")
+        assertThat(r.direction).isEqualTo(TranslationDirection.AM_TO_EN)
+        assertThat(r.translatedText).isEqualTo("I drink coffee.")
+        assertThat(r.reordered).isTrue()
+        assertThat(r.literalText).isEqualTo("I coffee drink.")
+
+        val inflected = rich.translate("እኖራለን")
+        assertThat(inflected.translatedText).isEqualTo("I live")
+        assertThat(inflected.tokens.single().found).isTrue()
+
+        val negated = rich.translate("እኔ ቡና አልጠጣም")
+        assertThat(negated.translatedText).isEqualTo("I do not drink coffee")
+
+        val phrase = rich.translate("ወደ ትምህርት ቤት መሄድ")
+        assertThat(phrase.translatedText).isEqualTo("go to school")
+    }
+
+    @Test
+    fun `curated phrases translate exactly in both directions`() {
+        val en = rich.translate("Please speak slowly.")
+        assertThat(en.confidence).isEqualTo(TranslationConfidence.EXACT_PHRASE)
+        assertThat(en.translatedText).isEqualTo("እባክዎ ቀስ ብለው ይናገሩ።")
+        val am = rich.translate("እባክዎ ቀስ ብለው ይናገሩ።")
+        assertThat(am.confidence).isEqualTo(TranslationConfidence.EXACT_PHRASE)
+        assertThat(am.translatedText).isEqualTo("Please speak slowly.")
+        assertThat(rich.translate("እንግሊዝኛ መናገር እፈልጋለሁ።").translatedText)
+            .isEqualTo("I want to speak English.")
     }
 }

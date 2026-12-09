@@ -10,6 +10,7 @@ import com.englishmaster.academy.data.seed.openSeed
 import com.englishmaster.academy.domain.engine.search.DailyChallengeSelector
 import com.englishmaster.academy.domain.engine.search.FtsQuerySanitizer
 import com.englishmaster.academy.domain.engine.search.SearchRanker
+import com.englishmaster.academy.domain.engine.translator.CuratedPhrasePairs
 import com.englishmaster.academy.domain.engine.translator.LocalPhraseTranslator
 import com.englishmaster.academy.domain.engine.tutor.TutorKnowledgeBase
 import com.englishmaster.academy.domain.engine.writing.WritingFeedbackEngine
@@ -135,6 +136,7 @@ class VocabularyRepository(
 
             // Build gloss map from CURATED + AHUN + frequent PENDING entries (bounded ~4,500 headwords).
             val glosses = LinkedHashMap<String, List<String>>(6000)
+            val partsOfSpeech = LinkedHashMap<String, String>(6000)
             for (lv in CefrLevel.entries) {
                 var offset = 0
                 while (offset < 1400) {
@@ -143,13 +145,18 @@ class VocabularyRepository(
                     for (w in page) {
                         if (w.translationAm.isNotBlank() && w.translationAm.any { it.code in 0x1200..0x137F }) {
                             glosses.putIfAbsent(w.normalizedWord, listOf(w.translationAm))
+                            partsOfSpeech.putIfAbsent(w.normalizedWord, w.partOfSpeech)
                         }
                     }
                     offset += page.size
                     if (page.size < 500) break
                 }
             }
-            LocalPhraseTranslator(bank, glosses).also { cachedTranslator = it }
+            LocalPhraseTranslator(
+                phraseBankEnToAm = bank + CuratedPhrasePairs.enToAm,
+                enToAmGlosses = glosses,
+                enPartsOfSpeech = partsOfSpeech
+            ).also { cachedTranslator = it }
         }
     }
 
