@@ -25,9 +25,22 @@ enum class TutorIntent {
     COMMON_MISTAKE,
     STUDY_RECOMMENDATION,
     GUIDED_CONVERSATION,
+    QUIZ_ME,
+    QUIZ_ANSWER,
     OUT_OF_SCOPE_GENERATIVE,
     UNKNOWN
 }
+
+/** One multiple-choice question the tutor asked, kept in context until the learner answers. */
+data class TutorQuiz(
+    val kind: String,
+    val prompt: String,
+    val options: List<String>,
+    val correctIndex: Int,
+    val explanation: String,
+    val explanationAm: String = "",
+    val ref: TutorRef? = null
+)
 
 data class TutorContext(
     val profileId: String,
@@ -39,7 +52,9 @@ data class TutorContext(
     val weaknesses: List<WeaknessInsight> = emptyList(),
     val nextLesson: Lesson? = null,
     val lastIntent: TutorIntent? = null,
-    val lastTopicId: String? = null
+    val lastTopicId: String? = null,
+    val pendingQuiz: TutorQuiz? = null,
+    val quizCount: Int = 0
 )
 
 /** Read-only search gateway implemented by the data layer over Room. */
@@ -55,7 +70,8 @@ data class TutorReply(
     val intent: TutorIntent,
     val refs: List<TutorRef> = emptyList(),
     val suggestedFollowUps: List<String> = emptyList(),
-    val topicId: String? = null
+    val topicId: String? = null,
+    val quiz: TutorQuiz? = null
 )
 
 /**
@@ -76,6 +92,7 @@ class MasterTutorEngine(
 
         if (OUT_OF_SCOPE_RE.containsMatchIn(text)) return TutorIntent.OUT_OF_SCOPE_GENERATIVE
         if (HELP_RE.containsMatchIn(text)) return TutorIntent.CAPABILITIES_HELP
+        if (QUIZ_RE.containsMatchIn(text)) return TutorIntent.QUIZ_ME
         if (RECOMMEND_RE.containsMatchIn(text)) return TutorIntent.STUDY_RECOMMENDATION
         if (CORRECT_RE.containsMatchIn(text)) return TutorIntent.CORRECT_SENTENCE
         if (CHAT_RE.containsMatchIn(text) || previousIntent == TutorIntent.GUIDED_CONVERSATION && text.split(' ').size <= 12 && !DEFINE_RE.containsMatchIn(text)) {
@@ -101,8 +118,11 @@ class MasterTutorEngine(
     suspend fun respond(rawInput: String, context: TutorContext): TutorReply {
         val input = rawInput.trim()
         if (input.isEmpty()) return helpReply(context)
-        val intent = classifyIntent(input, context.lastIntent)
         val showAm = context.learningMode == LearningMode.BILINGUAL
+        val pending = context.pendingQuiz
+        if (pending != null && looksLikeQuizAnswer(input)) return quizAnswerReply(input, pending)
+
+        val intent = classifyIntent(input, context.lastIntent)
 
         return when (intent) {
             TutorIntent.GREETING -> greetingReply(context)
@@ -117,6 +137,7 @@ class MasterTutorEngine(
             TutorIntent.COMPARE_WORDS_OR_TOPICS -> compareReply(input, showAm)
             TutorIntent.COMMON_MISTAKE -> commonMistakeReply(input, showAm)
             TutorIntent.GUIDED_CONVERSATION -> guidedConversationReply(input, context, showAm)
+            TutorIntent.QUIZ_ME, TutorIntent.QUIZ_ANSWER -> quizReply(context, showAm)
             TutorIntent.UNKNOWN -> fallbackSearchReply(input, showAm)
         }
     }
@@ -147,6 +168,7 @@ class MasterTutorEngine(
             appendLine("• Translate using our bundled phrase bank and dictionary (try: 'Translate: good morning')")
             appendLine("• Recommend your next study steps from your real quiz mistakes and due flashcards")
             appendLine("• Practice a short guided conversation at your level")
+            appendLine("• Quiz you with quick vocabulary and grammar questions (try: 'quiz me')")
         }.trim(),
         intent = TutorIntent.CAPABILITIES_HELP,
         suggestedFollowUps = defaultSuggestions(context)
@@ -469,6 +491,165 @@ class MasterTutorEngine(
         )
     }
 
+    private fun looksLikeQuizAnswer(input: String): Boolean {
+        val text = input.trim()
+        if (text.isEmpty()) return false
+        if (QUIZ_RE.containsMatchIn(text) || HELP_RE.containsMatchIn(text)) return false
+        if (OUT_OF_SCOPE_RE.containsMatchIn(text) || RECOMMEND_RE.containsMatchIn(text)) return false
+        if (STRONG_PREFIX_RE.containsMatchIn(text.lowercase(Locale.ROOT))) return false
+        return text.split(Regex("\\s+")).size <= 14
+    }
+
+    private suspend fun quizReply(context: TutorContext, showAm: Boolean): TutorReply {
+        val seed = context.quizCount + context.profileId.hashCode().let { if (it == Int.MIN_VALUE) 0 else kotlin.math.abs(it) }
+        val weakTopic = context.weaknesses.firstOrNull()?.displayTopic
+        val topic = weakTopic ?: QUIZ_TOPICS[seed % QUIZ_TOPICS.size]
+        val quiz = when {
+            seed % 2 == 0 -> grammarQuiz(topic, seed, showAm) ?: vocabQuiz(seed, showAm)
+            else -> vocabQuiz(seed, showAm) ?: grammarQuiz(topic, seed, showAm)
+        } ?: grammarQuiz(QUIZ_TOPICS[(seed + 1) % QUIZ_TOPICS.size], seed + 1, showAm)
+        if (quiz == null) {
+            return TutorReply(
+                text = "I could not build a quiz question from the offline library right now. " +
+                    "Try 'Explain present simple' or open Practice Master for a full quiz.",
+                intent = TutorIntent.QUIZ_ME,
+                refs = listOf(TutorRef("PRACTICE", "weakness", "Practice Master"))
+            )
+        }
+        val letters = listOf("A", "B", "C")
+        val sb = StringBuilder()
+        sb.appendLine(if (quiz.kind == "VOCAB") "Vocabulary quiz:" else "Grammar quiz:")
+        sb.appendLine(quiz.prompt)
+        sb.appendLine()
+        quiz.options.forEachIndexed { i, option -> sb.appendLine("${letters.getOrElse(i) { (i + 1).toString() }}) $option") }
+        sb.appendLine()
+        sb.appendLine("Reply with the letter (A, B or C) or type the full answer.")
+        if (showAm) sb.appendLine("(በፊደል ወይም በሙሉ መልስ ይመልሱ።)")
+        return TutorReply(
+            text = sb.toString().trim(),
+            intent = TutorIntent.QUIZ_ME,
+            refs = listOfNotNull(quiz.ref),
+            suggestedFollowUps = listOf("Another question", "What should I study today?"),
+            quiz = quiz
+        )
+    }
+
+    private suspend fun grammarQuiz(query: String, seed: Int, showAm: Boolean): TutorQuiz? {
+        val mistakes = knowledgeBase.lookupCommonMistakes(query, limit = 4)
+        if (mistakes.isEmpty()) return null
+        val m = mistakes[seed % mistakes.size]
+        val correctFirst = seed % 2 == 0
+        val topicRef = knowledgeBase.lookupGrammar(query, 1).firstOrNull()
+            ?.let { TutorRef("GRAMMAR", it.id, it.titleEn) }
+        return TutorQuiz(
+            kind = "GRAMMAR",
+            prompt = "Which sentence is correct?",
+            options = if (correctFirst) listOf(m.correct, m.wrong) else listOf(m.wrong, m.correct),
+            correctIndex = if (correctFirst) 0 else 1,
+            explanation = m.explanationEn,
+            explanationAm = if (showAm) m.explanationAm else "",
+            ref = topicRef
+        )
+    }
+
+    private suspend fun vocabQuiz(seed: Int, showAm: Boolean): TutorQuiz? {
+        val pool = LinkedHashMap<Long, VocabWord>()
+        for (offset in 0 until 3) {
+            val letter = QUIZ_LETTERS[(seed + offset) % QUIZ_LETTERS.length].toString()
+            knowledgeBase.lookupWords(letter, limit = 12).forEach { w ->
+                if (w.translationAm.isNotBlank() && w.definitionEn.isNotBlank()) pool[w.id] = w
+            }
+            if (pool.size >= 6) break
+        }
+        val words = pool.values.toList()
+        if (words.size < 3) return null
+        val answer = words[seed % words.size]
+        val useAmharic = showAm && answer.translationAm.isNotBlank()
+        fun label(w: VocabWord): String =
+            if (useAmharic) w.translationAm.substringBefore(" / ").trim()
+            else w.definitionEn
+        val distractors = words.filter { it.id != answer.id && label(it) != label(answer) }
+        if (distractors.size < 2) return null
+        val picks = listOf(answer, distractors[seed % distractors.size], distractors[(seed + 1) % distractors.size])
+            .distinctBy { label(it) }
+        if (picks.size < 3) return null
+        val slot = seed % 3
+        val options = MutableList(3) { "" }
+        var di = 1
+        picks.forEachIndexed { i, w ->
+            if (i == 0) options[slot] = label(w) else { options[(slot + di) % 3] = label(w); di++ }
+        }
+        return TutorQuiz(
+            kind = "VOCAB",
+            prompt = if (useAmharic) "What does \"${answer.word}\" mean in Amharic?" else "Which definition matches \"${answer.word}\"?",
+            options = options,
+            correctIndex = slot,
+            explanation = "${answer.word} (${answer.partOfSpeech}) — ${answer.definitionEn}" +
+                (answer.exampleEn.takeIf { it.isNotBlank() }?.let { " Example: $it" } ?: ""),
+            explanationAm = if (useAmharic) answer.translationAm else "",
+            ref = TutorRef("WORD", answer.id.toString(), answer.word)
+        )
+    }
+
+    private fun quizAnswerReply(input: String, quiz: TutorQuiz): TutorReply {
+        val letters = listOf("A", "B", "C", "D")
+        val text = input.trim()
+        var chosen = -1
+        val firstToken = text.uppercase(Locale.ROOT).substringBefore(' ').trim('.', ')', ':', ',', '!')
+        if (firstToken.length <= 2) {
+            val byLetter = letters.indexOf(firstToken.take(1))
+            val byNumber = firstToken.toIntOrNull()?.minus(1) ?: -1
+            chosen = if (byLetter >= 0) byLetter else byNumber
+        }
+        if (chosen !in quiz.options.indices) {
+            val trailing = Regex("\\b([A-Ca-c])\\b\\s*$").find(text)?.groupValues?.getOrNull(1)?.uppercase(Locale.ROOT)
+            if (trailing != null) chosen = letters.indexOf(trailing)
+        }
+        if (chosen !in quiz.options.indices) {
+            val norm = normalizeAnswer(text)
+            chosen = quiz.options.indexOfFirst { opt ->
+                val o = normalizeAnswer(opt)
+                o.isNotEmpty() && (o == norm || (norm.length >= 4 && (o.contains(norm) || norm.contains(o))))
+            }
+        }
+        if (chosen !in quiz.options.indices) {
+            return TutorReply(
+                text = "I didn't catch which option you meant. Reply with ${letters.take(quiz.options.size).joinToString(", ")} " +
+                    "or type the full answer.",
+                intent = TutorIntent.QUIZ_ANSWER,
+                quiz = quiz
+            )
+        }
+        val correct = chosen == quiz.correctIndex
+        val sb = StringBuilder()
+        if (correct) {
+            sb.appendLine("✓ Correct!")
+            sb.appendLine("${letters[quiz.correctIndex]}) ${quiz.options[quiz.correctIndex]}")
+        } else {
+            sb.appendLine("Not quite. You chose ${letters[chosen]}) ${quiz.options[chosen]}.")
+            sb.appendLine("The correct answer is ${letters[quiz.correctIndex]}) ${quiz.options[quiz.correctIndex]}.")
+        }
+        sb.appendLine()
+        sb.appendLine(quiz.explanation)
+        if (quiz.explanationAm.isNotBlank()) sb.appendLine(quiz.explanationAm)
+        if (!correct && quiz.kind == "GRAMMAR") {
+            sb.appendLine()
+            sb.appendLine("Tip: say the correct sentence out loud twice to make the pattern automatic.")
+        }
+        return TutorReply(
+            text = sb.toString().trim(),
+            intent = TutorIntent.QUIZ_ANSWER,
+            refs = listOfNotNull(quiz.ref),
+            suggestedFollowUps = listOf("Another question", "What should I study today?")
+        )
+    }
+
+    private fun normalizeAnswer(s: String): String =
+        s.lowercase(Locale.ROOT)
+            .replace(Regex("[^a-z0-9\\u1200-\\u137F ]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
     private suspend fun fallbackSearchReply(input: String, showAm: Boolean): TutorReply {
         val words = knowledgeBase.lookupWords(input, 2)
         if (words.size == 1) return defineWordReply(words.first().word, showAm)
@@ -502,6 +683,13 @@ class MasterTutorEngine(
         const val DISCLAIMER_SHORT = "Offline rule-based tutor • No cloud AI • Answers grounded in bundled lessons & dictionary"
 
         private val OUT_OF_SCOPE_RE = Regex("(?i)\\b(are you (chatgpt|gpt|gemini|claude|cloud|online|real ai)|today'?s news|latest news|weather (today|now|forecast)|browse the (web|internet)|search (google|online)|write me a (novel|book|1000|5000)|generate an? image|who won the match)\\b")
+        private val QUIZ_RE = Regex("(?i)\\b(quiz me|test me|ask me a question|give me a quiz|practice question|another question|next question|ጥያቄ አሳኝ|ፈተነኝ)\\b")
+        private val STRONG_PREFIX_RE = Regex("(?i)^(explain|define|translate|correct|fix|check|compare|difference between|common mistakes?|examples? (of|with|for)|give me examples|let'?s (chat|talk|practice|have)|what (is|does|should|can)|meaning of|synonyms? of|antonyms? of)\\b")
+        private val QUIZ_TOPICS = listOf(
+            "present simple", "past simple", "present perfect", "articles", "prepositions",
+            "conditionals", "passive voice", "reported speech", "modal verbs", "future forms"
+        )
+        private const val QUIZ_LETTERS = "abcdefghilmnoprstuw"
         private val HELP_RE = Regex("(?i)^\\s*(help|what can you do|capabilities|እርዳታ|ምን መሥራት ትችላለህ)\\??\\s*$")
         private val RECOMMEND_RE = Regex("(?i)\\b(what should i (study|learn|do)|recommend|study plan|my weakness|where am i weak|next lesson|plan for today|ምን መማር አለብኝ|ዕቅድ)\\b")
         private val CORRECT_RE = Regex("(?i)^(correct|fix|check|improve|is this correct|grammar check|አስተካክል)\\b[:\\s]*")
@@ -574,6 +762,7 @@ class MasterTutorEngine(
         }
 
         private fun defaultSuggestions(context: TutorContext): List<String> = listOf(
+            "Quiz me",
             "What should I study today?",
             "Explain present perfect",
             "Correct: he don't like coffee",

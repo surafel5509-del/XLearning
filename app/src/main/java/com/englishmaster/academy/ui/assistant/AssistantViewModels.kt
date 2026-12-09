@@ -2,6 +2,7 @@ package com.englishmaster.academy.ui.assistant
 
 import androidx.lifecycle.viewModelScope
 import com.englishmaster.academy.core.common.LearningMode
+import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.di.AppContainer
 import com.englishmaster.academy.domain.engine.translator.LocalPhraseTranslator
 import com.englishmaster.academy.domain.engine.translator.TranslationDirection
@@ -111,7 +112,10 @@ data class TutorState(
     val messages: List<TutorUiMessage> = emptyList(),
     val input: String = "",
     val thinking: Boolean = false,
-    val ready: Boolean = false
+    val ready: Boolean = false,
+    val learnerName: String = "",
+    val level: CefrLevel? = null,
+    val quizActive: Boolean = false
 )
 
 class TutorViewModel(container: AppContainer) : AcademyViewModel(container) {
@@ -123,12 +127,12 @@ class TutorViewModel(container: AppContainer) : AcademyViewModel(container) {
     private var historyJob: Job? = null
 
     val quickPrompts = listOf(
+        "Quiz me",
         "What can you help me with?",
         "Explain present perfect vs past simple",
         "Correct: She go to school every day.",
-        "Give examples with 'look forward to'",
-        "What should I study today?",
-        "Let's practice a job interview"
+        "Difference between say and tell",
+        "What should I study today?"
     )
 
     init {
@@ -147,7 +151,7 @@ class TutorViewModel(container: AppContainer) : AcademyViewModel(container) {
                 weaknesses = dash?.weaknesses ?: emptyList(),
                 nextLesson = dash?.nextLesson
             )
-            _state.update { it.copy(ready = true) }
+            _state.update { it.copy(ready = true, learnerName = profile.displayName, level = profile.currentLevel) }
             historyJob = viewModelScope.launch {
                 container.learnerRepository.observeTutorMessages(profile.id).collect { list ->
                     val followUpMap = _state.value.messages.associate { it.id to it.followUps }
@@ -201,12 +205,18 @@ class TutorViewModel(container: AppContainer) : AcademyViewModel(container) {
             if (recordUser) container.learnerRepository.saveTutorMessage(pid, "user", text, "USER")
             val reply: TutorReply = eng.respond(text, ctx)
             container.learnerRepository.saveTutorMessage(pid, "assistant", reply.text, reply.intent.name, reply.refs)
-            context = ctx.copy(lastIntent = reply.intent, lastTopicId = reply.topicId ?: ctx.lastTopicId)
+            context = ctx.copy(
+                lastIntent = reply.intent,
+                lastTopicId = reply.topicId ?: ctx.lastTopicId,
+                pendingQuiz = reply.quiz,
+                quizCount = ctx.quizCount + if (reply.intent == TutorIntent.QUIZ_ME) 1 else 0
+            )
             val latest = container.learnerRepository.observeTutorMessages(pid, 120).first()
             val lastId = latest.lastOrNull { it.role == "assistant" }?.id ?: -1L
             _state.update {
                 it.copy(
                     thinking = false,
+                    quizActive = reply.quiz != null,
                     messages = latest.map { m ->
                         TutorUiMessage(m.id, m.role, m.content, m.intent, m.refs, if (m.id == lastId) reply.suggestedFollowUps else emptyList())
                     }

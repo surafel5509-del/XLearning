@@ -12,6 +12,7 @@ import com.englishmaster.academy.domain.engine.translator.TranslationDirection
 import com.englishmaster.academy.domain.engine.tutor.MasterTutorEngine
 import com.englishmaster.academy.domain.engine.tutor.TutorContext
 import com.englishmaster.academy.domain.engine.tutor.TutorIntent
+import com.englishmaster.academy.domain.engine.tutor.TutorQuiz
 import com.englishmaster.academy.domain.engine.tutor.TutorKnowledgeBase
 import com.englishmaster.academy.domain.engine.writing.IssueSeverity
 import com.englishmaster.academy.domain.engine.writing.WritingFeedbackEngine
@@ -145,7 +146,9 @@ class TranslatorWritingTutorTest {
 
     private fun context(
         lastIntent: TutorIntent? = null,
-        mode: LearningMode = LearningMode.BILINGUAL
+        mode: LearningMode = LearningMode.BILINGUAL,
+        pendingQuiz: TutorQuiz? = null,
+        quizCount: Int = 0
     ) = TutorContext(
         profileId = "p1", displayName = "Selam", level = CefrLevel.A1, learningMode = mode,
         dueReviewCount = 12, masteredWords = 45,
@@ -157,8 +160,24 @@ class TranslatorWritingTutorTest {
             )
         ),
         nextLesson = TestFixtures.lesson(),
-        lastIntent = lastIntent
+        lastIntent = lastIntent,
+        pendingQuiz = pendingQuiz,
+        quizCount = quizCount
     )
+
+    private val quizKb = object : TutorKnowledgeBase {
+        val words = listOf(
+            TestFixtures.word(id = 1, text = "coffee", am = "ቡና"),
+            TestFixtures.word(id = 2, text = "tea", am = "ሻይ"),
+            TestFixtures.word(id = 3, text = "milk", am = "ወተት"),
+            TestFixtures.word(id = 4, text = "bread", am = "ብርቱካን")
+        )
+        override suspend fun lookupWords(query: String, limit: Int): List<VocabWord> = words.take(limit)
+        override suspend fun lookupGrammar(query: String, limit: Int): List<GrammarTopic> = emptyList()
+        override suspend fun lookupPhrases(query: String, limit: Int): List<PhraseEntry> = emptyList()
+        override suspend fun lookupCommonMistakes(query: String, limit: Int): List<MistakePair> = emptyList()
+    }
+    private val quizTutor = MasterTutorEngine(quizKb, WritingFeedbackEngine(), translator)
 
     @Test
     fun `tutor classifies core intents deterministically`() {
@@ -224,6 +243,58 @@ class TranslatorWritingTutorTest {
         assertThat(tr.intent).isEqualTo(TutorIntent.TRANSLATE)
         assertThat(tr.text).contains("ቡና")
         assertThat(tr.refs.map { it.type }).contains("TRANSLATOR")
+    }
+
+    @Test
+    fun `tutor quizzes vocabulary and grades the learner answer`() {
+        assertThat(quizTutor.classifyIntent("quiz me")).isEqualTo(TutorIntent.QUIZ_ME)
+        val asked = runBlocking { quizTutor.respond("Quiz me", context(quizCount = 1)) }
+        assertThat(asked.intent).isEqualTo(TutorIntent.QUIZ_ME)
+        val quiz = asked.quiz
+        assertThat(quiz).isNotNull()
+        assertThat(quiz!!.kind).isEqualTo("VOCAB")
+        assertThat(quiz.options).hasSize(3)
+        assertThat(quiz.correctIndex in 0..2).isTrue()
+        assertThat(asked.text).contains("A)")
+        assertThat(asked.text).contains("C)")
+
+        val right = runBlocking { quizTutor.respond(listOf("A", "B", "C")[quiz.correctIndex], context(pendingQuiz = quiz)) }
+        assertThat(right.intent).isEqualTo(TutorIntent.QUIZ_ANSWER)
+        assertThat(right.text).contains("Correct!")
+        assertThat(right.quiz).isNull()
+
+        val wrong = runBlocking {
+            quizTutor.respond(quiz.options[(quiz.correctIndex + 1) % 3], context(pendingQuiz = quiz))
+        }
+        assertThat(wrong.text).contains("The correct answer is")
+        assertThat(wrong.quiz).isNull()
+
+        val unclear = runBlocking { quizTutor.respond("hmm", context(pendingQuiz = quiz)) }
+        assertThat(unclear.text).contains("didn't catch")
+        assertThat(unclear.quiz).isEqualTo(quiz)
+
+        val again = runBlocking { quizTutor.respond("another question", context(pendingQuiz = quiz)) }
+        assertThat(again.intent).isEqualTo(TutorIntent.QUIZ_ME)
+        assertThat(again.quiz).isNotNull()
+    }
+
+    @Test
+    fun `tutor builds a grammar quiz and a pending question does not swallow other intents`() = runBlocking {
+        val asked = tutor.respond("quiz me", context(quizCount = 1))
+        assertThat(asked.intent).isEqualTo(TutorIntent.QUIZ_ME)
+        val quiz = asked.quiz
+        assertThat(quiz).isNotNull()
+        assertThat(quiz!!.kind).isEqualTo("GRAMMAR")
+        assertThat(quiz.options).hasSize(2)
+        assertThat(asked.text).contains("Which sentence is correct?")
+
+        val right = tutor.respond(listOf("A", "B")[quiz.correctIndex], context(pendingQuiz = quiz))
+        assertThat(right.text).contains("Correct!")
+
+        val grammar = tutor.respond("Explain present simple tense", context(pendingQuiz = quiz))
+        assertThat(grammar.intent).isEqualTo(TutorIntent.GRAMMAR_QUESTION)
+        val help = tutor.respond("help", context(pendingQuiz = quiz))
+        assertThat(help.intent).isEqualTo(TutorIntent.CAPABILITIES_HELP)
     }
 
     private val rich = LocalPhraseTranslator(
