@@ -813,7 +813,7 @@ private fun TutorCoachHeader(name: String, level: CefrLevel?) {
                 Text(MasterTutorEngine.DISCLAIMER_SHORT, style = MaterialTheme.typography.bodySmall)
                 if (name.isNotBlank()) {
                     Text(
-                        tr("Coaching $name", "$nameን ያማክራል") + (level?.let { " · ${it.shortLabel}" } ?: ""),
+                        tr("Coaching $name", "${name}ን ያማክራል") + (level?.let { " · ${it.shortLabel}" } ?: ""),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
                     )
