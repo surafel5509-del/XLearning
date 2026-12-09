@@ -651,31 +651,33 @@ fun HomeScreen(
                         }
                         snap.weaknesses.take(3).forEachIndexed { idx, wk ->
                             item(key = "weak_${wk.skill.name}_${wk.topicTag}_$idx") {
-                                val wkSpec = vibrantSpec(VibrantTone.CORAL)
-                                Surface(
-                                    color = wkSpec.soft,
-                                    shape = RoundedCornerShape(18.dp),
-                                    border = BorderStroke(1.2.dp, wkSpec.fill.copy(alpha = 0.28f))
-                                ) {
-                                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            VibrantIconBadge(wk.skill.skillIcon(), VibrantTone.CORAL, size = 38.dp, filled = true)
-                                            Column(Modifier.weight(1f)) {
-                                                Text(
-                                                    tr("${wk.skill.labelEn} · ${wk.displayTopic}", "${wk.skill.labelAm} · ${wk.displayTopic}"),
-                                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold,
-                                                    color = wkSpec.onSoft
-                                                )
-                                                Text(
-                                                    tr("${wk.occurrences} occurrences · priority ${(wk.severity * 100).toInt()}%", "${wk.occurrences} ጊዜ · ቅድሚያ ${(wk.severity * 100).toInt()}%"),
-                                                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = wkSpec.onSoft
-                                                )
+                                AnimatedEntrance(key = "weak_${wk.skill.name}_${wk.topicTag}_$idx") {
+                                    val wkSpec = vibrantSpec(VibrantTone.CORAL)
+                                    Surface(
+                                        color = wkSpec.soft,
+                                        shape = RoundedCornerShape(18.dp),
+                                        border = BorderStroke(1.2.dp, wkSpec.fill.copy(alpha = 0.28f))
+                                    ) {
+                                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                VibrantIconBadge(wk.skill.skillIcon(), VibrantTone.CORAL, size = 38.dp, filled = true)
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(
+                                                        tr("${wk.skill.labelEn} · ${wk.displayTopic}", "${wk.skill.labelAm} · ${wk.displayTopic}"),
+                                                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold,
+                                                        color = wkSpec.onSoft
+                                                    )
+                                                    Text(
+                                                        tr("${wk.occurrences} occurrences · priority ${(wk.severity * 100).toInt()}%", "${wk.occurrences} ጊዜ · ቅድሚያ ${(wk.severity * 100).toInt()}%"),
+                                                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = wkSpec.onSoft
+                                                    )
+                                                }
                                             }
+                                            BilingualBlock(
+                                                wk.recommendationEn, wk.recommendationAm,
+                                                enStyle = MaterialTheme.typography.bodySmall, amStyle = MaterialTheme.typography.bodySmall
+                                            )
                                         }
-                                        BilingualBlock(
-                                            wk.recommendationEn, wk.recommendationAm,
-                                            enStyle = MaterialTheme.typography.bodySmall, amStyle = MaterialTheme.typography.bodySmall
-                                        )
                                     }
                                 }
                             }

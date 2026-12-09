@@ -1,11 +1,14 @@
 package com.englishmaster.academy.ui.lexicon
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -14,9 +17,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.core.common.Accent
 import com.englishmaster.academy.core.common.CefrLevel
@@ -39,6 +46,8 @@ fun DictionaryScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
     val listState = rememberLazyListState()
+    val filtersActive = state.level != null || state.pos != null || state.category != null || state.letter.isNotEmpty()
+    val activeTone = state.level?.let { levelTone(it) } ?: VibrantTone.BLUE
     val shouldLoadMore by remember {
         derivedStateOf {
             val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -58,18 +67,36 @@ fun DictionaryScreen(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (state.query.isBlank() && !filtersActive) {
+                    MarkerHeadline(
+                        lead = tr("Find", "ፈልግ"),
+                        highlight = tr("any word", "ማንኛውንም ቃል"),
+                        tail = tr("instantly", "ወዲያውኑ"),
+                        tone = activeTone,
+                        fontSize = 24.sp,
+                        testTag = "dictionary_headline"
+                    )
+                }
+                val searchSpec = vibrantSpec(activeTone)
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = vm::setQuery,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("dictionary_search"),
                     placeholder = { Text(tr("Search English or Amharic…", "በእንግሊዝኛ ወይም በአማርኛ ፈልግ…")) },
-                    leadingIcon = { Icon(Icons.Default.Search, null) },
+                    leadingIcon = { Icon(Icons.Default.Search, null, tint = searchSpec.fill) },
                     trailingIcon = {
-                        if (state.query.isNotEmpty() || state.level != null || state.category != null || state.pos != null || state.letter.isNotEmpty()) {
+                        if (state.query.isNotEmpty() || filtersActive) {
                             IconButton(onClick = vm::clearFilters) { Icon(Icons.Default.Clear, tr("Clear filters", "አጽዳ")) }
                         }
                     },
+                    shape = RoundedCornerShape(18.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = searchSpec.fill,
+                        unfocusedBorderColor = searchSpec.fill.copy(alpha = 0.45f),
+                        focusedContainerColor = searchSpec.soft,
+                        unfocusedContainerColor = searchSpec.soft.copy(alpha = 0.55f)
+                    ),
                     singleLine = true
                 )
                 ChipSelectorRow(
@@ -87,21 +114,24 @@ fun DictionaryScreen(
                         label = { it }, onSelect = { l -> vm.setLetter(l.orEmpty()) }
                     )
                 }
-                if (state.category != null || state.categories.isNotEmpty()) {
-                    var catExpanded by remember { mutableStateOf(false) }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(
-                            onClick = { catExpanded = true },
-                            label = { Text(state.category ?: tr("Topic category", "የርዕስ ምድብ")) },
-                            leadingIcon = { Icon(Icons.Default.Category, null, Modifier.size(16.dp)) },
-                            trailingIcon = { Icon(Icons.Default.ArrowDropDown, null, Modifier.size(16.dp)) }
-                        )
-                        DropdownMenu(expanded = catExpanded, onDismissRequest = { catExpanded = false }) {
-                            DropdownMenuItem(text = { Text(tr("All categories", "ሁሉም ምድቦች")) }, onClick = { vm.setCategory(null); catExpanded = false })
-                            state.categories.forEach { c ->
-                                DropdownMenuItem(text = { Text(c) }, onClick = { vm.setCategory(c); catExpanded = false })
-                            }
+                var catExpanded by remember { mutableStateOf(false) }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TonePill(
+                        text = state.category ?: tr("Topic category", "የርዕስ ምድብ"),
+                        tone = if (state.category != null) VibrantTone.VIOLET else VibrantTone.SKY,
+                        icon = Icons.Default.Category,
+                        filled = state.category != null,
+                        modifier = Modifier.clickable(role = Role.Button) { catExpanded = true },
+                        testTag = "dictionary_category"
+                    )
+                    DropdownMenu(expanded = catExpanded, onDismissRequest = { catExpanded = false }) {
+                        DropdownMenuItem(text = { Text(tr("All categories", "ሁሉም ምድቦች")) }, onClick = { vm.setCategory(null); catExpanded = false })
+                        state.categories.forEach { c ->
+                            DropdownMenuItem(text = { Text(c) }, onClick = { vm.setCategory(c); catExpanded = false })
                         }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (state.results.isNotEmpty()) {
                         Text(
                             tr("${state.results.size} shown", "${state.results.size} ታይቷል"),
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -131,7 +161,11 @@ fun DictionaryScreen(
                         }
                     }
                 }
-                items(state.results, key = { it.id }) { w -> VocabListRow(w, ui.showAmharic, onPlay = { vm.play(w) }, onClick = { onOpenWord(w.id) }) }
+                items(state.results, key = { it.id }) { w ->
+                    AnimatedEntrance(key = w.id) {
+                        VocabListRow(w, ui.showAmharic, onPlay = { vm.play(w) }, onClick = { onOpenWord(w.id) })
+                    }
+                }
                 if (state.loadingMore) {
                     item { Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) } }
                 }
@@ -150,49 +184,111 @@ fun VocabListRow(
 ) {
     val snapshot = rememberIllustrationSnapshot()
     val thumb = art ?: snapshot.forWordId(w.id)
+    val spec = vibrantSpec(levelTone(w.level))
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.5.dp, spec.fill.copy(alpha = 0.35f))
     ) {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-            leadingContent = if (thumb != null) ({
-                IllustrationArt(
-                    item = thumb,
-                    modifier = Modifier.size(52.dp),
-                    targetPx = 192,
-                    corner = 14.dp
-                )
-            }) else null,
-            headlineContent = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(w.word, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    CefrChip(w.level)
-                    if (w.translationSource == "CURATED") {
-                        Icon(Icons.Default.Verified, contentDescription = tr("Curated Amharic", "የተገመገመ አማርኛ"), tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(16.dp))
-                    }
-                }
-            },
-            supportingContent = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        buildString {
-                            append(w.partOfSpeech)
-                            if (w.ipaUs.isNotBlank()) append(" · ${w.ipaUs}")
-                        },
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary
+        Row(
+            Modifier.fillMaxWidth().padding(start = 12.dp, top = 10.dp, end = 6.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(contentAlignment = Alignment.BottomEnd) {
+                if (thumb != null) {
+                    IllustrationArt(
+                        item = thumb,
+                        modifier = Modifier.size(56.dp),
+                        targetPx = 192,
+                        corner = 16.dp
                     )
-                    if (showAmharic && w.translationAm.isNotBlank()) {
-                        Text(w.translationAm, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else {
+                    Box(
+                        Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(spec.soft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            w.word.take(1).uppercase(),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = spec.onSoft
+                        )
                     }
-                    Text(w.definitionEn, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            },
-            trailingContent = {
-                IconButton(onClick = onPlay) { Icon(Icons.Default.VolumeUp, contentDescription = "Play ${w.word}", tint = MaterialTheme.colorScheme.primary) }
+                Box(
+                    Modifier.clip(RoundedCornerShape(8.dp)).background(spec.fill).padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        w.level.shortLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = spec.onFill
+                    )
+                }
             }
-        )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        w.word,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (w.translationSource == "CURATED") {
+                        Icon(
+                            Icons.Default.Verified,
+                            contentDescription = tr("Curated Amharic", "የተገመገመ አማርኛ"),
+                            tint = vibrantSpec(VibrantTone.GREEN).fill,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+                Text(
+                    buildString {
+                        append(w.partOfSpeech)
+                        if (w.ipaUs.isNotBlank()) append(" · ${w.ipaUs}")
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = spec.strongInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (showAmharic && w.translationAm.isNotBlank()) {
+                    Text(
+                        w.translationAm,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    w.definitionEn,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(onClick = onPlay) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(spec.soft),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.VolumeUp,
+                        contentDescription = "Play ${w.word}",
+                        tint = spec.onSoft,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -252,40 +348,46 @@ fun WordDetailScreen(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            val heroSpec = vibrantSpec(levelTone(w.level))
             Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = academyBrand.pastelBlue, contentColor = academyBrand.onPastelBlue),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.20f))
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(containerColor = heroSpec.soft, contentColor = heroSpec.onSoft),
+                border = BorderStroke(2.dp, heroSpec.fill.copy(alpha = 0.40f))
             ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            CefrChip(w.level)
-                            Text(w.word, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, color = academyBrand.onPastelBlue)
-                            Text("${w.partOfSpeech} · ${w.category}", style = MaterialTheme.typography.titleSmall, color = academyBrand.onPastelBlue)
+                            TonePill(text = w.level.shortLabel, tone = levelTone(w.level), filled = true)
+                            Text(w.word, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, color = heroSpec.onSoft)
+                            Text("${w.partOfSpeech} · ${w.category}", style = MaterialTheme.typography.titleSmall, color = heroSpec.onSoft)
                         }
                         if (wordArt != null) {
                             IllustrationArt(
                                 item = wordArt,
                                 modifier = Modifier.size(112.dp),
                                 targetPx = 384,
-                                corner = 20.dp,
-                                tintPastel = academyBrand.pastelLemon
+                                corner = 20.dp
                             )
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = { vm.play(Accent.US) }, colors = ButtonDefaults.outlinedButtonColors(contentColor = academyBrand.onPastelBlue), border = BorderStroke(1.dp, academyBrand.onPastelBlue.copy(alpha = 0.35f))) {
-                            Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                            Text("US ${w.ipaUs.ifBlank { "" }}")
-                        }
-                        OutlinedButton(onClick = { vm.play(Accent.GB) }, colors = ButtonDefaults.outlinedButtonColors(contentColor = academyBrand.onPastelBlue), border = BorderStroke(1.dp, academyBrand.onPastelBlue.copy(alpha = 0.35f))) {
-                            Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                            Text("GB ${w.ipaGb.ifBlank { "" }}")
-                        }
+                        OutlineChunkyButton(
+                            text = "US ${w.ipaUs.ifBlank { "" }}".trim(),
+                            onClick = { vm.play(Accent.US) },
+                            tone = levelTone(w.level),
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.VolumeUp
+                        )
+                        OutlineChunkyButton(
+                            text = "GB ${w.ipaGb.ifBlank { "" }}".trim(),
+                            onClick = { vm.play(Accent.GB) },
+                            tone = levelTone(w.level),
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.VolumeUp
+                        )
                     }
                     if (w.bundledAudioUs == null && w.bundledAudioGb == null) {
-                        Text(tr("Pronunciation uses your device offline TTS voice (top-frequency words include bundled studio audio).", "ድምፁ በስልክዎ ከመስመር ውጭ TTS ይነበባል (ተደጋጋሚ ቃላት የተዘጋጀ ድምፅ አላቸው)።"), style = MaterialTheme.typography.bodySmall, color = academyBrand.onPastelBlue)
+                        Text(tr("Pronunciation uses your device offline TTS voice (top-frequency words include bundled studio audio).", "ድምፁ በስልክዎ ከመስመር ውጭ TTS ይነበባል (ተደጋጋሚ ቃላት የተዘጋጀ ድምፅ አላቸው)።"), style = MaterialTheme.typography.bodySmall, color = heroSpec.onSoft)
                     }
                 }
             }
