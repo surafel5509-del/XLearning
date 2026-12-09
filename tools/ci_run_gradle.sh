@@ -4,7 +4,9 @@
 set -uo pipefail
 
 LOG="${GRADLE_STEP_LOG:-/tmp/gradle-step.log}"
-NETWORK_RE='Could not (download|GET|HEAD|resolve all files for configuration)|Read timed out|Connect timed out|Connection reset|Premature end of Content-Length|Received status code (429|50[0-9])|HTTP response code: (429|50[0-9])|Unable to resolve host'
+# Plugin-marker resolution ("could not resolve plugin artifact …" / "Plugin [id: …] was not found") is included
+# because a flaky plugin-portal response surfaces as a top-level "plugin not found" rather than a transport error.
+NETWORK_RE='Could not (download|GET|HEAD|resolve all files for configuration)|Read timed out|Connect timed out|Connection reset|Premature end of Content-Length|Received status code (429|50[0-9])|HTTP response code: (429|50[0-9])|Unable to resolve host|could not resolve plugin artifact|Plugin \[id: [^]]+\] was not found'
 : > "$LOG"
 HEARTBEAT_PID=""
 if [ "${CI:-}" = "true" ]; then
