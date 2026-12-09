@@ -178,34 +178,36 @@ fun ReadingDetailScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                CefrChip(r.level, showTitle = true)
-                Spacer(Modifier.height(6.dp))
-                Text(r.titleEn, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                if (r.subtitle.isNotBlank()) Text(r.subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(6.dp))
-                Text(r.sourceAttribution, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (ui.showAmharic && r.summaryAm.isNotBlank()) {
-                    TextButton(onClick = vm::toggleSummaryAm) {
-                        Icon(Icons.Default.Translate, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                        Text(if (state.showSummaryAm) tr("Hide Amharic summary", "የአማርኛ ማጠቃለያ ሰውር") else tr("Show Amharic summary", "የአማርኛ ማጠቃለያ አሳይ"))
-                    }
-                    if (state.showSummaryAm) {
-                        Surface(color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f), shape = RoundedCornerShape(10.dp)) {
-                            Text(r.summaryAm, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                AnimatedEntrance(key = "ReadingScreens_180") {
+                    CefrChip(r.level, showTitle = true)
+                    Spacer(Modifier.height(6.dp))
+                    Text(r.titleEn, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    if (r.subtitle.isNotBlank()) Text(r.subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(6.dp))
+                    Text(r.sourceAttribution, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (ui.showAmharic && r.summaryAm.isNotBlank()) {
+                        TextButton(onClick = vm::toggleSummaryAm) {
+                            Icon(Icons.Default.Translate, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                            Text(if (state.showSummaryAm) tr("Hide Amharic summary", "የአማርኛ ማጠቃለያ ሰውር") else tr("Show Amharic summary", "የአማርኛ ማጠቃለያ አሳይ"))
+                        }
+                        if (state.showSummaryAm) {
+                            Surface(color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f), shape = RoundedCornerShape(10.dp)) {
+                                Text(r.summaryAm, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
+                    val readArt = rememberIllustrationSnapshot()
+                    Spacer(Modifier.height(6.dp))
+                    CharacterCoachCard(
+                        mascot = readArt.mascot("reading_${r.id}"),
+                        titleEn = "Tap highlighted words",
+                        titleAm = "የተመለከቱትን ቃላት ይንኩ",
+                        messageEn = "Read for gist first. Tap any blue-highlighted vocabulary word for its Amharic/English meaning and audio.",
+                        messageAm = "በመጀመሪያ አጠቃላይ ሀሳቡን ይከተሉ። በሰማያዊ የተመለከተውን ቃል በመንካት ትርጉሙን ይመልከቱ።",
+                        tone = CoachTone.TIP,
+                        compact = true
+                    )
                 }
-                val readArt = rememberIllustrationSnapshot()
-                Spacer(Modifier.height(6.dp))
-                CharacterCoachCard(
-                    mascot = readArt.mascot("reading_${r.id}"),
-                    titleEn = "Tap highlighted words",
-                    titleAm = "የተመለከቱትን ቃላት ይንኩ",
-                    messageEn = "Read for gist first. Tap any blue-highlighted vocabulary word for its Amharic/English meaning and audio.",
-                    messageAm = "በመጀመሪያ አጠቃላይ ሀሳቡን ይከተሉ። በሰማያዊ የተመለከተውን ቃል በመንካት ትርጉሙን ይመልከቱ።",
-                    tone = CoachTone.TIP,
-                    compact = true
-                )
             }
 
             items(r.paragraphs.size, key = { "para_$it" }) { idx ->

@@ -175,15 +175,9 @@ fun ConfettiBurst(
 /**
  * Bounded count-up number (12 steps × 35 ms). Under **Reduce motion** the final [value] is shown immediately.
  */
+/** Bounded count-up state (12 steps × 35 ms); returns [value] immediately under **Reduce motion**. */
 @Composable
-fun AnimatedCountUp(
-    value: Int,
-    modifier: Modifier = Modifier,
-    style: TextStyle = MaterialTheme.typography.headlineSmall,
-    color: Color = MaterialTheme.colorScheme.onSurface,
-    prefix: String = "",
-    suffix: String = ""
-) {
+fun rememberCountUp(value: Int): Int {
     val reduce = LocalAcademyUi.current.reduceMotion
     val shown = remember { mutableIntStateOf(if (reduce) value else 0) }
     LaunchedEffect(value, reduce) {
@@ -199,8 +193,20 @@ fun AnimatedCountUp(
         }
         shown.intValue = value
     }
+    return shown.intValue
+}
+
+@Composable
+fun AnimatedCountUp(
+    value: Int,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.headlineSmall,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    prefix: String = "",
+    suffix: String = ""
+) {
     Text(
-        text = "$prefix${shown.intValue}$suffix",
+        text = "$prefix${rememberCountUp(value)}$suffix",
         modifier = modifier,
         style = style,
         color = color,

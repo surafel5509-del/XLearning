@@ -89,6 +89,7 @@ import com.englishmaster.academy.ui.illustrations.pastelColors
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.tr
+import com.englishmaster.academy.ui.components.AnimatedEntrance
 
 private val hubCategoryOrder = listOf("abcd", "numbers", "animals", "fruits", "vegetables", "objects", "tools", "characters")
 
@@ -156,85 +157,91 @@ fun PictureStudioHomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "hero") {
-                Surface(
-                    shape = RoundedCornerShape(26.dp),
-                    color = Color.Transparent,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(
-                                Brush.linearGradient(listOf(brand.heroStart, brand.heroEnd)),
-                                RoundedCornerShape(26.dp)
-                            )
-                            .padding(18.dp)
+                AnimatedEntrance(key = "hero") {
+                    Surface(
+                        shape = RoundedCornerShape(26.dp),
+                        color = Color.Transparent,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Surface(shape = CircleShape, color = brand.sunny) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.linearGradient(listOf(brand.heroStart, brand.heroEnd)),
+                                    RoundedCornerShape(26.dp)
+                                )
+                                .padding(18.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Surface(shape = CircleShape, color = brand.sunny) {
+                                            Text(
+                                                tr("SEE · HEAR · MATCH", "ተመልከት · አዳምጥ · አማካይ"),
+                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = brand.onSunny
+                                            )
+                                        }
                                         Text(
-                                            tr("SEE · HEAR · MATCH", "ተመልከት · አዳምጥ · አማካይ"),
-                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                            style = MaterialTheme.typography.labelSmall,
+                                            tr("Learn words with pictures", "ቃላትን በስዕል ይማሩ"),
+                                            style = MaterialTheme.typography.headlineSmall,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = brand.onSunny
+                                            color = brand.onHero
+                                        )
+                                        Text(
+                                            tr("8 picture rounds, gentle coaching and real spaced-repetition progress for dictionary words.", "8 የስዕል ዙሮች፣ ለስላሳ መምሪያና ለመዝገበ ቃላት እውነተኛ ዕድገት።"),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = brand.onHeroMuted
                                         )
                                     }
-                                    Text(
-                                        tr("Learn words with pictures", "ቃላትን በስዕል ይማሩ"),
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = brand.onHero
-                                    )
-                                    Text(
-                                        tr("8 picture rounds, gentle coaching and real spaced-repetition progress for dictionary words.", "8 የስዕል ዙሮች፣ ለስላሳ መምሪያና ለመዝገበ ቃላት እውነተኛ ዕድገት።"),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = brand.onHeroMuted
-                                    )
+                                    if (banner != null) {
+                                        IllustrationArt(
+                                            item = banner,
+                                            modifier = Modifier.size(104.dp),
+                                            targetPx = 384,
+                                            corner = 18.dp,
+                                            showHalo = false
+                                        )
+                                    }
                                 }
-                                if (banner != null) {
-                                    IllustrationArt(
-                                        item = banner,
-                                        modifier = Modifier.size(104.dp),
-                                        targetPx = 384,
-                                        corner = 18.dp,
-                                        showHalo = false
-                                    )
-                                }
+                                SunnyChunkyButton(
+                                    text = tr("Quick picture round", "ፈጣን የስዕል ዙር"),
+                                    onClick = { onPlay("mixed") },
+                                    icon = Icons.Default.PlayArrow,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    testTag = "picture_quick_play"
+                                )
                             }
-                            SunnyChunkyButton(
-                                text = tr("Quick picture round", "ፈጣን የስዕል ዙር"),
-                                onClick = { onPlay("mixed") },
-                                icon = Icons.Default.PlayArrow,
-                                modifier = Modifier.fillMaxWidth(),
-                                testTag = "picture_quick_play"
-                            )
                         }
                     }
                 }
             }
 
             item(key = "coach") {
-                CharacterCoachCard(
-                    mascot = mascot,
-                    titleEn = "Meet your picture coaches",
-                    titleAm = "የስዕል አማካሪዎችዎን ይዋቁ",
-                    messageEn = "Pick a folder to explore in order, or play 3 kinds of rounds: see the word, hear the word, and name the picture.",
-                    messageAm = "ማህደሩን በቅደም ተከተል ለማየት ይምረጡ፣ ወይም ቃል ማየት፣ መስማትና ስዕል መጥራትን ይጫወቱ።",
-                    tone = CoachTone.TIP
-                )
+                AnimatedEntrance(key = "coach") {
+                    CharacterCoachCard(
+                        mascot = mascot,
+                        titleEn = "Meet your picture coaches",
+                        titleAm = "የስዕል አማካሪዎችዎን ይዋቁ",
+                        messageEn = "Pick a folder to explore in order, or play 3 kinds of rounds: see the word, hear the word, and name the picture.",
+                        messageAm = "ማህደሩን በቅደም ተከተል ለማየት ይምረጡ፣ ወይም ቃል ማየት፣ መስማትና ስዕል መጥራትን ይጫወቱ።",
+                        tone = CoachTone.TIP
+                    )
+                }
             }
 
             item(key = "folders_header") {
-                SectionHeader(
-                    titleEn = tr("Picture folders", "የስዕል ማህደሮች"),
-                    titleAm = "ማህደሮች",
-                    overlineEn = "8 FOLDERS · RECORDED ORDER INSIDE EACH",
-                    overlineAm = "8 ማህደሮች",
-                    countText = "${snap.shippedCount}"
-                )
+                AnimatedEntrance(key = "folders_header") {
+                    SectionHeader(
+                        titleEn = tr("Picture folders", "የስዕል ማህደሮች"),
+                        titleAm = "ማህደሮች",
+                        overlineEn = "8 FOLDERS · RECORDED ORDER INSIDE EACH",
+                        overlineAm = "8 ማህደሮች",
+                        countText = "${snap.shippedCount}"
+                    )
+                }
             }
 
             val orderedCats = snap.categories.sortedBy { c -> hubCategoryOrder.indexOf(c.key).let { if (it < 0) 99 else it } }
@@ -261,21 +268,23 @@ fun PictureStudioHomeScreen(
             }
 
             item(key = "pack_note") {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
-                ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(tr("Curated visual pack", "የተመረጠ የስዕል ስብስብ"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        Text(
-                            tr(
-                                "${snap.totalUploaded} uploads audited: ${snap.shippedCount} shipped, ${snap.excludedCount} excluded (unsafe/stock-watermarked). Only sense-checked dictionary words update SRS; other words use curated EN/AM glosses and offline voice.",
-                                "የተረጋገጡ ስዕሎች፦ ${snap.shippedCount} ተልከዋል፣ ${snap.excludedCount} ተወግደዋል። በትክክል ከተያያዙ የመዝገበ ቃላት ቃላት ብቻ የSRS ዕድገትን ይቀይራሉ።"
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                AnimatedEntrance(key = "pack_note") {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(tr("Curated visual pack", "የተመረጠ የስዕል ስብስብ"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            Text(
+                                tr(
+                                    "${snap.totalUploaded} uploads audited: ${snap.shippedCount} shipped, ${snap.excludedCount} excluded (unsafe/stock-watermarked). Only sense-checked dictionary words update SRS; other words use curated EN/AM glosses and offline voice.",
+                                    "የተረጋገጡ ስዕሎች፦ ${snap.shippedCount} ተልከዋል፣ ${snap.excludedCount} ተወግደዋል። በትክክል ከተያያዙ የመዝገበ ቃላት ቃላት ብቻ የSRS ዕድገትን ይቀይራሉ።"
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -392,13 +401,15 @@ fun PictureCategoryScreen(
         ) {
             if (quizCount >= 4) {
                 item(key = "play_cta") {
-                    ChunkyButton(
-                        text = tr("Practice $quizCount picture words", "በ$quizCount የስዕል ቃላት ልምምድ"),
-                        onClick = { onPlay(categoryKey) },
-                        icon = Icons.Default.PlayArrow,
-                        modifier = Modifier.fillMaxWidth(),
-                        testTag = "picture_play_category"
-                    )
+                    AnimatedEntrance(key = "play_cta") {
+                        ChunkyButton(
+                            text = tr("Practice $quizCount picture words", "በ$quizCount የስዕል ቃላት ልምምድ"),
+                            onClick = { onPlay(categoryKey) },
+                            icon = Icons.Default.PlayArrow,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "picture_play_category"
+                        )
+                    }
                 }
             }
             when (categoryKey) {

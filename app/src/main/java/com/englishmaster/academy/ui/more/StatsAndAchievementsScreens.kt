@@ -74,116 +74,126 @@ fun StatsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "rank_hero") {
-                AcademyHeroCard {
-                    OverlineLabel(tr("LEARNER RANK", "የተማሪ ደረጃ"), color = brand.onHeroMuted)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(
-                                tr("Level ${dash.rank.levelNumber} · ${dash.rank.titleEn}", "ደረጃ ${dash.rank.levelNumber} · ${dash.rank.titleAm}"),
-                                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                                color = brand.onHero, maxLines = 2
-                            )
-                            Text(
-                                if (isMaxRank) tr("${p.totalXp} lifetime XP · top rank reached", "${p.totalXp} XP · ከፍተኛ ደረጃ")
-                                else tr("${p.totalXp} XP · ${dash.rank.xpIntoLevel}/${dash.rank.xpForNextLevel} to next rank", "${p.totalXp} XP · ${dash.rank.xpIntoLevel}/${dash.rank.xpForNextLevel}"),
-                                style = MaterialTheme.typography.bodySmall, color = brand.onHeroMuted
+                AnimatedEntrance(key = "rank_hero") {
+                    AcademyHeroCard {
+                        OverlineLabel(tr("LEARNER RANK", "የተማሪ ደረጃ"), color = brand.onHeroMuted)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(
+                                    tr("Level ${dash.rank.levelNumber} · ${dash.rank.titleEn}", "ደረጃ ${dash.rank.levelNumber} · ${dash.rank.titleAm}"),
+                                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                                    color = brand.onHero, maxLines = 2
+                                )
+                                Text(
+                                    if (isMaxRank) tr("${p.totalXp} lifetime XP · top rank reached", "${p.totalXp} XP · ከፍተኛ ደረጃ")
+                                    else tr("${p.totalXp} XP · ${dash.rank.xpIntoLevel}/${dash.rank.xpForNextLevel} to next rank", "${p.totalXp} XP · ${dash.rank.xpIntoLevel}/${dash.rank.xpForNextLevel}"),
+                                    style = MaterialTheme.typography.bodySmall, color = brand.onHeroMuted
+                                )
+                            }
+                            ProgressRing(
+                                fraction = dash.rank.fraction,
+                                centerText = if (isMaxRank) "MAX" else "${(dash.rank.fraction * 100).toInt()}%",
+                                caption = tr("rank", "ደረጃ"),
+                                size = 80.dp, color = brand.heroHighlight,
+                                trackColor = Color.White.copy(alpha = 0.18f),
+                                contentColor = brand.onHero, captionColor = brand.onHeroMuted
                             )
                         }
-                        ProgressRing(
-                            fraction = dash.rank.fraction,
-                            centerText = if (isMaxRank) "MAX" else "${(dash.rank.fraction * 100).toInt()}%",
-                            caption = tr("rank", "ደረጃ"),
-                            size = 80.dp, color = brand.heroHighlight,
-                            trackColor = Color.White.copy(alpha = 0.18f),
-                            contentColor = brand.onHero, captionColor = brand.onHeroMuted
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            HeroPill(Icons.Default.LocalFireDepartment, tr("${p.currentStreak}d streak · best ${p.longestStreak}d", "${p.currentStreak} ቀን · ከፍተኛ ${p.longestStreak}"), iconTint = brand.heroHighlight)
+                            HeroPill(Icons.Default.Bolt, tr("Today ${dash.todayStat.totalXp}/${p.dailyXpGoal} XP", "ዛሬ ${dash.todayStat.totalXp}/${p.dailyXpGoal} XP"))
+                        }
+                        HeroButton(
+                            text = tr("Open Badge Hall ($unlocked/${s.achievements.size})", "ስልማቶች ($unlocked/${s.achievements.size})"),
+                            icon = Icons.Default.WorkspacePremium,
+                            primary = false, onClick = onOpenAchievements, modifier = Modifier.fillMaxWidth()
                         )
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        HeroPill(Icons.Default.LocalFireDepartment, tr("${p.currentStreak}d streak · best ${p.longestStreak}d", "${p.currentStreak} ቀን · ከፍተኛ ${p.longestStreak}"), iconTint = brand.heroHighlight)
-                        HeroPill(Icons.Default.Bolt, tr("Today ${dash.todayStat.totalXp}/${p.dailyXpGoal} XP", "ዛሬ ${dash.todayStat.totalXp}/${p.dailyXpGoal} XP"))
-                    }
-                    HeroButton(
-                        text = tr("Open Badge Hall ($unlocked/${s.achievements.size})", "ስልማቶች ($unlocked/${s.achievements.size})"),
-                        icon = Icons.Default.WorkspacePremium,
-                        primary = false, onClick = onOpenAchievements, modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
 
             item(key = "lifetime_metrics") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MetricTile(tr("Study time", "ጊዜ"), formatMinutes(p.totalStudySeconds), Icons.Default.Schedule, Modifier.weight(1f))
-                    MetricTile(tr("Active days", "ንቁ ቀናት"), "${st?.totalActiveDays ?: 0}", Icons.Default.EventAvailable, Modifier.weight(1f), MaterialTheme.colorScheme.secondary)
-                    MetricTile(tr("Badges", "ስልማቶች"), "$unlocked/${s.achievements.size}", Icons.Default.EmojiEvents, Modifier.weight(1f), MaterialTheme.colorScheme.tertiary, onClick = onOpenAchievements)
+                AnimatedEntrance(key = "lifetime_metrics") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MetricTile(tr("Study time", "ጊዜ"), formatMinutes(p.totalStudySeconds), Icons.Default.Schedule, Modifier.weight(1f))
+                        MetricTile(tr("Active days", "ንቁ ቀናት"), "${st?.totalActiveDays ?: 0}", Icons.Default.EventAvailable, Modifier.weight(1f), MaterialTheme.colorScheme.secondary)
+                        MetricTile(tr("Badges", "ስልማቶች"), "$unlocked/${s.achievements.size}", Icons.Default.EmojiEvents, Modifier.weight(1f), MaterialTheme.colorScheme.tertiary, onClick = onOpenAchievements)
+                    }
                 }
             }
 
             // This week summary
             item(key = "week_summary") {
-                val goalDays = dash.weekSeries.count { it.totalXp >= p.dailyXpGoal }
-                val activeDays = dash.weekSeries.count { it.totalXp > 0 || it.totalSeconds > 0 }
-                AcademyCard(contentPadding = PaddingValues(16.dp)) {
-                    SectionHeader(
-                        tr("This week", "በዚህ ሳምንት"), "በዚህ ሳምንት",
-                        overlineEn = "WEEKLY SNAPSHOT", overlineAm = "የሳምንት ማጠቃለያ",
-                        countText = tr("$goalDays/7 goal days", "$goalDays/7 ግብ ቀናት")
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        SummaryStat(tr("Week XP", "የሳምንት XP"), "${dash.weekXp}", MaterialTheme.colorScheme.primary)
-                        SummaryStat(tr("Time", "ጊዜ"), formatMinutes(dash.weekSeconds), MaterialTheme.colorScheme.secondary)
-                        SummaryStat(tr("Active", "ንቁ"), "$activeDays/7", MaterialTheme.colorScheme.tertiary)
+                AnimatedEntrance(key = "week_summary") {
+                    val goalDays = dash.weekSeries.count { it.totalXp >= p.dailyXpGoal }
+                    val activeDays = dash.weekSeries.count { it.totalXp > 0 || it.totalSeconds > 0 }
+                    AcademyCard(contentPadding = PaddingValues(16.dp)) {
+                        SectionHeader(
+                            tr("This week", "በዚህ ሳምንት"), "በዚህ ሳምንት",
+                            overlineEn = "WEEKLY SNAPSHOT", overlineAm = "የሳምንት ማጠቃለያ",
+                            countText = tr("$goalDays/7 goal days", "$goalDays/7 ግብ ቀናት")
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            SummaryStat(tr("Week XP", "የሳምንት XP"), "${dash.weekXp}", MaterialTheme.colorScheme.primary)
+                            SummaryStat(tr("Time", "ጊዜ"), formatMinutes(dash.weekSeconds), MaterialTheme.colorScheme.secondary)
+                            SummaryStat(tr("Active", "ንቁ"), "$activeDays/7", MaterialTheme.colorScheme.tertiary)
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        WeeklyActivityStrip(days = dash.weekSeries, today = s.today, dailyXpGoal = p.dailyXpGoal, modifier = Modifier.fillMaxWidth())
                     }
-                    Spacer(Modifier.height(14.dp))
-                    WeeklyActivityStrip(days = dash.weekSeries, today = s.today, dailyXpGoal = p.dailyXpGoal, modifier = Modifier.fillMaxWidth())
                 }
             }
 
             // Adaptive plan
             item(key = "plan_header") {
-                SectionHeader(
-                    tr("Today's adaptive plan", "የዛሬ የጥናት ዕቅድ"), "የዛሬ የጥናት ዕቅድ",
-                    overlineEn = "DAILY ROUTINE", overlineAm = "የዕለት መርሃግብር",
-                    actionLabel = tr("Regenerate", "እንደገና"), onAction = vm::regeneratePlan
-                )
+                AnimatedEntrance(key = "plan_header") {
+                    SectionHeader(
+                        tr("Today's adaptive plan", "የዛሬ የጥናት ዕቅድ"), "የዛሬ የጥናት ዕቅድ",
+                        overlineEn = "DAILY ROUTINE", overlineAm = "የዕለት መርሃግብር",
+                        actionLabel = tr("Regenerate", "እንደገና"), onAction = vm::regeneratePlan
+                    )
+                }
             }
             if (plan != null) {
                 item(key = "plan_summary") {
-                    AcademyCard(contentPadding = PaddingValues(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            ProgressRing(
-                                fraction = planProgress.taskFraction,
-                                centerText = "${(planProgress.taskFraction * 100).toInt()}%",
-                                size = 60.dp, strokeWidth = 6.dp, color = MaterialTheme.colorScheme.primary
-                            )
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    tr("${planProgress.completedTasks}/${planProgress.totalTasks} steps · ${planProgress.completedMinutes}/${planProgress.targetMinutes} min", "${planProgress.completedTasks}/${planProgress.totalTasks} ደረጃዎች · ${planProgress.completedMinutes}/${planProgress.targetMinutes} ደቂቃ"),
-                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2
+                    AnimatedEntrance(key = "plan_summary") {
+                        AcademyCard(contentPadding = PaddingValues(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ProgressRing(
+                                    fraction = planProgress.taskFraction,
+                                    centerText = "${(planProgress.taskFraction * 100).toInt()}%",
+                                    size = 60.dp, strokeWidth = 6.dp, color = MaterialTheme.colorScheme.primary
                                 )
-                                Text(
-                                    tr("+${planProgress.completedTaskXp}/${planProgress.plannedXp} planned XP · ${plan.generatedBy}", "+${planProgress.completedTaskXp}/${planProgress.plannedXp} XP"),
-                                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
-                                )
-                            }
-                            if (!planProgress.isEmpty) {
-                                FilledTonalButton(
-                                    onClick = onStartFocus, shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.defaultMinSize(minHeight = 42.dp)
-                                ) {
-                                    Icon(Icons.Default.CenterFocusStrong, null, Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(tr("Focus", "ትኩረት"), maxLines = 1)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        tr("${planProgress.completedTasks}/${planProgress.totalTasks} steps · ${planProgress.completedMinutes}/${planProgress.targetMinutes} min", "${planProgress.completedTasks}/${planProgress.totalTasks} ደረጃዎች · ${planProgress.completedMinutes}/${planProgress.targetMinutes} ደቂቃ"),
+                                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2
+                                    )
+                                    Text(
+                                        tr("+${planProgress.completedTaskXp}/${planProgress.plannedXp} planned XP · ${plan.generatedBy}", "+${planProgress.completedTaskXp}/${planProgress.plannedXp} XP"),
+                                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
+                                    )
+                                }
+                                if (!planProgress.isEmpty) {
+                                    FilledTonalButton(
+                                        onClick = onStartFocus, shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.defaultMinSize(minHeight = 42.dp)
+                                    ) {
+                                        Icon(Icons.Default.CenterFocusStrong, null, Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(tr("Focus", "ትኩረት"), maxLines = 1)
+                                    }
                                 }
                             }
-                        }
-                        if (plan.tasks.isNotEmpty()) {
-                            Spacer(Modifier.height(12.dp))
-                            SegmentedSteps(
-                                total = planProgress.totalTasks,
-                                activeIndex = FocusSessionPlanner.safeIndex(plan.tasks, FocusSessionPlanner.initialIndex(plan.tasks)),
-                                completedIndices = plan.tasks.mapIndexedNotNull { i, t -> if (t.completed) i else null }.toSet()
-                            )
+                            if (plan.tasks.isNotEmpty()) {
+                                Spacer(Modifier.height(12.dp))
+                                SegmentedSteps(
+                                    total = planProgress.totalTasks,
+                                    activeIndex = FocusSessionPlanner.safeIndex(plan.tasks, FocusSessionPlanner.initialIndex(plan.tasks)),
+                                    completedIndices = plan.tasks.mapIndexedNotNull { i, t -> if (t.completed) i else null }.toSet()
+                                )
+                            }
                         }
                     }
                 }
@@ -220,12 +230,14 @@ fun StatsScreen(
 
             // Activity charts
             item(key = "range_header") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionHeader(
-                        tr("XP activity", "የXP እንቅስቃሴ"), "የXP እንቅስቃሴ",
-                        overlineEn = "CONSISTENCY TREND", overlineAm = "የቀጣይነት አዝማሚያ"
-                    )
-                    ChipSelectorRow(listOf(7, 14, 30, 90), s.rangeDays, { tr("${it} days", "${it} ቀናት") }, { d -> d?.let(vm::setRange) })
+                AnimatedEntrance(key = "range_header") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionHeader(
+                            tr("XP activity", "የXP እንቅስቃሴ"), "የXP እንቅስቃሴ",
+                            overlineEn = "CONSISTENCY TREND", overlineAm = "የቀጣይነት አዝማሚያ"
+                        )
+                        ChipSelectorRow(listOf(7, 14, 30, 90), s.rangeDays, { tr("${it} days", "${it} ቀናት") }, { d -> d?.let(vm::setRange) })
+                    }
                 }
             }
             if (st != null) {
@@ -234,29 +246,33 @@ fun StatsScreen(
                 val rangeActive = st.dailySeries.count { it.totalXp > 0 || it.totalSeconds > 0 }
                 val avgXp = if (rangeActive > 0) rangeXp / rangeActive else 0L
                 item(key = "range_totals") {
-                    AcademyCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, contentPadding = PaddingValues(14.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            SummaryStat(tr("Range XP", "የ${s.rangeDays} ቀን XP"), "$rangeXp", MaterialTheme.colorScheme.primary)
-                            SummaryStat(tr("Time", "ጊዜ"), formatMinutes(rangeSecs), MaterialTheme.colorScheme.secondary)
-                            SummaryStat(tr("Active", "ንቁ"), "$rangeActive/${s.rangeDays}d", MaterialTheme.colorScheme.tertiary)
-                            SummaryStat(tr("Avg/active", "አማካይ"), "$avgXp XP", MaterialTheme.colorScheme.primary)
+                    AnimatedEntrance(key = "range_totals") {
+                        AcademyCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, contentPadding = PaddingValues(14.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                SummaryStat(tr("Range XP", "የ${s.rangeDays} ቀን XP"), "$rangeXp", MaterialTheme.colorScheme.primary)
+                                SummaryStat(tr("Time", "ጊዜ"), formatMinutes(rangeSecs), MaterialTheme.colorScheme.secondary)
+                                SummaryStat(tr("Active", "ንቁ"), "$rangeActive/${s.rangeDays}d", MaterialTheme.colorScheme.tertiary)
+                                SummaryStat(tr("Avg/active", "አማካይ"), "$avgXp XP", MaterialTheme.colorScheme.primary)
+                            }
                         }
                     }
                 }
                 item(key = "bar_chart") { BarChartCard(st.dailySeries.map { it.date.takeLast(5) to it.totalXp.toFloat() }, p.dailyXpGoal.toFloat()) }
                 item(key = "month_card") {
-                    AcademyCard(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            IconButton(onClick = { vm.shiftMonth(-1) }) { Icon(Icons.Default.ChevronLeft, tr("Previous month", "የቀድሞ ወር")) }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                OverlineLabel(tr("MONTHLY TOTAL", "የወር ድምር"))
-                                Text(s.month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), fontWeight = FontWeight.Bold)
-                                Text(
-                                    tr("${st.monthXp} XP · ${formatMinutes(st.monthSeconds)} · ${st.gamesWon}/${st.gamesPlayed} games won", "${st.monthXp} XP · ${formatMinutes(st.monthSeconds)} · ${st.gamesWon}/${st.gamesPlayed} ጨዋታ"),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1
-                                )
+                    AnimatedEntrance(key = "month_card") {
+                        AcademyCard(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                IconButton(onClick = { vm.shiftMonth(-1) }) { Icon(Icons.Default.ChevronLeft, tr("Previous month", "የቀድሞ ወር")) }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    OverlineLabel(tr("MONTHLY TOTAL", "የወር ድምር"))
+                                    Text(s.month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), fontWeight = FontWeight.Bold)
+                                    Text(
+                                        tr("${st.monthXp} XP · ${formatMinutes(st.monthSeconds)} · ${st.gamesWon}/${st.gamesPlayed} games won", "${st.monthXp} XP · ${formatMinutes(st.monthSeconds)} · ${st.gamesWon}/${st.gamesPlayed} ጨዋታ"),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1
+                                    )
+                                }
+                                IconButton(onClick = { vm.shiftMonth(1) }) { Icon(Icons.Default.ChevronRight, tr("Next month", "ቀጣይ ወር")) }
                             }
-                            IconButton(onClick = { vm.shiftMonth(1) }) { Icon(Icons.Default.ChevronRight, tr("Next month", "ቀጣይ ወር")) }
                         }
                     }
                 }
@@ -264,29 +280,33 @@ fun StatsScreen(
                 item { SectionHeader(tr("Skill mastery", "የክህሎት ብቃት"), "የክህሎት ብቃት", overlineEn = "9 SKILLS", overlineAm = "9 ክህሎቶች") }
                 if (st.skillSummaries.isEmpty()) {
                     item {
-                        StatusBanner(
-                            icon = Icons.Default.QueryStats,
-                            title = tr("No scored answers yet", "እስካሁን የተመዘኑ መልሶች የሉም"),
-                            body = tr("Finish a quiz, reading or listening check to unlock per-skill accuracy.", "ፈተና፣ ንባብ ወይም ማዳመጥ ያጠናቅቁ።"),
-                            tint = brand.info
-                        )
+                        AnimatedEntrance(key = "StatsAndAchievementsScreens_266") {
+                            StatusBanner(
+                                icon = Icons.Default.QueryStats,
+                                title = tr("No scored answers yet", "እስካሁን የተመዘኑ መልሶች የሉም"),
+                                body = tr("Finish a quiz, reading or listening check to unlock per-skill accuracy.", "ፈተና፣ ንባብ ወይም ማዳመጥ ያጠናቅቁ።"),
+                                tint = brand.info
+                            )
+                        }
                     }
                 } else {
                     item(key = "skills_grid") {
-                        AcademyCard(contentPadding = PaddingValues(16.dp)) {
-                            val ordered = st.skillSummaries.sortedByDescending { it.accuracyPercent }
-                            ordered.forEachIndexed { idx, sum ->
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    IconBadge(sum.skill.skillIcon(), size = 30.dp, iconSize = 16.dp, corner = 9.dp, tint = MaterialTheme.colorScheme.primary)
-                                    LinearMeter(
-                                        sum.accuracyPercent / 100f,
-                                        if (ui.isAmharicUi) sum.skill.labelAm else sum.skill.labelEn,
-                                        "${sum.accuracyPercent}% · ${sum.correct}/${sum.total} · ${sum.sessions}",
-                                        color = if (sum.accuracyPercent >= 75) brand.success else if (sum.accuracyPercent >= 50) MaterialTheme.colorScheme.primary else brand.warning,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                        AnimatedEntrance(key = "skills_grid") {
+                            AcademyCard(contentPadding = PaddingValues(16.dp)) {
+                                val ordered = st.skillSummaries.sortedByDescending { it.accuracyPercent }
+                                ordered.forEachIndexed { idx, sum ->
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        IconBadge(sum.skill.skillIcon(), size = 30.dp, iconSize = 16.dp, corner = 9.dp, tint = MaterialTheme.colorScheme.primary)
+                                        LinearMeter(
+                                            sum.accuracyPercent / 100f,
+                                            if (ui.isAmharicUi) sum.skill.labelAm else sum.skill.labelEn,
+                                            "${sum.accuracyPercent}% · ${sum.correct}/${sum.total} · ${sum.sessions}",
+                                            color = if (sum.accuracyPercent >= 75) brand.success else if (sum.accuracyPercent >= 50) MaterialTheme.colorScheme.primary else brand.warning,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (idx < ordered.lastIndex) Spacer(Modifier.height(12.dp))
                                 }
-                                if (idx < ordered.lastIndex) Spacer(Modifier.height(12.dp))
                             }
                         }
                     }
@@ -294,7 +314,9 @@ fun StatsScreen(
 
                 if (st.weaknesses.isNotEmpty()) {
                     item {
-                        SectionHeader(tr("Top focus areas", "ትኩረት የሚፈልጉት"), "ትኩረት የሚፈልጉት", overlineEn = "ADAPTIVE COACHING", overlineAm = "ምክር", actionLabel = tr("Repair quiz", "ልምምድ"), onAction = onWeaknessQuiz)
+                        AnimatedEntrance(key = "StatsAndAchievementsScreens_296") {
+                            SectionHeader(tr("Top focus areas", "ትኩረት የሚፈልጉት"), "ትኩረት የሚፈልጉት", overlineEn = "ADAPTIVE COACHING", overlineAm = "ምክር", actionLabel = tr("Repair quiz", "ልምምድ"), onAction = onWeaknessQuiz)
+                        }
                     }
                     items(st.weaknesses.take(5), key = { it.topicTag + it.skill.name }) { w ->
                         Surface(
@@ -322,10 +344,12 @@ fun StatsScreen(
                     val best = st.examAttempts.maxOf { it.scorePercent }
                     val passes = st.examAttempts.count { it.passed }
                     item {
-                        SectionHeader(
-                            tr("Exam record", "የፈተና ውጤት"), "የፈተና ውጤት",
-                            overlineEn = "BEST $best% · $passes PASSES", overlineAm = "ከፍተኛ $best%"
-                        )
+                        AnimatedEntrance(key = "StatsAndAchievementsScreens_324") {
+                            SectionHeader(
+                                tr("Exam record", "የፈተና ውጤት"), "የፈተና ውጤት",
+                                overlineEn = "BEST $best% · $passes PASSES", overlineAm = "ከፍተኛ $best%"
+                            )
+                        }
                     }
                     items(st.examAttempts.take(6), key = { it.id }) { a ->
                         AcademyCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
@@ -494,75 +518,81 @@ fun AchievementsScreen(vm: StatsViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "ach_hero") {
-                val achArt = rememberIllustrationSnapshot()
-                AcademyHeroCard {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        OverlineLabel(tr("MILESTONES & MASTERY", "ምልክቶች እና ብቃት"), color = brand.onHeroMuted)
-                        achArt.reward(100)?.let { star ->
-                            IllustrationArt(
-                                item = star,
-                                modifier = Modifier.size(44.dp),
-                                targetPx = 160,
-                                corner = 14.dp,
-                                showHalo = false
+                AnimatedEntrance(key = "ach_hero") {
+                    val achArt = rememberIllustrationSnapshot()
+                    AcademyHeroCard {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            OverlineLabel(tr("MILESTONES & MASTERY", "ምልክቶች እና ብቃት"), color = brand.onHeroMuted)
+                            achArt.reward(100)?.let { star ->
+                                IllustrationArt(
+                                    item = star,
+                                    modifier = Modifier.size(44.dp),
+                                    targetPx = 160,
+                                    corner = 14.dp,
+                                    showHalo = false
+                                )
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    tr("$unlockedCount badges earned", "$unlockedCount ስልማቶች ተገኝተዋል"),
+                                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = brand.onHero
+                                )
+                                Text(
+                                    tr("+$earnedXp of $totalXp bonus XP claimed · each badge awards once", "+$earnedXp ከ$totalXp ተጨማሪ XP · እያንዳንዱ አንድ ጊዜ"),
+                                    style = MaterialTheme.typography.bodySmall, color = brand.onHeroMuted
+                                )
+                            }
+                            ProgressRing(
+                                fraction = fraction,
+                                centerText = "$unlockedCount",
+                                caption = "/${s.achievements.size}",
+                                size = 78.dp, color = brand.heroHighlight,
+                                trackColor = Color.White.copy(alpha = 0.18f),
+                                contentColor = brand.onHero, captionColor = brand.onHeroMuted
                             )
                         }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                tr("$unlockedCount badges earned", "$unlockedCount ስልማቶች ተገኝተዋል"),
-                                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = brand.onHero
-                            )
-                            Text(
-                                tr("+$earnedXp of $totalXp bonus XP claimed · each badge awards once", "+$earnedXp ከ$totalXp ተጨማሪ XP · እያንዳንዱ አንድ ጊዜ"),
-                                style = MaterialTheme.typography.bodySmall, color = brand.onHeroMuted
-                            )
-                        }
-                        ProgressRing(
-                            fraction = fraction,
-                            centerText = "$unlockedCount",
-                            caption = "/${s.achievements.size}",
-                            size = 78.dp, color = brand.heroHighlight,
-                            trackColor = Color.White.copy(alpha = 0.18f),
-                            contentColor = brand.onHero, captionColor = brand.onHeroMuted
-                        )
                     }
                 }
             }
             item(key = "tier_strip") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("BRONZE", "SILVER", "GOLD", "PLATINUM").forEach { tier ->
-                        val rows = s.achievements.filter { it.achievement.tier.equals(tier, ignoreCase = true) }
-                        val done = rows.count { it.unlockedAt != null }
-                        val ts = tierStyle(tier)
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, ts.color.copy(alpha = 0.35f)),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Column(Modifier.padding(vertical = 10.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("$done/${rows.size}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ts.color)
-                                Text(if (ui.isAmharicUi) ts.labelAm else ts.labelEn, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                AnimatedEntrance(key = "tier_strip") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("BRONZE", "SILVER", "GOLD", "PLATINUM").forEach { tier ->
+                            val rows = s.achievements.filter { it.achievement.tier.equals(tier, ignoreCase = true) }
+                            val done = rows.count { it.unlockedAt != null }
+                            val ts = tierStyle(tier)
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, ts.color.copy(alpha = 0.35f)),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Column(Modifier.padding(vertical = 10.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("$done/${rows.size}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ts.color)
+                                    Text(if (ui.isAmharicUi) ts.labelAm else ts.labelEn, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                }
                             }
                         }
                     }
                 }
             }
             item(key = "ach_filters") {
-                ChipSelectorRow(
-                    categories, s.achievementFilter,
-                    label = { c ->
-                        when (c) {
-                            "ALL" -> tr("All (${s.achievements.size})", "ሁሉም (${s.achievements.size})")
-                            "UNLOCKED" -> tr("Earned ($unlockedCount)", "የተገኙ ($unlockedCount)")
-                            "LOCKED" -> tr("In progress (${s.achievements.size - unlockedCount})", "በሂደት (${s.achievements.size - unlockedCount})")
-                            else -> c.lowercase().replaceFirstChar { it.uppercase() }
-                        }
-                    },
-                    onSelect = { c -> c?.let(vm::setAchievementFilter) }
-                )
+                AnimatedEntrance(key = "ach_filters") {
+                    ChipSelectorRow(
+                        categories, s.achievementFilter,
+                        label = { c ->
+                            when (c) {
+                                "ALL" -> tr("All (${s.achievements.size})", "ሁሉም (${s.achievements.size})")
+                                "UNLOCKED" -> tr("Earned ($unlockedCount)", "የተገኙ ($unlockedCount)")
+                                "LOCKED" -> tr("In progress (${s.achievements.size - unlockedCount})", "በሂደት (${s.achievements.size - unlockedCount})")
+                                else -> c.lowercase().replaceFirstChar { it.uppercase() }
+                            }
+                        },
+                        onSelect = { c -> c?.let(vm::setAchievementFilter) }
+                    )
+                }
             }
             if (filtered.isEmpty()) {
                 item { EmptyStateCard(title = tr("No badges in this filter yet", "በዚህ ምድብ ገና ስልማት የለም"), body = tr("Keep studying to unlock your next milestone.", "ለማግኘት መማርዎን ይቀጥሉ።"), icon = Icons.Default.EmojiEvents) }

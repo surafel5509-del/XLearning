@@ -53,38 +53,44 @@ fun SrsHomeScreen(
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(tr("Today's memory workout", "የዛሬ የትውስታ ልምምድ"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(
-                            tr("Review cards scheduled by SM-2 first, then learn a small batch of new ${s.level.shortLabel} words.",
-                                "በSM-2 የታቀዱትን ካርዶች ይድገሙ፣ ከዚያ የ${s.level.shortLabel} አዳዲስ ቃላትን ይማሩ።"),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MetricTile(tr("Due now", "የዛሬ"), "${s.dueCount}", Icons.Default.Schedule, Modifier.weight(1f), MaterialTheme.colorScheme.primary)
-                            MetricTile(tr("Mastered", "ተቆጣጥሯል"), "${s.masteredCount}", Icons.Default.WorkspacePremium, Modifier.weight(1f), MaterialTheme.colorScheme.secondary)
-                            MetricTile(tr("Tracked", "ተመዝግቧል"), "${s.trackedWords}", Icons.Default.Style, Modifier.weight(1f), MaterialTheme.colorScheme.tertiary)
-                        }
-                        Text(tr("New words per session: ${s.maxNew}", "በአንድ ክፍለ ጊዜ አዲስ ቃላት፦ ${s.maxNew}"), style = MaterialTheme.typography.labelLarge)
-                        ChipSelectorRow(listOf(5, 8, 12, 15), s.maxNew, { "$it" }, { n -> n?.let(vm::setMaxNew) })
-                        Button(onClick = { onStartSession(null, s.maxNew) }, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(8.dp))
-                            Text(tr("Start review & new words", "ድግግሞሽና አዲስ ቃላት ጀምር"))
+                AnimatedEntrance(key = "SrsAndDeckScreens_55") {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(tr("Today's memory workout", "የዛሬ የትውስታ ልምምድ"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(
+                                tr("Review cards scheduled by SM-2 first, then learn a small batch of new ${s.level.shortLabel} words.",
+                                    "በSM-2 የታቀዱትን ካርዶች ይድገሙ፣ ከዚያ የ${s.level.shortLabel} አዳዲስ ቃላትን ይማሩ።"),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                MetricTile(tr("Due now", "የዛሬ"), "${s.dueCount}", Icons.Default.Schedule, Modifier.weight(1f), MaterialTheme.colorScheme.primary)
+                                MetricTile(tr("Mastered", "ተቆጣጥሯል"), "${s.masteredCount}", Icons.Default.WorkspacePremium, Modifier.weight(1f), MaterialTheme.colorScheme.secondary)
+                                MetricTile(tr("Tracked", "ተመዝግቧል"), "${s.trackedWords}", Icons.Default.Style, Modifier.weight(1f), MaterialTheme.colorScheme.tertiary)
+                            }
+                            Text(tr("New words per session: ${s.maxNew}", "በአንድ ክፍለ ጊዜ አዲስ ቃላት፦ ${s.maxNew}"), style = MaterialTheme.typography.labelLarge)
+                            ChipSelectorRow(listOf(5, 8, 12, 15), s.maxNew, { "$it" }, { n -> n?.let(vm::setMaxNew) })
+                            Button(onClick = { onStartSession(null, s.maxNew) }, modifier = Modifier.fillMaxWidth()) {
+                                Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(8.dp))
+                                Text(tr("Start review & new words", "ድግግሞሽና አዲስ ቃላት ጀምር"))
+                            }
                         }
                     }
                 }
             }
             item {
-                SectionHeader(tr("My custom decks (${s.decks.size})", "የእኔ ዴኮች (${s.decks.size})"), "የእኔ ዴኮች", actionLabel = tr("Manage", "አስተዳድር"), onAction = onManageDecks)
+                AnimatedEntrance(key = "SrsAndDeckScreens_78") {
+                    SectionHeader(tr("My custom decks (${s.decks.size})", "የእኔ ዴኮች (${s.decks.size})"), "የእኔ ዴኮች", actionLabel = tr("Manage", "አስተዳድር"), onAction = onManageDecks)
+                }
             }
             if (s.decks.isEmpty()) {
                 item {
-                    EmptyStateCard(
-                        tr("No custom decks yet", "ዴክ አልፈጠሩም"),
-                        tr("Create decks for EHEEE exam prep, work vocabulary, or idioms — add words from any dictionary entry.", "ለፈተና፣ ለስራ ወይም ለአረፍተ ነገሮች ዴኮች ይፍጠሩ።"),
-                        icon = Icons.Default.LibraryAdd, actionLabel = tr("Create a deck", "ዴክ ፍጠር"), onAction = onManageDecks
-                    )
+                    AnimatedEntrance(key = "SrsAndDeckScreens_82") {
+                        EmptyStateCard(
+                            tr("No custom decks yet", "ዴክ አልፈጠሩም"),
+                            tr("Create decks for EHEEE exam prep, work vocabulary, or idioms — add words from any dictionary entry.", "ለፈተና፣ ለስራ ወይም ለአረፍተ ነገሮች ዴኮች ይፍጠሩ።"),
+                            icon = Icons.Default.LibraryAdd, actionLabel = tr("Create a deck", "ዴክ ፍጠር"), onAction = onManageDecks
+                        )
+                    }
                 }
             }
             items(s.decks, key = { it.id }) { d ->
@@ -171,13 +177,15 @@ fun SrsSessionScreen(
                             LazyColumn(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 if (cardArt != null) {
                                     item {
-                                        IllustrationArt(
-                                            item = cardArt,
-                                            modifier = Modifier.size(108.dp),
-                                            targetPx = 320,
-                                            corner = 20.dp,
-                                            tintPastel = academyBrand.pastelMint
-                                        )
+                                        AnimatedEntrance(key = "SrsAndDeckScreens_173") {
+                                            IllustrationArt(
+                                                item = cardArt,
+                                                modifier = Modifier.size(108.dp),
+                                                targetPx = 320,
+                                                corner = 20.dp,
+                                                tintPastel = academyBrand.pastelMint
+                                            )
+                                        }
                                     }
                                 }
                                 item { Text(card.front, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
@@ -185,13 +193,17 @@ fun SrsSessionScreen(
                                 item { Text(card.backEn, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center) }
                                 if (card.example.isNotBlank()) {
                                     item {
-                                        HorizontalDivider()
-                                        Text("“${card.example}”", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                                        AnimatedEntrance(key = "SrsAndDeckScreens_187") {
+                                            HorizontalDivider()
+                                            Text("“${card.example}”", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                                        }
                                     }
                                 }
                                 item {
-                                    OutlinedButton(onClick = vm::playFront) {
-                                        Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Hear again", "እንደገና አዳምጥ"))
+                                    AnimatedEntrance(key = "SrsAndDeckScreens_192") {
+                                        OutlinedButton(onClick = vm::playFront) {
+                                            Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Hear again", "እንደገና አዳምጥ"))
+                                        }
                                     }
                                 }
                             }
@@ -316,36 +328,44 @@ fun DecksScreen(
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                ChipSelectorRow(items = s.decks, selected = s.decks.firstOrNull { it.id == s.selectedDeckId }, label = { it.name }, onSelect = { d -> vm.selectDeck(d?.id) })
+                AnimatedEntrance(key = "SrsAndDeckScreens_318") {
+                    ChipSelectorRow(items = s.decks, selected = s.decks.firstOrNull { it.id == s.selectedDeckId }, label = { it.name }, onSelect = { d -> vm.selectDeck(d?.id) })
+                }
             }
             val deck = s.decks.firstOrNull { it.id == s.selectedDeckId }
             if (deck == null) {
                 item {
-                    EmptyStateCard(tr("Create your first deck", "የመጀመሪያ ዴክዎን ይፍጠሩ"), tr("Group words by exam topic, job field, or grammar pattern.", "ቃላትን በርዕስ ይራረጉ።"), icon = Icons.Default.CreateNewFolder, actionLabel = tr("New deck", "አዲስ ዴክ"), onAction = { showCreateDeck = true })
+                    AnimatedEntrance(key = "SrsAndDeckScreens_323") {
+                        EmptyStateCard(tr("Create your first deck", "የመጀመሪያ ዴክዎን ይፍጠሩ"), tr("Group words by exam topic, job field, or grammar pattern.", "ቃላትን በርዕስ ይራረጉ።"), icon = Icons.Default.CreateNewFolder, actionLabel = tr("New deck", "አዲስ ዴክ"), onAction = { showCreateDeck = true })
+                    }
                 }
             } else {
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onStudyDeck(deck.id) }, enabled = s.cards.isNotEmpty(), modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Study '${deck.name}'", "ዴኩን አጥና"))
+                    AnimatedEntrance(key = "SrsAndDeckScreens_327") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { onStudyDeck(deck.id) }, enabled = s.cards.isNotEmpty(), modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Study '${deck.name}'", "ዴኩን አጥና"))
+                            }
+                            OutlinedButton(onClick = { vm.deleteDeck(deck.id) }) { Icon(Icons.Default.DeleteOutline, tr("Delete deck", "ሰርዝ")) }
                         }
-                        OutlinedButton(onClick = { vm.deleteDeck(deck.id) }) { Icon(Icons.Default.DeleteOutline, tr("Delete deck", "ሰርዝ")) }
                     }
                 }
                 item {
-                    Card {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(tr("Add from dictionary", "ከመዝገበ ቃላት ጨምር"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                            OutlinedTextField(
-                                value = s.wordSearch, onValueChange = vm::setWordSearch, modifier = Modifier.fillMaxWidth(),
-                                placeholder = { Text(tr("Search a word to add…", "ቃል ፈልግ…")) }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true
-                            )
-                            s.wordResults.forEach { w ->
-                                ListItem(
-                                    headlineContent = { Text("${w.word} · ${w.level.shortLabel}") },
-                                    supportingContent = { Text(w.translationAm.ifBlank { w.definitionEn }, maxLines = 1) },
-                                    trailingContent = { IconButton(onClick = { vm.addWord(w) }) { Icon(Icons.Default.AddCircle, tr("Add", "ጨምር"), tint = MaterialTheme.colorScheme.primary) } }
+                    AnimatedEntrance(key = "SrsAndDeckScreens_335") {
+                        Card {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(tr("Add from dictionary", "ከመዝገበ ቃላት ጨምር"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                OutlinedTextField(
+                                    value = s.wordSearch, onValueChange = vm::setWordSearch, modifier = Modifier.fillMaxWidth(),
+                                    placeholder = { Text(tr("Search a word to add…", "ቃል ፈልግ…")) }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true
                                 )
+                                s.wordResults.forEach { w ->
+                                    ListItem(
+                                        headlineContent = { Text("${w.word} · ${w.level.shortLabel}") },
+                                        supportingContent = { Text(w.translationAm.ifBlank { w.definitionEn }, maxLines = 1) },
+                                        trailingContent = { IconButton(onClick = { vm.addWord(w) }) { Icon(Icons.Default.AddCircle, tr("Add", "ጨምር"), tint = MaterialTheme.colorScheme.primary) } }
+                                    )
+                                }
                             }
                         }
                     }

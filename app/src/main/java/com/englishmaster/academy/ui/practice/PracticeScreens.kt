@@ -47,26 +47,30 @@ fun ExamListScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(Icons.Default.Speed, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(32.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(tr("Not sure of your CEFR level?", "ደረጃዎን አያውቁም?"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Text(tr("Take or retake the adaptive-band placement test.", "የደረጃ መለየት ፈተናውን ይውሰዱ።"), style = MaterialTheme.typography.bodySmall)
+                AnimatedEntrance(key = "PracticeScreens_49") {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))) {
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Default.Speed, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(32.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(tr("Not sure of your CEFR level?", "ደረጃዎን አያውቁም?"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(tr("Take or retake the adaptive-band placement test.", "የደረጃ መለየት ፈተናውን ይውሰዱ።"), style = MaterialTheme.typography.bodySmall)
+                            }
+                            ColorfulChunkyButton(
+                                text = tr("Start", "ጀምር"), onClick = onPlacement,
+                                tone = VibrantTone.TANGERINE, icon = AcademyBoldIcons.Play, minHeight = 44.dp
+                            )
                         }
-                        ColorfulChunkyButton(
-                            text = tr("Start", "ጀምር"), onClick = onPlacement,
-                            tone = VibrantTone.TANGERINE, icon = AcademyBoldIcons.Play, minHeight = 44.dp
-                        )
                     }
                 }
             }
             item {
-                ChipSelectorRow(
-                    items = ExamKind.entries.filter { it != ExamKind.PLACEMENT }, selected = state.kind,
-                    label = { if (ui.isAmharicUi) it.titleAm else it.titleEn }, onSelect = vm::setKind, allLabel = tr("All exams", "ሁሉም")
-                )
-                ChipSelectorRow(CefrLevel.entries, state.level, { it.shortLabel }, vm::setLevel, allLabel = tr("All levels", "ሁሉም"))
+                AnimatedEntrance(key = "PracticeScreens_64") {
+                    ChipSelectorRow(
+                        items = ExamKind.entries.filter { it != ExamKind.PLACEMENT }, selected = state.kind,
+                        label = { if (ui.isAmharicUi) it.titleAm else it.titleEn }, onSelect = vm::setKind, allLabel = tr("All exams", "ሁሉም")
+                    )
+                    ChipSelectorRow(CefrLevel.entries, state.level, { it.shortLabel }, vm::setLevel, allLabel = tr("All levels", "ሁሉም"))
+                }
             }
             items(state.exams.size, key = { state.exams[it].id }) { examIdx ->
                 val exam = state.exams[examIdx]
@@ -223,39 +227,45 @@ fun ExamRunnerScreen(
         if (!state.started) {
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    val examArt = rememberIllustrationSnapshot()
-                    StepArrowHeader(step = exam.level.rank + 1, label = tr("TIMED EXAM", "የሰዓት ፈተና"))
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CefrChip(exam.level, showTitle = true)
-                            BilingualBlock(exam.titleEn, exam.titleAm, enStyle = MaterialTheme.typography.headlineSmall, enWeight = FontWeight.ExtraBold)
+                    AnimatedEntrance(key = "PracticeScreens_225") {
+                        val examArt = rememberIllustrationSnapshot()
+                        StepArrowHeader(step = exam.level.rank + 1, label = tr("TIMED EXAM", "የሰዓት ፈተና"))
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CefrChip(exam.level, showTitle = true)
+                                BilingualBlock(exam.titleEn, exam.titleAm, enStyle = MaterialTheme.typography.headlineSmall, enWeight = FontWeight.ExtraBold)
+                            }
+                            examArt.coach("ill_263_fox", "exam_${exam.id}")?.let { coach ->
+                                IllustrationArt(coach, Modifier.size(84.dp), targetPx = 224, showHalo = false, contentDescription = null)
+                            }
                         }
-                        examArt.coach("ill_263_fox", "exam_${exam.id}")?.let { coach ->
-                            IllustrationArt(coach, Modifier.size(84.dp), targetPx = 224, showHalo = false, contentDescription = null)
-                        }
+                        FlowRowCompatExam(exam)
                     }
-                    FlowRowCompatExam(exam)
                 }
                 item { BilingualBlock(exam.descriptionEn, exam.descriptionAm) }
                 item {
-                    Card {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(tr("Before you begin", "ከመጀመርዎ በፊት"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Text("• ${exam.questionIds.size} questions · ${exam.durationMinutes} minutes")
-                            Text("• Passing score: ${exam.passingScorePercent}%")
-                            Text("• Timer runs while you are in the exam; at 00:00 answers submit automatically.")
-                            Text("• Wrong answers are added to your Mistake Notebook for remediation.")
-                            if (exam.disclaimer.isNotBlank()) Text(exam.disclaimer, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    AnimatedEntrance(key = "PracticeScreens_241") {
+                        Card {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(tr("Before you begin", "ከመጀመርዎ በፊት"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text("• ${exam.questionIds.size} questions · ${exam.durationMinutes} minutes")
+                                Text("• Passing score: ${exam.passingScorePercent}%")
+                                Text("• Timer runs while you are in the exam; at 00:00 answers submit automatically.")
+                                Text("• Wrong answers are added to your Mistake Notebook for remediation.")
+                                if (exam.disclaimer.isNotBlank()) Text(exam.disclaimer, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
                 item {
-                    ColorfulChunkyButton(
-                        text = tr("Start timed exam", "ፈተናውን ጀምር"),
-                        onClick = vm::start, tone = VibrantTone.TANGERINE,
-                        icon = AcademyBoldIcons.Bolt, modifier = Modifier.fillMaxWidth()
-                    )
+                    AnimatedEntrance(key = "PracticeScreens_253") {
+                        ColorfulChunkyButton(
+                            text = tr("Start timed exam", "ፈተናውን ጀምር"),
+                            onClick = vm::start, tone = VibrantTone.TANGERINE,
+                            icon = AcademyBoldIcons.Bolt, modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
             return@Scaffold
@@ -265,18 +275,20 @@ fun ExamRunnerScreen(
         if (state.submitted) {
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    if (attempt != null) {
-                        if (state.autoSubmitted) ErrorBanner(tr("Time expired — your answers were submitted automatically.", "ጊዜው አልፏል — መልሶችዎ በራስ-ሰር ተረክበዋል።"))
-                        QuizResultCard(
-                            title = if (attempt.passed) tr("Passed · ${attempt.scorePercent}%", "አልፈዋል · ${attempt.scorePercent}%") else tr("Keep practicing · ${attempt.scorePercent}%", "ቀጥሉ በመማር · ${attempt.scorePercent}%"),
-                            correct = attempt.correctCount, total = attempt.totalQuestions, xpEarned = attempt.xpEarned,
-                            passingPercent = exam.passingScorePercent,
-                            primaryLabel = if (state.showReview) tr("Hide review", "ግምገማ ሰውር") else tr("Review answers & explanations", "መልሶችንና ማብራሪያዎችን ይመልከቱ"),
-                            onPrimary = { vm.setReview(!state.showReview) },
-                            secondaryLabel = tr("Back to exams", "ወደ ፈተናዎች"),
-                            onSecondary = onBack
-                        )
-                    } else LinearProgressIndicator(Modifier.fillMaxWidth())
+                    AnimatedEntrance(key = "PracticeScreens_267") {
+                        if (attempt != null) {
+                            if (state.autoSubmitted) ErrorBanner(tr("Time expired — your answers were submitted automatically.", "ጊዜው አልፏል — መልሶችዎ በራስ-ሰር ተረክበዋል።"))
+                            QuizResultCard(
+                                title = if (attempt.passed) tr("Passed · ${attempt.scorePercent}%", "አልፈዋል · ${attempt.scorePercent}%") else tr("Keep practicing · ${attempt.scorePercent}%", "ቀጥሉ በመማር · ${attempt.scorePercent}%"),
+                                correct = attempt.correctCount, total = attempt.totalQuestions, xpEarned = attempt.xpEarned,
+                                passingPercent = exam.passingScorePercent,
+                                primaryLabel = if (state.showReview) tr("Hide review", "ግምገማ ሰውር") else tr("Review answers & explanations", "መልሶችንና ማብራሪያዎችን ይመልከቱ"),
+                                onPrimary = { vm.setReview(!state.showReview) },
+                                secondaryLabel = tr("Back to exams", "ወደ ፈተናዎች"),
+                                onSecondary = onBack
+                            )
+                        } else LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
                 }
                 if (state.showReview) {
                     items(state.questions.size, key = { state.questions[it].id }) { i ->
@@ -308,19 +320,21 @@ fun ExamRunnerScreen(
             contentPadding = PaddingValues(16.dp)
         ) {
             item {
-                QuestionCard(
-                    question = q, index = state.index, total = state.questions.size,
-                    selectedAnswer = state.answers[q.id],
-                    onAnswer = { ans -> vm.answer(q.id, ans) },
-                    revealFeedback = false,
-                    onSpeakContext = if (q.skill == Skill.LISTENING) ({ vm.playAssetOrText(null, it) }) else null
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlineChunkyButton(
-                    text = tr("Submit exam early", "ፈተናውን አሁን አስረክብ"),
-                    onClick = { confirmSubmit = true },
-                    tone = VibrantTone.CORAL, modifier = Modifier.fillMaxWidth()
-                )
+                AnimatedEntrance(key = "PracticeScreens_310") {
+                    QuestionCard(
+                        question = q, index = state.index, total = state.questions.size,
+                        selectedAnswer = state.answers[q.id],
+                        onAnswer = { ans -> vm.answer(q.id, ans) },
+                        revealFeedback = false,
+                        onSpeakContext = if (q.skill == Skill.LISTENING) ({ vm.playAssetOrText(null, it) }) else null
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlineChunkyButton(
+                        text = tr("Submit exam early", "ፈተናውን አሁን አስረክብ"),
+                        onClick = { confirmSubmit = true },
+                        tone = VibrantTone.CORAL, modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }
@@ -406,50 +420,58 @@ fun PracticeQuizScreen(
         if (s.questions.isEmpty()) {
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    val builderArt = rememberIllustrationSnapshot()
-                    StepArrowHeader(step = 1, label = tr("QUIZ BUILDER", "ፈተና ማዘጋጃ"))
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        MarkerHeadline(
-                            lead = tr("Build your", "የራስዎን"),
-                            highlight = tr("quiz", "ፈተና"),
-                            tail = tr("for weak spots", "ለድክመት ይስሩ"),
-                            tone = VibrantTone.BLUE,
-                            modifier = Modifier.weight(1f),
-                            fontSize = 25.sp,
-                            testTag = "quiz_builder_headline"
-                        )
-                        builderArt.coach("ill_170_girl", "quiz_builder")?.let { c ->
-                            IllustrationArt(c, Modifier.size(76.dp), targetPx = 192, showHalo = false, contentDescription = null)
+                    AnimatedEntrance(key = "PracticeScreens_408") {
+                        val builderArt = rememberIllustrationSnapshot()
+                        StepArrowHeader(step = 1, label = tr("QUIZ BUILDER", "ፈተና ማዘጋጃ"))
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            MarkerHeadline(
+                                lead = tr("Build your", "የራስዎን"),
+                                highlight = tr("quiz", "ፈተና"),
+                                tail = tr("for weak spots", "ለድክመት ይስሩ"),
+                                tone = VibrantTone.BLUE,
+                                modifier = Modifier.weight(1f),
+                                fontSize = 25.sp,
+                                testTag = "quiz_builder_headline"
+                            )
+                            builderArt.coach("ill_170_girl", "quiz_builder")?.let { c ->
+                                IllustrationArt(c, Modifier.size(76.dp), targetPx = 192, showHalo = false, contentDescription = null)
+                            }
                         }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            tr("Exam items are protected from practice pools so real exams stay unspoiled.", "የፈተና ጥያቄዎች በልምምድ ውስጥ አይጠቀሙም።"),
+                            style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        tr("Exam items are protected from practice pools so real exams stay unspoiled.", "የፈተና ጥያቄዎች በልምምድ ውስጥ አይጠቀሙም።"),
-                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
                 item { SectionHeader(tr("Skills", "ክህሎቶች"), "ክህሎቶች") }
                 item {
-                    val skills = listOf(Skill.GRAMMAR, Skill.VOCABULARY, Skill.PHRASES, Skill.READING, Skill.LISTENING, Skill.MIXED)
-                    MultiSelectChipRow(items = skills, selected = builder.selectedSkills, label = { if (ui.isAmharicUi) it.labelAm else it.labelEn }, onToggle = vm::toggleSkill)
+                    AnimatedEntrance(key = "PracticeScreens_434") {
+                        val skills = listOf(Skill.GRAMMAR, Skill.VOCABULARY, Skill.PHRASES, Skill.READING, Skill.LISTENING, Skill.MIXED)
+                        MultiSelectChipRow(items = skills, selected = builder.selectedSkills, label = { if (ui.isAmharicUi) it.labelAm else it.labelEn }, onToggle = vm::toggleSkill)
+                    }
                 }
                 item { SectionHeader(tr("CEFR levels", "የCEFR ደረጃዎች"), "የCEFR ደረጃዎች") }
                 item { MultiSelectChipRow(items = CefrLevel.entries, selected = builder.selectedLevels, label = { it.shortLabel }, onToggle = vm::toggleLevel) }
                 item { SectionHeader(tr("Length: ${builder.questionCount} questions", "ብዛት፦ ${builder.questionCount} ጥያቄ"), "ብዛት") }
                 item {
-                    ChipSelectorRow(items = listOf(5, 10, 15, 20), selected = builder.questionCount, label = { "$it" }, onSelect = { n -> n?.let(vm::setCount) })
+                    AnimatedEntrance(key = "PracticeScreens_441") {
+                        ChipSelectorRow(items = listOf(5, 10, 15, 20), selected = builder.questionCount, label = { "$it" }, onSelect = { n -> n?.let(vm::setCount) })
+                    }
                 }
                 item {
-                    ColorfulChunkyButton(
-                        text = tr("Start custom quiz", "ጀምር"),
-                        onClick = vm::startCustom,
-                        tone = VibrantTone.GREEN,
-                        icon = AcademyBoldIcons.Play,
-                        modifier = Modifier.fillMaxWidth(),
-                        testTag = "quiz_start_custom"
-                    )
+                    AnimatedEntrance(key = "PracticeScreens_444") {
+                        ColorfulChunkyButton(
+                            text = tr("Start custom quiz", "ጀምር"),
+                            onClick = vm::startCustom,
+                            tone = VibrantTone.GREEN,
+                            icon = AcademyBoldIcons.Play,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "quiz_start_custom"
+                        )
+                    }
                 }
             }
             return@Scaffold
@@ -457,18 +479,20 @@ fun PracticeQuizScreen(
         if (s.finished) {
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    QuizResultCard(
-                        title = s.title, correct = s.correctCount, total = s.questions.size, xpEarned = s.xpEarned,
-                        onPrimary = onBack,
-                        secondaryLabel = if (s.kind == QuizSessionKind.CUSTOM) tr("New custom quiz", "አዲስ ብጁ ፈተና") else tr("Play again", "እንደገና"),
-                        onSecondary = {
-                            when (s.kind) {
-                                QuizSessionKind.CUSTOM -> vm.resetToBuilder()
-                                QuizSessionKind.DAILY -> vm.startDaily()
-                                QuizSessionKind.WEAKNESS -> vm.startWeakness()
+                    AnimatedEntrance(key = "PracticeScreens_459") {
+                        QuizResultCard(
+                            title = s.title, correct = s.correctCount, total = s.questions.size, xpEarned = s.xpEarned,
+                            onPrimary = onBack,
+                            secondaryLabel = if (s.kind == QuizSessionKind.CUSTOM) tr("New custom quiz", "አዲስ ብጁ ፈተና") else tr("Play again", "እንደገና"),
+                            onSecondary = {
+                                when (s.kind) {
+                                    QuizSessionKind.CUSTOM -> vm.resetToBuilder()
+                                    QuizSessionKind.DAILY -> vm.startDaily()
+                                    QuizSessionKind.WEAKNESS -> vm.startWeakness()
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
                 items(s.questions.size, key = { s.questions[it].id }) { i ->
                     val q = s.questions[i]
@@ -486,13 +510,15 @@ fun PracticeQuizScreen(
             contentPadding = PaddingValues(16.dp)
         ) {
             item {
-                QuestionCard(
-                    question = q, index = s.index, total = s.questions.size,
-                    selectedAnswer = s.answers[q.id],
-                    onAnswer = { ans -> vm.answer(q, ans) },
-                    revealFeedback = true,
-                    onSpeakContext = { vm.playAssetOrText(null, it) }
-                )
+                AnimatedEntrance(key = "PracticeScreens_488") {
+                    QuestionCard(
+                        question = q, index = s.index, total = s.questions.size,
+                        selectedAnswer = s.answers[q.id],
+                        onAnswer = { ans -> vm.answer(q, ans) },
+                        revealFeedback = true,
+                        onSpeakContext = { vm.playAssetOrText(null, it) }
+                    )
+                }
             }
         }
     }

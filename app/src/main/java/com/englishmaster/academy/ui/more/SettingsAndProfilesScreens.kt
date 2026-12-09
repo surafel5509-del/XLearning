@@ -84,166 +84,176 @@ fun SettingsScreen(
         ) {
             item { SectionHeader(tr("Appearance & language", "መልክ እና ቋንቋ"), "መልክ እና ቋንቋ") }
             item {
-                SettingsGroup {
-                    Text(tr("Appearance mode", "የመልክ ሁነታ"), style = MaterialTheme.typography.labelLarge)
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        ThemeMode.entries.forEachIndexed { index, mode ->
-                            val label = when (mode) {
-                                ThemeMode.SYSTEM -> tr("System", "ስርዓት")
-                                ThemeMode.LIGHT -> tr("Light", "ብርሃን")
-                                ThemeMode.DARK -> tr("Dark", "ጨለማ")
-                            }
-                            SegmentedButton(
-                                selected = p.themeMode == mode,
-                                onClick = { vm.setTheme(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = ThemeMode.entries.size),
-                                modifier = Modifier.testTag("theme_mode_${mode.name}"),
-                                icon = {
-                                    Icon(
-                                        when (mode) {
-                                            ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
-                                            ThemeMode.LIGHT -> Icons.Default.LightMode
-                                            ThemeMode.DARK -> Icons.Default.DarkMode
-                                        },
-                                        contentDescription = null, modifier = Modifier.size(16.dp)
-                                    )
+                AnimatedEntrance(key = "SettingsAndProfilesScreens_86") {
+                    SettingsGroup {
+                        Text(tr("Appearance mode", "የመልክ ሁነታ"), style = MaterialTheme.typography.labelLarge)
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            ThemeMode.entries.forEachIndexed { index, mode ->
+                                val label = when (mode) {
+                                    ThemeMode.SYSTEM -> tr("System", "ስርዓት")
+                                    ThemeMode.LIGHT -> tr("Light", "ብርሃን")
+                                    ThemeMode.DARK -> tr("Dark", "ጨለማ")
                                 }
-                            ) { Text(label, maxLines = 1) }
+                                SegmentedButton(
+                                    selected = p.themeMode == mode,
+                                    onClick = { vm.setTheme(mode) },
+                                    shape = SegmentedButtonDefaults.itemShape(index = index, count = ThemeMode.entries.size),
+                                    modifier = Modifier.testTag("theme_mode_${mode.name}"),
+                                    icon = {
+                                        Icon(
+                                            when (mode) {
+                                                ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
+                                                ThemeMode.LIGHT -> Icons.Default.LightMode
+                                                ThemeMode.DARK -> Icons.Default.DarkMode
+                                            },
+                                            contentDescription = null, modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                ) { Text(label, maxLines = 1) }
+                            }
                         }
-                    }
-                    val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    if (dynamicAvailable) {
-                        SettingSwitch(
-                            tr("Material You dynamic colors", "የAndroid ተለዋዋጭ ቀለሞች"),
-                            p.dynamicColor, vm::setDynamicColor,
-                            modifier = Modifier.testTag("dynamic_color_switch")
-                        )
-                    }
-                    SettingSwitch(
-                        tr("Reduce motion & celebrations", "እንቅስቃሴ እና ምስጋና ቀንስ"),
-                        p.reduceMotion, vm::setReduceMotion,
-                        modifier = Modifier.testTag("reduce_motion_switch")
-                    )
-                    val paletteEnabled = !dynamicAvailable || !p.dynamicColor
-                    Text(
-                        tr("Color theme", "የቀለም ገጽታ"),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (paletteEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    AppThemePalette.entries.forEach { palette ->
-                        val selected = p.themePalette == palette && paletteEnabled
-                        Surface(
-                            onClick = { if (paletteEnabled) vm.setThemePalette(palette) },
-                            modifier = Modifier.fillMaxWidth().testTag("palette_${palette.name}"),
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                                else MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = androidx.compose.foundation.BorderStroke(
-                                if (selected) 1.6.dp else 1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                        val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                        if (dynamicAvailable) {
+                            SettingSwitch(
+                                tr("Material You dynamic colors", "የAndroid ተለዋዋጭ ቀለሞች"),
+                                p.dynamicColor, vm::setDynamicColor,
+                                modifier = Modifier.testTag("dynamic_color_switch")
                             )
-                        ) {
-                            Row(
-                                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        }
+                        SettingSwitch(
+                            tr("Reduce motion & celebrations", "እንቅስቃሴ እና ምስጋና ቀንስ"),
+                            p.reduceMotion, vm::setReduceMotion,
+                            modifier = Modifier.testTag("reduce_motion_switch")
+                        )
+                        val paletteEnabled = !dynamicAvailable || !p.dynamicColor
+                        Text(
+                            tr("Color theme", "የቀለም ገጽታ"),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (paletteEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        AppThemePalette.entries.forEach { palette ->
+                            val selected = p.themePalette == palette && paletteEnabled
+                            Surface(
+                                onClick = { if (paletteEnabled) vm.setThemePalette(palette) },
+                                modifier = Modifier.fillMaxWidth().testTag("palette_${palette.name}"),
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                    else MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    if (selected) 1.6.dp else 1.dp,
+                                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                )
                             ) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    paletteSwatches(palette).forEach { swatch ->
-                                        Box(
-                                            Modifier.size(16.dp).clip(CircleShape).background(swatch)
+                                Row(
+                                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        paletteSwatches(palette).forEach { swatch ->
+                                            Box(
+                                                Modifier.size(16.dp).clip(CircleShape).background(swatch)
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        if (LocalAcademyUi.current.isAmharicUi) palette.labelAm else palette.labelEn,
+                                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.weight(1f),
+                                        color = if (paletteEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (selected) {
+                                        Icon(
+                                            Icons.Default.CheckCircle, contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 }
-                                Text(
-                                    if (LocalAcademyUi.current.isAmharicUi) palette.labelAm else palette.labelEn,
-                                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.weight(1f),
-                                    color = if (paletteEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (selected) {
-                                    Icon(
-                                        Icons.Default.CheckCircle, contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)
-                                    )
-                                }
                             }
                         }
+                        Text(tr("UI language", "የቅንብሮች ቋንቋ"), style = MaterialTheme.typography.labelLarge)
+                        ChipSelectorRow(UiLanguage.entries, p.uiLanguage, { it.nativeLabel }, { l -> l?.let(vm::setLanguage) })
+                        Text(tr("Explanations mode", "የማብራሪያ ዘዴ"), style = MaterialTheme.typography.labelLarge)
+                        ChipSelectorRow(LearningMode.entries, p.learningMode, { it.labelEn }, { m -> m?.let(vm::setLearningMode) })
+                        Text(tr("Text size: ${(p.textScale * 100).toInt()}%", "የፊደል መጠን፦ ${(p.textScale * 100).toInt()}%"), style = MaterialTheme.typography.labelLarge)
+                        Slider(value = p.textScale, onValueChange = vm::setTextScale, valueRange = 0.85f..1.4f, steps = 10)
                     }
-                    Text(tr("UI language", "የቅንብሮች ቋንቋ"), style = MaterialTheme.typography.labelLarge)
-                    ChipSelectorRow(UiLanguage.entries, p.uiLanguage, { it.nativeLabel }, { l -> l?.let(vm::setLanguage) })
-                    Text(tr("Explanations mode", "የማብራሪያ ዘዴ"), style = MaterialTheme.typography.labelLarge)
-                    ChipSelectorRow(LearningMode.entries, p.learningMode, { it.labelEn }, { m -> m?.let(vm::setLearningMode) })
-                    Text(tr("Text size: ${(p.textScale * 100).toInt()}%", "የፊደል መጠን፦ ${(p.textScale * 100).toInt()}%"), style = MaterialTheme.typography.labelLarge)
-                    Slider(value = p.textScale, onValueChange = vm::setTextScale, valueRange = 0.85f..1.4f, steps = 10)
                 }
             }
 
             item { SectionHeader(tr("Audio & pronunciation", "ድምፅ እና አጠራር"), "ድምፅ") }
             item {
-                SettingsGroup {
-                    Text(tr("Preferred accent", "የተመረጠ አጠራር"), style = MaterialTheme.typography.labelLarge)
-                    ChipSelectorRow(Accent.entries, p.accent, { it.labelEn }, { a -> a?.let(vm::setAccent) })
-                    Text(tr("Fallback TTS speed: ${"%.2f".format(p.ttsSpeechRate)}×", "የTTS ፍጥነት፦ ${"%.2f".format(p.ttsSpeechRate)}×"), style = MaterialTheme.typography.labelLarge)
-                    Slider(value = p.ttsSpeechRate, onValueChange = vm::setTtsRate, valueRange = 0.6f..1.3f, steps = 6)
-                    Text(tr("Applies to device TTS for words/text without a bundled Piper MP3. Listening player speed is controlled in the player.", "ለPiper MP3 የሌላቸው ቃላት በስልክ TTS ላይ ይሠራል።"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = vm::testVoice) { Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Test voice", "ድምፅ ፈትሽ")) }
-                        OutlinedButton(onClick = { runCatching { ctx.startActivity(vm.ttsSettingsIntent()) }.onFailure { vm.notifyUser("Open Android Settings → Accessibility → Text-to-speech output") } }) {
-                            Text(tr("Offline TTS voices", "የTTS ድምፆች"))
+                AnimatedEntrance(key = "SettingsAndProfilesScreens_183") {
+                    SettingsGroup {
+                        Text(tr("Preferred accent", "የተመረጠ አጠራር"), style = MaterialTheme.typography.labelLarge)
+                        ChipSelectorRow(Accent.entries, p.accent, { it.labelEn }, { a -> a?.let(vm::setAccent) })
+                        Text(tr("Fallback TTS speed: ${"%.2f".format(p.ttsSpeechRate)}×", "የTTS ፍጥነት፦ ${"%.2f".format(p.ttsSpeechRate)}×"), style = MaterialTheme.typography.labelLarge)
+                        Slider(value = p.ttsSpeechRate, onValueChange = vm::setTtsRate, valueRange = 0.6f..1.3f, steps = 6)
+                        Text(tr("Applies to device TTS for words/text without a bundled Piper MP3. Listening player speed is controlled in the player.", "ለPiper MP3 የሌላቸው ቃላት በስልክ TTS ላይ ይሠራል።"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = vm::testVoice) { Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Test voice", "ድምፅ ፈትሽ")) }
+                            OutlinedButton(onClick = { runCatching { ctx.startActivity(vm.ttsSettingsIntent()) }.onFailure { vm.notifyUser("Open Android Settings → Accessibility → Text-to-speech output") } }) {
+                                Text(tr("Offline TTS voices", "የTTS ድምፆች"))
+                            }
                         }
+                        SettingSwitch(tr("Auto-play word audio", "የቃላት ድምፅ በራስ-ሰር"), p.autoPlayAudio, vm::setAutoPlay)
+                        SettingSwitch(tr("Interface sound effects", "የቅንብሮች ድምፆች"), p.soundEffectsEnabled, vm::setSoundEffects)
                     }
-                    SettingSwitch(tr("Auto-play word audio", "የቃላት ድምፅ በራስ-ሰር"), p.autoPlayAudio, vm::setAutoPlay)
-                    SettingSwitch(tr("Interface sound effects", "የቅንብሮች ድምፆች"), p.soundEffectsEnabled, vm::setSoundEffects)
                 }
             }
 
             if (prof != null) {
                 item { SectionHeader(tr("Learning goals (${prof.displayName})", "የትምህርት ግቦች"), "ግቦች") }
                 item {
-                    SettingsGroup {
-                        Text(tr("Current CEFR level", "የአሁን CEFR ደረጃ"), style = MaterialTheme.typography.labelLarge)
-                        ChipSelectorRow(CefrLevel.entries, prof.currentLevel, { it.shortLabel }, { l -> l?.let(vm::updateLevel) })
-                        OutlinedButton(onClick = onPlacement) { Icon(Icons.Default.Speed, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Retake placement test", "የደረጃ ፈተና ድጋሜ")) }
-                        Text(tr("Target level", "ዒላማ ደረጃ"), style = MaterialTheme.typography.labelLarge)
-                        ChipSelectorRow(CefrLevel.entries.filter { it != CefrLevel.PRE_A1 }, prof.targetLevel, { it.shortLabel }, { l -> l?.let(vm::updateTargetLevel) })
-                        Text(tr("Daily study goal: ${goalMinutes.toInt()} min (~${goalMinutes.toInt() * 3} XP)", "ዕለታዊ ግብ፦ ${goalMinutes.toInt()} ደቂቃ"), style = MaterialTheme.typography.labelLarge)
-                        Slider(value = goalMinutes, onValueChange = { goalMinutes = it }, onValueChangeFinished = { vm.updateGoals(goalMinutes.toInt(), goalMinutes.toInt() * 3) }, valueRange = 5f..90f, steps = 16)
+                    AnimatedEntrance(key = "SettingsAndProfilesScreens_203") {
+                        SettingsGroup {
+                            Text(tr("Current CEFR level", "የአሁን CEFR ደረጃ"), style = MaterialTheme.typography.labelLarge)
+                            ChipSelectorRow(CefrLevel.entries, prof.currentLevel, { it.shortLabel }, { l -> l?.let(vm::updateLevel) })
+                            OutlinedButton(onClick = onPlacement) { Icon(Icons.Default.Speed, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Retake placement test", "የደረጃ ፈተና ድጋሜ")) }
+                            Text(tr("Target level", "ዒላማ ደረጃ"), style = MaterialTheme.typography.labelLarge)
+                            ChipSelectorRow(CefrLevel.entries.filter { it != CefrLevel.PRE_A1 }, prof.targetLevel, { it.shortLabel }, { l -> l?.let(vm::updateTargetLevel) })
+                            Text(tr("Daily study goal: ${goalMinutes.toInt()} min (~${goalMinutes.toInt() * 3} XP)", "ዕለታዊ ግብ፦ ${goalMinutes.toInt()} ደቂቃ"), style = MaterialTheme.typography.labelLarge)
+                            Slider(value = goalMinutes, onValueChange = { goalMinutes = it }, onValueChangeFinished = { vm.updateGoals(goalMinutes.toInt(), goalMinutes.toInt() * 3) }, valueRange = 5f..90f, steps = 16)
+                        }
                     }
                 }
             }
 
             item { SectionHeader(tr("Offline study reminders", "የጥናት ማሳሰቢያዎች"), "ማሳሰቢያዎች") }
             item {
-                SettingsGroup {
-                    SettingSwitch(
-                        tr("Daily study reminder (${String.format("%02d:%02d", p.reminderHour, p.reminderMinute)})", "የጥናት ማሳሰቢያ (${String.format("%02d:%02d", p.reminderHour, p.reminderMinute)})"),
-                        p.remindersEnabled, ::toggleReminders
-                    )
-                    OutlinedButton(onClick = { showTimePicker = true }) {
-                        Icon(Icons.Default.Schedule, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Change time", "ሰዓት ቀይር"))
-                    }
-                    Text(tr("Study days", "የጥናት ቀናት"), style = MaterialTheme.typography.labelLarge)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        DayOfWeek.values().forEach { day ->
-                            val bit = ReminderScheduler.bitFor(day)
-                            val on = (p.studyDaysMask and bit) != 0
-                            FilterChip(
-                                selected = on,
-                                onClick = { vm.setReminders(p.remindersEnabled, p.reminderHour, p.reminderMinute, p.studyDaysMask xor bit) },
-                                label = { Text(day.name.take(2)) }
-                            )
+                AnimatedEntrance(key = "SettingsAndProfilesScreens_217") {
+                    SettingsGroup {
+                        SettingSwitch(
+                            tr("Daily study reminder (${String.format("%02d:%02d", p.reminderHour, p.reminderMinute)})", "የጥናት ማሳሰቢያ (${String.format("%02d:%02d", p.reminderHour, p.reminderMinute)})"),
+                            p.remindersEnabled, ::toggleReminders
+                        )
+                        OutlinedButton(onClick = { showTimePicker = true }) {
+                            Icon(Icons.Default.Schedule, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Change time", "ሰዓት ቀይር"))
                         }
+                        Text(tr("Study days", "የጥናት ቀናት"), style = MaterialTheme.typography.labelLarge)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            DayOfWeek.values().forEach { day ->
+                                val bit = ReminderScheduler.bitFor(day)
+                                val on = (p.studyDaysMask and bit) != 0
+                                FilterChip(
+                                    selected = on,
+                                    onClick = { vm.setReminders(p.remindersEnabled, p.reminderHour, p.reminderMinute, p.studyDaysMask xor bit) },
+                                    label = { Text(day.name.take(2)) }
+                                )
+                            }
+                        }
+                        Text(tr("Scheduled locally with AlarmManager; survives reboot. Tapping a reminder opens your daily plan.", "በስልኩ ላይ ታቅዷል፤ ስልኩ ከተዘጋ ተከፍቶም ይቀጥላል።"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(tr("Scheduled locally with AlarmManager; survives reboot. Tapping a reminder opens your daily plan.", "በስልኩ ላይ ታቅዷል፤ ስልኩ ከተዘጋ ተከፍቶም ይቀጥላል።"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
             item { SectionHeader(tr("Data & profiles", "መረጃና መገለጫዎች"), "መረጃ") }
             item {
-                SettingsGroup {
-                    OutlinedButton(onClick = onProfiles, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.People, null); Spacer(Modifier.width(8.dp)); Text(tr("Manage learner profiles", "መገለጫዎችን አስተዳድር")) }
-                    OutlinedButton(onClick = onBackup, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Backup, null); Spacer(Modifier.width(8.dp)); Text(tr("Backup & restore progress", "ምትኬ እና መመለስ")) }
+                AnimatedEntrance(key = "SettingsAndProfilesScreens_243") {
+                    SettingsGroup {
+                        OutlinedButton(onClick = onProfiles, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.People, null); Spacer(Modifier.width(8.dp)); Text(tr("Manage learner profiles", "መገለጫዎችን አስተዳድር")) }
+                        OutlinedButton(onClick = onBackup, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Backup, null); Spacer(Modifier.width(8.dp)); Text(tr("Backup & restore progress", "ምትኬ እና መመለስ")) }
+                    }
                 }
             }
         }

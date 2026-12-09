@@ -69,15 +69,17 @@ fun GrammarListScreen(
             ) {
                 if (state.showGlossary) {
                     item {
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f))) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(tr("Grammar terms glossary (EN ↔ AM)", "የሰዋሰው ቃላት መዝገብ (EN ↔ AM)"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                state.glossary.forEach { g ->
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text("${g.termEn} — ${g.termAm}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                        BilingualBlock(g.definitionEn, g.definitionAm, enStyle = MaterialTheme.typography.bodySmall, amStyle = MaterialTheme.typography.bodySmall)
-                                        if (g.exampleEn.isNotBlank()) Text("e.g. ${g.exampleEn}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                                        HorizontalDivider(Modifier.padding(top = 6.dp))
+                        AnimatedEntrance(key = "GrammarScreens_71") {
+                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f))) {
+                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(tr("Grammar terms glossary (EN ↔ AM)", "የሰዋሰው ቃላት መዝገብ (EN ↔ AM)"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    state.glossary.forEach { g ->
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text("${g.termEn} — ${g.termAm}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                            BilingualBlock(g.definitionEn, g.definitionAm, enStyle = MaterialTheme.typography.bodySmall, amStyle = MaterialTheme.typography.bodySmall)
+                                            if (g.exampleEn.isNotBlank()) Text("e.g. ${g.exampleEn}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                            HorizontalDivider(Modifier.padding(top = 6.dp))
+                                        }
                                     }
                                 }
                             }
@@ -153,9 +155,11 @@ fun GrammarDetailScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                BilingualBlock(t.titleEn, t.titleAm, enStyle = MaterialTheme.typography.headlineSmall, enWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                BilingualBlock(t.summaryEn, t.summaryAm)
+                AnimatedEntrance(key = "GrammarScreens_155") {
+                    BilingualBlock(t.titleEn, t.titleAm, enStyle = MaterialTheme.typography.headlineSmall, enWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    BilingualBlock(t.summaryEn, t.summaryAm)
+                }
             }
 
             items(t.sections) { sec ->
@@ -170,10 +174,12 @@ fun GrammarDetailScreen(
 
             if (t.explanationAm.isNotBlank() && ui.showAmharic) {
                 item {
-                    Surface(color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f), shape = RoundedCornerShape(12.dp)) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(tr("Amharic explanation & transfer guide", "በአማርኛ ማብራሪያ እና የስህተት መከላከያ"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Text(t.explanationAm, style = MaterialTheme.typography.bodyMedium)
+                    AnimatedEntrance(key = "GrammarScreens_172") {
+                        Surface(color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f), shape = RoundedCornerShape(12.dp)) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(tr("Amharic explanation & transfer guide", "በአማርኛ ማብራሪያ እና የስህተት መከላከያ"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(t.explanationAm, style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
                 }
@@ -210,16 +216,18 @@ fun GrammarDetailScreen(
             if (t.commonMistakes.isNotEmpty()) {
                 item { SectionHeader(tr("Common mistakes (Amharic transfer)", "ተልሳሳ ስህተቶች"), "ተልሳሳ ስህተቶች") }
                 item {
-                    val gArt = rememberIllustrationSnapshot()
-                    CharacterCoachCard(
-                        mascot = gArt.mascot("grammar_${t.id}"),
-                        titleEn = "Spot the Amharic-transfer trap",
-                        titleAm = "ከአማርኛ የሚመጣ ስህተት",
-                        messageEn = "Compare each ✗ pattern with the ✓ natural English sentence before starting the practice below.",
-                        messageAm = "ከልምምዱ በፊት የ✗ ስህተቱን ከ✓ ትክክለኛው ዓረፍተ ነገር ጋር ያነጻጽሩ።",
-                        tone = CoachTone.THINK,
-                        compact = true
-                    )
+                    AnimatedEntrance(key = "GrammarScreens_212") {
+                        val gArt = rememberIllustrationSnapshot()
+                        CharacterCoachCard(
+                            mascot = gArt.mascot("grammar_${t.id}"),
+                            titleEn = "Spot the Amharic-transfer trap",
+                            titleAm = "ከአማርኛ የሚመጣ ስህተት",
+                            messageEn = "Compare each ✗ pattern with the ✓ natural English sentence before starting the practice below.",
+                            messageAm = "ከልምምዱ በፊት የ✗ ስህተቱን ከ✓ ትክክለኛው ዓረፍተ ነገር ጋር ያነጻጽሩ።",
+                            tone = CoachTone.THINK,
+                            compact = true
+                        )
+                    }
                 }
                 items(t.commonMistakes) { m ->
                     Card(
@@ -261,11 +269,13 @@ fun GrammarDetailScreen(
             }
             if (state.finished) {
                 item {
-                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
-                        Text(
-                            tr("Logged: ${state.correct}/${state.questions.size} correct. Unresolved misses are saved in your Mistake Notebook.", "ተመዝግቧል፦ ${state.correct}/${state.questions.size} ትክክል። የተሳሳቷቸው በስህተት ማስታወሻ ውስጥ ተቀምጠዋል።"),
-                            modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium
-                        )
+                    AnimatedEntrance(key = "GrammarScreens_263") {
+                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
+                            Text(
+                                tr("Logged: ${state.correct}/${state.questions.size} correct. Unresolved misses are saved in your Mistake Notebook.", "ተመዝግቧል፦ ${state.correct}/${state.questions.size} ትክክል። የተሳሳቷቸው በስህተት ማስታወሻ ውስጥ ተቀምጠዋል።"),
+                                modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
                 }
             }

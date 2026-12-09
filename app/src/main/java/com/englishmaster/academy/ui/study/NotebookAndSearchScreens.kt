@@ -89,10 +89,12 @@ fun NotebookScreen(
                 when (s.tab) {
                     0 -> {
                         item {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(selected = s.showResolved, onClick = vm::toggleResolved, label = { Text(tr("Include resolved", "የተፈቱንም ጨምር")) })
-                                Spacer(Modifier.weight(1f))
-                                TextButton(onClick = onWeaknessQuiz) { Text(tr("Practice weak areas", "ልምምድ")) }
+                            AnimatedEntrance(key = "NotebookAndSearchScreens_91") {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(selected = s.showResolved, onClick = vm::toggleResolved, label = { Text(tr("Include resolved", "የተፈቱንም ጨምር")) })
+                                    Spacer(Modifier.weight(1f))
+                                    TextButton(onClick = onWeaknessQuiz) { Text(tr("Practice weak areas", "ልምምድ")) }
+                                }
                             }
                         }
                         val list = s.mistakes.filter { (s.showResolved || !it.resolved) && (q.isBlank() || it.promptText.contains(q, true) || it.topicTag.contains(q, true) || it.correctAnswer.contains(q, true)) }
@@ -192,7 +194,9 @@ fun NotebookScreen(
 
                     3 -> {
                         item {
-                            ChipSelectorRow(BookmarkType.entries, s.bookmarkFilter, { it.labelEn }, vm::setBookmarkFilter, allLabel = tr("All", "ሁሉም"))
+                            AnimatedEntrance(key = "NotebookAndSearchScreens_194") {
+                                ChipSelectorRow(BookmarkType.entries, s.bookmarkFilter, { it.labelEn }, vm::setBookmarkFilter, allLabel = tr("All", "ሁሉም"))
+                            }
                         }
                         val list = s.bookmarks.filter { q.isBlank() || it.title.contains(q, true) || it.subtitle.contains(q, true) }
                         if (list.isEmpty()) {

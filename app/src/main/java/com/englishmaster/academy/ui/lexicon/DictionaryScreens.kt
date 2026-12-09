@@ -122,11 +122,13 @@ fun DictionaryScreen(
             ) {
                 if (!state.loading && state.results.isEmpty()) {
                     item {
-                        EmptyStateCard(
-                            tr("No words match", "የሚዛመድ ቃል አልተገኘም"),
-                            tr("Try a shorter spelling, clear filters, or search a base form (e.g. 'run' instead of 'running').", "አጭር ፊደል ይሞክሩ፣ ማጣሪያዎችን ያጽዱ ወይም መሠረታዊ ቃል ይፈልጉ።"),
-                            icon = Icons.Default.ManageSearch
-                        )
+                        AnimatedEntrance(key = "DictionaryScreens_124") {
+                            EmptyStateCard(
+                                tr("No words match", "የሚዛመድ ቃል አልተገኘም"),
+                                tr("Try a shorter spelling, clear filters, or search a base form (e.g. 'run' instead of 'running').", "አጭር ፊደል ይሞክሩ፣ ማጣሪያዎችን ያጽዱ ወይም መሠረታዊ ቃል ይፈልጉ።"),
+                                icon = Icons.Default.ManageSearch
+                            )
+                        }
                     }
                 }
                 items(state.results, key = { it.id }) { w -> VocabListRow(w, ui.showAmharic, onPlay = { vm.play(w) }, onClick = { onOpenWord(w.id) }) }

@@ -170,67 +170,73 @@ fun FocusSessionScreen(
             ) {
                 if (s.finished) {
                     item {
-                        AcademyHeroCard {
-                            OverlineLabel(
-                                tr("SESSION SUMMARY", "የክፍለ ጊዜ ማጠቃለያ"),
-                                color = brand.onHeroMuted
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        if (prog.allComplete) tr("Today's plan complete!", "የዛሬው እቅድ ተጠናቅቋል!")
-                                        else tr("Great focus block!", "ጥሩ የትኩረት ጊዜ!"),
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = brand.onHero
-                                    )
-                                    Text(
-                                        tr(
-                                            "${s.completedThisSession.size} tasks checked this session · ${formatClock(s.elapsedSeconds)} focused",
-                                            "በዚህ ክፍለ ጊዜ ${s.completedThisSession.size} ተግባራት · ${formatClock(s.elapsedSeconds)} ትኩረት"
-                                        ),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = brand.onHeroMuted
+                        AnimatedEntrance(key = "FocusSessionScreen_172") {
+                            AcademyHeroCard {
+                                OverlineLabel(
+                                    tr("SESSION SUMMARY", "የክፍለ ጊዜ ማጠቃለያ"),
+                                    color = brand.onHeroMuted
+                                )
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            if (prog.allComplete) tr("Today's plan complete!", "የዛሬው እቅድ ተጠናቅቋል!")
+                                            else tr("Great focus block!", "ጥሩ የትኩረት ጊዜ!"),
+                                            style = MaterialTheme.typography.headlineSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = brand.onHero
+                                        )
+                                        Text(
+                                            tr(
+                                                "${s.completedThisSession.size} tasks checked this session · ${formatClock(s.elapsedSeconds)} focused",
+                                                "በዚህ ክፍለ ጊዜ ${s.completedThisSession.size} ተግባራት · ${formatClock(s.elapsedSeconds)} ትኩረት"
+                                            ),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = brand.onHeroMuted
+                                        )
+                                    }
+                                    ProgressRing(
+                                        fraction = prog.taskFraction,
+                                        centerText = "${(prog.taskFraction * 100).toInt()}%",
+                                        caption = tr("plan", "እቅድ"),
+                                        size = 78.dp,
+                                        color = brand.heroHighlight,
+                                        trackColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f),
+                                        contentColor = brand.onHero,
+                                        captionColor = brand.onHeroMuted
                                     )
                                 }
-                                ProgressRing(
-                                    fraction = prog.taskFraction,
-                                    centerText = "${(prog.taskFraction * 100).toInt()}%",
-                                    caption = tr("plan", "እቅድ"),
-                                    size = 78.dp,
-                                    color = brand.heroHighlight,
-                                    trackColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f),
-                                    contentColor = brand.onHero,
-                                    captionColor = brand.onHeroMuted
-                                )
-                            }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                HeroPill(AcademyBoldIcons.Check, "${prog.completedTasks}/${prog.totalTasks} ${tr("tasks", "ተግባራት")}")
-                                HeroPill(AcademyBoldIcons.Clock, "${prog.completedMinutes}/${prog.targetMinutes}m", iconTint = brand.onHero)
-                                HeroPill(AcademyBoldIcons.Bolt, tr("${s.todayXp}/${s.dailyXpGoal} XP today", "ዛሬ ${s.todayXp}/${s.dailyXpGoal} XP"))
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    HeroPill(AcademyBoldIcons.Check, "${prog.completedTasks}/${prog.totalTasks} ${tr("tasks", "ተግባራት")}")
+                                    HeroPill(AcademyBoldIcons.Clock, "${prog.completedMinutes}/${prog.targetMinutes}m", iconTint = brand.onHero)
+                                    HeroPill(AcademyBoldIcons.Bolt, tr("${s.todayXp}/${s.dailyXpGoal} XP today", "ዛሬ ${s.todayXp}/${s.dailyXpGoal} XP"))
+                                }
                             }
                         }
                     }
                     if (s.todayXp < s.dailyXpGoal && prog.allComplete) {
                         item {
-                            StatusBanner(
-                                icon = Icons.Default.TrackChanges,
-                                title = tr("Keep your daily XP goal moving", "የዕለት XP ግብዎን ይቀጥሉ"),
-                                body = tr(
-                                    "Plan check-offs organize study; XP comes from finished lessons, reviews, quizzes and games. Try the 10-question Daily Challenge next.",
-                                    "የእቅድ ምልክቶች ጥናትን ያደራጃሉ፤ XP ከተጠናቀቁ ትምህርቶች፣ ድግግሞሾችና ፈተናዎች ይገኛል። የዕለቱን ፈተና ይሞክሩ።"
-                                ),
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                actionLabel = tr("Play", "ጫወት"),
-                                onAction = onOpenDaily
-                            )
+                            AnimatedEntrance(key = "FocusSessionScreen_215") {
+                                StatusBanner(
+                                    icon = Icons.Default.TrackChanges,
+                                    title = tr("Keep your daily XP goal moving", "የዕለት XP ግብዎን ይቀጥሉ"),
+                                    body = tr(
+                                        "Plan check-offs organize study; XP comes from finished lessons, reviews, quizzes and games. Try the 10-question Daily Challenge next.",
+                                        "የእቅድ ምልክቶች ጥናትን ያደራጃሉ፤ XP ከተጠናቀቁ ትምህርቶች፣ ድግግሞሾችና ፈተናዎች ይገኛል። የዕለቱን ፈተና ይሞክሩ።"
+                                    ),
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    actionLabel = tr("Play", "ጫወት"),
+                                    onAction = onOpenDaily
+                                )
+                            }
                         }
                     }
                     item {
-                        SectionHeader(
-                            tr("Plan breakdown", "የእቅድ ዝርዝር"), "የእቅድ ዝርዝር",
-                            countText = "${prog.completedTasks}/${prog.totalTasks}"
-                        )
+                        AnimatedEntrance(key = "FocusSessionScreen_229") {
+                            SectionHeader(
+                                tr("Plan breakdown", "የእቅድ ዝርዝር"), "የእቅድ ዝርዝር",
+                                countText = "${prog.completedTasks}/${prog.totalTasks}"
+                            )
+                        }
                     }
                     itemsIndexed(s.tasks, key = { _, t -> t.id }) { idx, t ->
                         FocusQueueRow(
@@ -243,117 +249,125 @@ fun FocusSessionScreen(
                     }
                 } else {
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SegmentedSteps(
-                                total = s.tasks.size,
-                                activeIndex = s.currentIndex,
-                                completedIndices = s.tasks.mapIndexedNotNull { i, t -> if (t.completed) i else null }.toSet()
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    tr("Step ${s.currentIndex + 1} of ${s.tasks.size}", "ደረጃ ${s.currentIndex + 1} ከ${s.tasks.size}"),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
+                        AnimatedEntrance(key = "FocusSessionScreen_245") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SegmentedSteps(
+                                    total = s.tasks.size,
+                                    activeIndex = s.currentIndex,
+                                    completedIndices = s.tasks.mapIndexedNotNull { i, t -> if (t.completed) i else null }.toSet()
                                 )
-                                if (!s.started || !s.running) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        tr("Step ${s.currentIndex + 1} of ${s.tasks.size}", "ደረጃ ${s.currentIndex + 1} ከ${s.tasks.size}"),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (!s.started || !s.running) {
+                                        InfoPill(
+                                            if (!s.started) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                            if (!s.started) tr("Ready", "ዝግጁ") else tr("Paused", "ተቆምቷል"),
+                                            tint = MaterialTheme.colorScheme.tertiary
+                                        )
+                                    }
                                     InfoPill(
-                                        if (!s.started) Icons.Default.PlayArrow else Icons.Default.Pause,
-                                        if (!s.started) tr("Ready", "ዝግጁ") else tr("Paused", "ተቆምቷል"),
-                                        tint = MaterialTheme.colorScheme.tertiary
+                                        Icons.Default.Timer,
+                                        formatClock(s.elapsedSeconds),
+                                        tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
-                                InfoPill(
-                                    Icons.Default.Timer,
-                                    formatClock(s.elapsedSeconds),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
                             }
                         }
                     }
 
                     item {
-                        AcademyCard(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                            contentPadding = PaddingValues(18.dp)
-                        ) {
-                            val activeTone = focusQueueTones[Math.floorMod(s.currentIndex, focusQueueTones.size)]
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                VibrantIconBadge(task.type.taskIcon(), activeTone, size = 50.dp, filled = task.completed)
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    OverlineLabel(tr(task.type.labelEn, task.type.labelAm))
+                        AnimatedEntrance(key = "FocusSessionScreen_275") {
+                            AcademyCard(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                contentPadding = PaddingValues(18.dp)
+                            ) {
+                                val activeTone = focusQueueTones[Math.floorMod(s.currentIndex, focusQueueTones.size)]
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    VibrantIconBadge(task.type.taskIcon(), activeTone, size = 50.dp, filled = task.completed)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        OverlineLabel(tr(task.type.labelEn, task.type.labelAm))
+                                        Text(
+                                            tr("~${task.estimatedMinutes} min · +${task.xpReward} XP planned", "~${task.estimatedMinutes} ደቂቃ · +${task.xpReward} XP"),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    if (task.completed) {
+                                        Icon(Icons.Default.CheckCircle, contentDescription = tr("Completed", "ተጠናቅቋል"), tint = brand.success)
+                                    }
+                                }
+                                Spacer(Modifier.height(14.dp))
+                                Text(
+                                    if (ui.isAmharicUi) task.titleAm.ifBlank { task.titleEn } else task.titleEn,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (ui.showAmharic && !ui.isAmharicUi && task.titleAm.isNotBlank() && task.titleAm != task.titleEn) {
+                                    Spacer(Modifier.height(4.dp))
                                     Text(
-                                        tr("~${task.estimatedMinutes} min · +${task.xpReward} XP planned", "~${task.estimatedMinutes} ደቂቃ · +${task.xpReward} XP"),
-                                        style = MaterialTheme.typography.labelMedium,
+                                        task.titleAm,
+                                        style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                if (task.completed) {
-                                    Icon(Icons.Default.CheckCircle, contentDescription = tr("Completed", "ተጠናቅቋል"), tint = brand.success)
+                                Spacer(Modifier.height(12.dp))
+                                val (hintEn, hintAm) = planTaskFocusHint(task.type)
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Icon(
+                                            Icons.Default.Lightbulb, contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            tr(hintEn, hintAm),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
                                 }
                             }
-                            Spacer(Modifier.height(14.dp))
-                            Text(
-                                if (ui.isAmharicUi) task.titleAm.ifBlank { task.titleEn } else task.titleEn,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            if (ui.showAmharic && !ui.isAmharicUi && task.titleAm.isNotBlank() && task.titleAm != task.titleEn) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    task.titleAm,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    }
+
+                    item {
+                        AnimatedEntrance(key = "FocusSessionScreen_332") {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                MetricTile(
+                                    title = tr("Plan left", "የቀረ"),
+                                    value = "${s.remainingCount}",
+                                    icon = Icons.Default.Checklist,
+                                    modifier = Modifier.weight(1f),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                MetricTile(
+                                    title = tr("Today's XP", "የዛሬ XP"),
+                                    value = "${s.todayXp}/${s.dailyXpGoal}",
+                                    icon = Icons.Default.Bolt,
+                                    modifier = Modifier.weight(1f),
+                                    tint = MaterialTheme.colorScheme.tertiary
                                 )
                             }
-                            Spacer(Modifier.height(12.dp))
-                            val (hintEn, hintAm) = planTaskFocusHint(task.type)
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Icon(
-                                        Icons.Default.Lightbulb, contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        tr(hintEn, hintAm),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
                         }
                     }
 
                     item {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            MetricTile(
-                                title = tr("Plan left", "የቀረ"),
-                                value = "${s.remainingCount}",
-                                icon = Icons.Default.Checklist,
-                                modifier = Modifier.weight(1f),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            MetricTile(
-                                title = tr("Today's XP", "የዛሬ XP"),
-                                value = "${s.todayXp}/${s.dailyXpGoal}",
-                                icon = Icons.Default.Bolt,
-                                modifier = Modifier.weight(1f),
-                                tint = MaterialTheme.colorScheme.tertiary
+                        AnimatedEntrance(key = "FocusSessionScreen_351") {
+                            SectionHeader(
+                                tr("Up next in your plan", "በእቅድዎ የሚቀጥሉ"), "በእቅድዎ የሚቀጥሉ",
+                                overlineEn = "QUEUE", overlineAm = "ተራ",
+                                countText = "${prog.completedTasks}/${prog.totalTasks}"
                             )
                         }
-                    }
-
-                    item {
-                        SectionHeader(
-                            tr("Up next in your plan", "በእቅድዎ የሚቀጥሉ"), "በእቅድዎ የሚቀጥሉ",
-                            overlineEn = "QUEUE", overlineAm = "ተራ",
-                            countText = "${prog.completedTasks}/${prog.totalTasks}"
-                        )
                     }
                     itemsIndexed(s.tasks, key = { _, t -> t.id }) { idx, t ->
                         FocusQueueRow(

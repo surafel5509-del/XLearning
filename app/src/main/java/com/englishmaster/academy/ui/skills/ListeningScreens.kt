@@ -152,47 +152,49 @@ fun ListeningDetailScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(l.titleEn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            InfoPill(Icons.Default.RecordVoiceOver, "${l.accent}", tint = MaterialTheme.colorScheme.primary)
-                        }
-                        val transportState = if (isThisTrack) pb else pb.copy(
-                            sourceKey = "asset:${l.audioPath}", isPlaying = false,
-                            positionMs = pos, durationMs = duration, speed = 1.0f
-                        )
-                        MiniAudioTransport(
-                            playback = transportState,
-                            onPlayPause = vm::playPause,
-                            onSeek = vm::seek,
-                            onSkipBy = vm::skipBy,
-                            onCycleSpeed = { vm.cycleSpeed() },
-                            speedLabel = "${if (isThisTrack) pb.speed else 1.0f}× speed"
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            FilterChip(
-                                selected = state.loopPointA != null,
-                                onClick = {
-                                    when {
-                                        state.loopPointA == null -> vm.setLoopA()
-                                        state.loopPointB == null -> vm.setLoopB()
-                                        else -> vm.clearLoop()
-                                    }
-                                },
-                                label = {
-                                    Text(
-                                        when {
-                                            state.loopPointA == null -> "A–B Loop"
-                                            state.loopPointB == null -> "Set B (${state.loopPointA!! / 1000}s)"
-                                            else -> "Looping ${state.loopPointA!! / 1000}–${state.loopPointB!! / 1000}s ✕"
-                                        }
-                                    )
-                                },
-                                leadingIcon = { Icon(Icons.Default.Repeat, null, Modifier.size(16.dp)) }
+                AnimatedEntrance(key = "ListeningScreens_154") {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(l.titleEn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                InfoPill(Icons.Default.RecordVoiceOver, "${l.accent}", tint = MaterialTheme.colorScheme.primary)
+                            }
+                            val transportState = if (isThisTrack) pb else pb.copy(
+                                sourceKey = "asset:${l.audioPath}", isPlaying = false,
+                                positionMs = pos, durationMs = duration, speed = 1.0f
                             )
-                            TextButton(onClick = vm::toggleTranscript) {
-                                Text(if (state.showTranscript) tr("Hide transcript", "ግላጭ ሰውር") else tr("Transcript", "ግላጭ"))
+                            MiniAudioTransport(
+                                playback = transportState,
+                                onPlayPause = vm::playPause,
+                                onSeek = vm::seek,
+                                onSkipBy = vm::skipBy,
+                                onCycleSpeed = { vm.cycleSpeed() },
+                                speedLabel = "${if (isThisTrack) pb.speed else 1.0f}× speed"
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                FilterChip(
+                                    selected = state.loopPointA != null,
+                                    onClick = {
+                                        when {
+                                            state.loopPointA == null -> vm.setLoopA()
+                                            state.loopPointB == null -> vm.setLoopB()
+                                            else -> vm.clearLoop()
+                                        }
+                                    },
+                                    label = {
+                                        Text(
+                                            when {
+                                                state.loopPointA == null -> "A–B Loop"
+                                                state.loopPointB == null -> "Set B (${state.loopPointA!! / 1000}s)"
+                                                else -> "Looping ${state.loopPointA!! / 1000}–${state.loopPointB!! / 1000}s ✕"
+                                            }
+                                        )
+                                    },
+                                    leadingIcon = { Icon(Icons.Default.Repeat, null, Modifier.size(16.dp)) }
+                                )
+                                TextButton(onClick = vm::toggleTranscript) {
+                                    Text(if (state.showTranscript) tr("Hide transcript", "ግላጭ ሰውር") else tr("Transcript", "ግላጭ"))
+                                }
                             }
                         }
                     }
@@ -223,11 +225,13 @@ fun ListeningDetailScreen(
             if (l.glossary.isNotEmpty()) {
                 item { SectionHeader(tr("Listening glossary", "የማዳመጥ ቃላት"), "የማዳመጥ ቃላት") }
                 item {
-                    Card {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            l.glossary.forEach { g ->
-                                BilingualBlock(g.en, g.am, enStyle = MaterialTheme.typography.bodyMedium, enWeight = FontWeight.SemiBold)
-                                if (g.noteEn.isNotBlank()) Text(g.noteEn, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    AnimatedEntrance(key = "ListeningScreens_225") {
+                        Card {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                l.glossary.forEach { g ->
+                                    BilingualBlock(g.en, g.am, enStyle = MaterialTheme.typography.bodyMedium, enWeight = FontWeight.SemiBold)
+                                    if (g.noteEn.isNotBlank()) Text(g.noteEn, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                         }
                     }
@@ -237,28 +241,30 @@ fun ListeningDetailScreen(
             if (l.dictationText.isNotBlank()) {
                 item { SectionHeader(tr("Dictation challenge (+5 bonus XP)", "ዲክቴሽን ተፈታኝ (+5 ተጨማሪ XP)"), "ዲክቴሽን") }
                 item {
-                    Card {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(tr("Listen to the target line and type exactly what you hear.", "ዒላማውን መስመር አዳምጥ እና የሰማኸውን ልክ ጻፍ።"), style = MaterialTheme.typography.bodySmall)
-                            OutlinedButton(onClick = vm::playDictation) {
-                                Icon(Icons.Default.PlayCircle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Play dictation line", "የዲክቴሽኑን መስመር አሰማ"))
-                            }
-                            OutlinedTextField(
-                                value = state.dictationInput, onValueChange = vm::setDictation,
-                                modifier = Modifier.fillMaxWidth(), minLines = 2,
-                                label = { Text(tr("Type what you hear…", "የሰማኸውን ጻፍ…")) },
-                                isError = state.dictationChecked && !vm.dictationMatches()
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = vm::checkDictation, enabled = state.dictationInput.isNotBlank()) { Text(tr("Check dictation", "ፈትሽ")) }
-                            }
-                            if (state.dictationChecked) {
-                                val ok = vm.dictationMatches()
-                                Text(
-                                    if (ok) "✓ Exact match!" else tr("Compare with: ${l.dictationText}", "ከዚህ ጋር አነጻጽር፦ ${l.dictationText}"),
-                                    color = if (ok) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.bodySmall
+                    AnimatedEntrance(key = "ListeningScreens_239") {
+                        Card {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(tr("Listen to the target line and type exactly what you hear.", "ዒላማውን መስመር አዳምጥ እና የሰማኸውን ልክ ጻፍ።"), style = MaterialTheme.typography.bodySmall)
+                                OutlinedButton(onClick = vm::playDictation) {
+                                    Icon(Icons.Default.PlayCircle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Play dictation line", "የዲክቴሽኑን መስመር አሰማ"))
+                                }
+                                OutlinedTextField(
+                                    value = state.dictationInput, onValueChange = vm::setDictation,
+                                    modifier = Modifier.fillMaxWidth(), minLines = 2,
+                                    label = { Text(tr("Type what you hear…", "የሰማኸውን ጻፍ…")) },
+                                    isError = state.dictationChecked && !vm.dictationMatches()
                                 )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = vm::checkDictation, enabled = state.dictationInput.isNotBlank()) { Text(tr("Check dictation", "ፈትሽ")) }
+                                }
+                                if (state.dictationChecked) {
+                                    val ok = vm.dictationMatches()
+                                    Text(
+                                        if (ok) "✓ Exact match!" else tr("Compare with: ${l.dictationText}", "ከዚህ ጋር አነጻጽር፦ ${l.dictationText}"),
+                                        color = if (ok) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
                             }
                         }
                     }

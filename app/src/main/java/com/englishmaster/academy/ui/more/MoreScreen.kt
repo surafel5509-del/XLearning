@@ -79,29 +79,31 @@ fun MoreScreen(
         ) {
             if (profile != null) {
                 item {
-                    AcademyCard(
-                        onClick = { onNavigate(routes.profiles) },
-                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                        contentPadding = PaddingValues(16.dp)
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            AvatarInitials(profile.displayName, size = 52.dp)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(profile.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
-                                Text(
-                                    tr("${profile.currentLevel.shortLabel} → ${profile.targetLevel.shortLabel} · ${formatMinutes(profile.totalStudySeconds)} studied",
-                                        "${profile.currentLevel.shortLabel} → ${profile.targetLevel.shortLabel} · ${formatMinutes(profile.totalStudySeconds)} ጥናት"),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                    AnimatedEntrance(key = "MoreScreen_81") {
+                        AcademyCard(
+                            onClick = { onNavigate(routes.profiles) },
+                            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                            contentPadding = PaddingValues(16.dp)
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                AvatarInitials(profile.displayName, size = 52.dp)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(profile.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text(
+                                        tr("${profile.currentLevel.shortLabel} → ${profile.targetLevel.shortLabel} · ${formatMinutes(profile.totalStudySeconds)} studied",
+                                            "${profile.currentLevel.shortLabel} → ${profile.targetLevel.shortLabel} · ${formatMinutes(profile.totalStudySeconds)} ጥናት"),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                TextButton(onClick = { onNavigate(routes.profiles) }) {
+                                    Text(tr("Switch", "ቀይር"), fontWeight = FontWeight.ExtraBold)
+                                }
                             }
-                            TextButton(onClick = { onNavigate(routes.profiles) }) {
-                                Text(tr("Switch", "ቀይር"), fontWeight = FontWeight.ExtraBold)
+                            Spacer(Modifier.height(12.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                XpPill(xp = profile.totalXp)
+                                StreakPill(days = profile.currentStreak)
                             }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            XpPill(xp = profile.totalXp)
-                            StreakPill(days = profile.currentStreak)
                         }
                     }
                 }
@@ -110,45 +112,47 @@ fun MoreScreen(
             groups.forEachIndexed { groupIdx, (header, links) ->
                 item(key = "header_$header") { SectionHeader(header, header) }
                 item(key = "group_$header") {
-                    AcademyCard(contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp)) {
-                        links.forEachIndexed { idx, l ->
-                            Surface(
-                                onClick = { onNavigate(l.route) },
-                                color = androidx.compose.ui.graphics.Color.Transparent,
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    AnimatedEntrance(key = "group_$header") {
+                        AcademyCard(contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp)) {
+                            links.forEachIndexed { idx, l ->
+                                Surface(
+                                    onClick = { onNavigate(l.route) },
+                                    color = androidx.compose.ui.graphics.Color.Transparent,
+                                    shape = RoundedCornerShape(12.dp)
                                 ) {
-                                    val rowTone = if (idx == 0) groupTones[groupIdx % groupTones.size]
-                                        else groupTones[(groupIdx + idx) % groupTones.size]
-                                    VibrantIconBadge(l.icon, rowTone, size = 38.dp, iconSize = 20.dp)
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(
-                                            if (ui.isAmharicUi) l.titleAm else l.titleEn,
-                                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold,
-                                            maxLines = 2
-                                        )
-                                        if (!ui.isAmharicUi) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        val rowTone = if (idx == 0) groupTones[groupIdx % groupTones.size]
+                                            else groupTones[(groupIdx + idx) % groupTones.size]
+                                        VibrantIconBadge(l.icon, rowTone, size = 38.dp, iconSize = 20.dp)
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(
-                                                l.subtitleEn, style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
+                                                if (ui.isAmharicUi) l.titleAm else l.titleEn,
+                                                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 2
                                             )
+                                            if (!ui.isAmharicUi) {
+                                                Text(
+                                                    l.subtitleEn, style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
+                                                )
+                                            }
                                         }
+                                        Icon(
+                                            AcademyBoldIcons.ArrowRight, contentDescription = null,
+                                            tint = vibrantSpec(rowTone).strongInk, modifier = Modifier.size(18.dp)
+                                        )
                                     }
-                                    Icon(
-                                        AcademyBoldIcons.ArrowRight, contentDescription = null,
-                                        tint = vibrantSpec(rowTone).strongInk, modifier = Modifier.size(18.dp)
+                                }
+                                if (idx < links.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(start = 58.dp, end = 12.dp),
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                     )
                                 }
-                            }
-                            if (idx < links.lastIndex) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = 58.dp, end = 12.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                )
                             }
                         }
                     }
@@ -173,50 +177,58 @@ fun AboutScreen(onBack: () -> Unit) {
     Scaffold(topBar = { AcademyTopBar(tr("About English Master Academy", "ስለ English Master Academy"), "v${BuildConfig.VERSION_NAME} · 100% offline", onBack = onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Text("English Master Academy", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text(tr("Built for Ethiopian learners · Pre-A1 to C1/C2", "ለኢትዮጵያ ተማሪዎች · Pre-A1 እስከ C1/C2"), color = MaterialTheme.colorScheme.primary)
+                AnimatedEntrance(key = "MoreScreen_175") {
+                    Text("English Master Academy", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(tr("Built for Ethiopian learners · Pre-A1 to C1/C2", "ለኢትዮጵያ ተማሪዎች · Pre-A1 እስከ C1/C2"), color = MaterialTheme.colorScheme.primary)
+                }
             }
             item {
-                Card {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(tr("What ships offline", "ከመስመር ውጭ የሚሰሩት"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text("• 14,615 CEFR-tagged dictionary headwords with IPA (US/GB), definitions, examples & source-labeled Amharic glosses.")
-                        Text("• 3,775 phrasal verbs, idioms, proverbs, collocations, expressions & confused-word pairs.")
-                        Text("• 55 grammar topics + 30-term EN/AM glossary, Amharic transfer notes & common mistakes.")
-                        Text("• 42 units, 126 CORE lessons + Business, Academic, University & Interview tracks; 1,294 questions & 62 exams.")
-                        Text("• Reading (WPM + comprehension), 36 Piper listening tracks, 21 US/GB speaking scenarios + branching role-play, 119 pronunciation items.")
-                        Text("• Deterministic writing rubric, EN↔AM phrase/dictionary translator, rule-based MASTER Tutor, SM-2 SRS, 13 offline games, multi-profile analytics & SHA-256 JSON backup.")
-                        Text(tr("No INTERNET permission is declared. Content packs are verified by SHA-256 at first import.", "የINTERNET ፍቃድ አይጠየቅም።"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                AnimatedEntrance(key = "MoreScreen_179") {
+                    Card {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(tr("What ships offline", "ከመስመር ውጭ የሚሰሩት"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text("• 14,615 CEFR-tagged dictionary headwords with IPA (US/GB), definitions, examples & source-labeled Amharic glosses.")
+                            Text("• 3,775 phrasal verbs, idioms, proverbs, collocations, expressions & confused-word pairs.")
+                            Text("• 55 grammar topics + 30-term EN/AM glossary, Amharic transfer notes & common mistakes.")
+                            Text("• 42 units, 126 CORE lessons + Business, Academic, University & Interview tracks; 1,294 questions & 62 exams.")
+                            Text("• Reading (WPM + comprehension), 36 Piper listening tracks, 21 US/GB speaking scenarios + branching role-play, 119 pronunciation items.")
+                            Text("• Deterministic writing rubric, EN↔AM phrase/dictionary translator, rule-based MASTER Tutor, SM-2 SRS, 13 offline games, multi-profile analytics & SHA-256 JSON backup.")
+                            Text(tr("No INTERNET permission is declared. Content packs are verified by SHA-256 at first import.", "የINTERNET ፍቃድ አይጠየቅም።"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                        }
                     }
                 }
             }
             item {
-                Card {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(tr("Honest capability boundaries", "ግልጽ ወሰኖች"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text("• Amharic glosses are labeled CURATED (618), AHUN (11,235), or PENDING (2,762: English-only until reviewed).")
-                        Text("• Translator output is exact-phrase or labeled word-by-word gloss, not neural MT; Amharic SOV word order needs human review.")
-                        Text("• Writing feedback is a transparent rule-based rubric, not a human examiner or generative model.")
-                        Text("• MASTER Tutor answers from bundled dictionary/grammar/rules only and says when a request needs generative AI.")
-                        Text("• Speaking checks report transcript word-match only when Android provides a recognizer; self-recording comparison never invents a phoneme score.")
-                        Text("• Game rivals (Sara, Dawit, Helen, Abel) are disclosed on-device probability simulations, not live players.")
-                        Text("• 2,724 bundled Piper MP3s cover 908 headwords plus listening, speaking & pronunciation; other headwords use Android offline TTS when installed.")
+                AnimatedEntrance(key = "MoreScreen_193") {
+                    Card {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(tr("Honest capability boundaries", "ግልጽ ወሰኖች"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text("• Amharic glosses are labeled CURATED (618), AHUN (11,235), or PENDING (2,762: English-only until reviewed).")
+                            Text("• Translator output is exact-phrase or labeled word-by-word gloss, not neural MT; Amharic SOV word order needs human review.")
+                            Text("• Writing feedback is a transparent rule-based rubric, not a human examiner or generative model.")
+                            Text("• MASTER Tutor answers from bundled dictionary/grammar/rules only and says when a request needs generative AI.")
+                            Text("• Speaking checks report transcript word-match only when Android provides a recognizer; self-recording comparison never invents a phoneme score.")
+                            Text("• Game rivals (Sara, Dawit, Helen, Abel) are disclosed on-device probability simulations, not live players.")
+                            Text("• 2,724 bundled Piper MP3s cover 908 headwords plus listening, speaking & pronunciation; other headwords use Android offline TTS when installed.")
+                        }
                     }
                 }
             }
             item {
-                Card {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(tr("Content & voice attributions", "የይዘትና የድምፅ ምንጮች"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text("• Princeton WordNet (NLTK WordNet 3.0 corpus) — WordNet license (English definitions & senses).")
-                        Text("• Ahun Amharic–English dictionary database (CC0-1.0) — AHUN Amharic glosses.")
-                        Text("• EnglishCue teaching datasets (CC BY 4.0) — phrasal verbs, collocations, confused words, idioms & CEFR cues.")
-                        Text("• CEFR-J v1.5 (Tono Lab, TUFS) & Octanove C1/C2 profile (CC BY-SA 4.0); LexiCore-5000 v1.0.0 (CC BY 4.0) — level & frequency evidence.")
-                        Text("• MAGPIE corpus (Haagsma et al., LREC 2020, CC BY 4.0) — sense-annotated idiom examples.")
-                        Text("• Project Gutenberg #18442 (Baldwin, 1896) & #41111 (Hill ed., 1921) — US public-domain passages attributed per passage.")
-                        Text("• Piper TTS (MIT runtime) with Rhasspy Piper voice models en_US-amy-low & en_GB-alan-low (per-voice dataset terms).")
-                        Text("• Original curriculum, Amharic explanations, grammar glossary & exams authored for English Master Academy.")
-                        Text("See docs/THIRD_PARTY_LICENSES.md in the source distribution for full license texts.", style = MaterialTheme.typography.labelSmall)
+                AnimatedEntrance(key = "MoreScreen_207") {
+                    Card {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(tr("Content & voice attributions", "የይዘትና የድምፅ ምንጮች"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text("• Princeton WordNet (NLTK WordNet 3.0 corpus) — WordNet license (English definitions & senses).")
+                            Text("• Ahun Amharic–English dictionary database (CC0-1.0) — AHUN Amharic glosses.")
+                            Text("• EnglishCue teaching datasets (CC BY 4.0) — phrasal verbs, collocations, confused words, idioms & CEFR cues.")
+                            Text("• CEFR-J v1.5 (Tono Lab, TUFS) & Octanove C1/C2 profile (CC BY-SA 4.0); LexiCore-5000 v1.0.0 (CC BY 4.0) — level & frequency evidence.")
+                            Text("• MAGPIE corpus (Haagsma et al., LREC 2020, CC BY 4.0) — sense-annotated idiom examples.")
+                            Text("• Project Gutenberg #18442 (Baldwin, 1896) & #41111 (Hill ed., 1921) — US public-domain passages attributed per passage.")
+                            Text("• Piper TTS (MIT runtime) with Rhasspy Piper voice models en_US-amy-low & en_GB-alan-low (per-voice dataset terms).")
+                            Text("• Original curriculum, Amharic explanations, grammar glossary & exams authored for English Master Academy.")
+                            Text("See docs/THIRD_PARTY_LICENSES.md in the source distribution for full license texts.", style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             }

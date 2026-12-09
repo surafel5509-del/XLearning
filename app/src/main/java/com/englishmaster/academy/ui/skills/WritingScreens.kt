@@ -48,12 +48,14 @@ fun WritingStudioScreen(
                 ChipSelectorRow(WritingGenre.entries, state.genre, { if (ui.isAmharicUi) it.titleAm else it.titleEn }, { g -> g?.let(vm::setGenre) })
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
-                        OutlinedCard(onClick = { vm.selectTask(null); taskPicker = false }) {
-                            ListItem(
-                                headlineContent = { Text(tr("Free writing (${state.genre.titleEn})", "ነፃ ጽሑፍ (${state.genre.titleAm})"), fontWeight = FontWeight.SemiBold) },
-                                supportingContent = { Text(tr("Choose your own topic and get the same rubric feedback.", "የራስዎን ርዕስ ጻፉ።")) },
-                                leadingContent = { Icon(Icons.Default.Create, null) }
-                            )
+                        AnimatedEntrance(key = "WritingScreens_50") {
+                            OutlinedCard(onClick = { vm.selectTask(null); taskPicker = false }) {
+                                ListItem(
+                                    headlineContent = { Text(tr("Free writing (${state.genre.titleEn})", "ነፃ ጽሑፍ (${state.genre.titleAm})"), fontWeight = FontWeight.SemiBold) },
+                                    supportingContent = { Text(tr("Choose your own topic and get the same rubric feedback.", "የራስዎን ርዕስ ጻፉ።")) },
+                                    leadingContent = { Icon(Icons.Default.Create, null) }
+                                )
+                            }
                         }
                     }
                     items(state.tasks.filter { it.genre == state.genre || state.selectedTask == null }, key = { it.id }) { t ->
@@ -107,22 +109,24 @@ fun WritingStudioScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                OutlinedCard(onClick = { taskPicker = true }) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(tr("Task", "ተግባር"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.weight(1f))
-                            Text(tr("Change", "ቀይር"), style = MaterialTheme.typography.labelMedium)
-                            Icon(Icons.Default.ArrowDropDown, null)
-                        }
-                        if (task != null) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CefrChip(task.level); Text(task.genre.titleEn, style = MaterialTheme.typography.labelMedium) }
-                            BilingualBlock(task.titleEn, task.titleAm, enStyle = MaterialTheme.typography.titleSmall, enWeight = FontWeight.Bold)
-                            BilingualBlock(task.promptEn, task.promptAm, enStyle = MaterialTheme.typography.bodyMedium)
-                            Text(tr("Target: ${task.minWords}–${task.targetWords} words", "ግብ፦ ${task.minWords}–${task.targetWords} ቃላት"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                        } else {
-                            OutlinedTextField(value = state.freeTitle, onValueChange = vm::setFreeTitle, label = { Text(tr("Title", "ርዕስ")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = state.freePrompt, onValueChange = vm::setFreePrompt, label = { Text(tr("Your prompt / topic (optional)", "ርዕስዎ (አማራጭ)")) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                AnimatedEntrance(key = "WritingScreens_109") {
+                    OutlinedCard(onClick = { taskPicker = true }) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(tr("Task", "ተግባር"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.weight(1f))
+                                Text(tr("Change", "ቀይር"), style = MaterialTheme.typography.labelMedium)
+                                Icon(Icons.Default.ArrowDropDown, null)
+                            }
+                            if (task != null) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CefrChip(task.level); Text(task.genre.titleEn, style = MaterialTheme.typography.labelMedium) }
+                                BilingualBlock(task.titleEn, task.titleAm, enStyle = MaterialTheme.typography.titleSmall, enWeight = FontWeight.Bold)
+                                BilingualBlock(task.promptEn, task.promptAm, enStyle = MaterialTheme.typography.bodyMedium)
+                                Text(tr("Target: ${task.minWords}–${task.targetWords} words", "ግብ፦ ${task.minWords}–${task.targetWords} ቃላት"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                            } else {
+                                OutlinedTextField(value = state.freeTitle, onValueChange = vm::setFreeTitle, label = { Text(tr("Title", "ርዕስ")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                OutlinedTextField(value = state.freePrompt, onValueChange = vm::setFreePrompt, label = { Text(tr("Your prompt / topic (optional)", "ርዕስዎ (አማራጭ)")) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                            }
                         }
                     }
                 }
@@ -130,13 +134,15 @@ fun WritingStudioScreen(
 
             if (task != null && (task.structureHints.isNotEmpty() || task.usefulPhrases.isNotEmpty())) {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(tr("Structure hints", "የአወቃቀር ምክሮች"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                            task.structureHints.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
-                            if (task.usefulPhrases.isNotEmpty()) {
-                                Text(tr("Tap to insert useful phrases:", "ጠቃሚ ሐረጎች (ለመጨመር ይንኩ)፦"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                                ChipSelectorRow(items = task.usefulPhrases, selected = null, label = { it }, onSelect = { ph -> ph?.let(vm::insertPhrase) })
+                    AnimatedEntrance(key = "WritingScreens_132") {
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(tr("Structure hints", "የአወቃቀር ምክሮች"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                task.structureHints.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                                if (task.usefulPhrases.isNotEmpty()) {
+                                    Text(tr("Tap to insert useful phrases:", "ጠቃሚ ሐረጎች (ለመጨመር ይንኩ)፦"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                    ChipSelectorRow(items = task.usefulPhrases, selected = null, label = { it }, onSelect = { ph -> ph?.let(vm::insertPhrase) })
+                                }
                             }
                         }
                     }
@@ -144,22 +150,24 @@ fun WritingStudioScreen(
             }
 
             item {
-                Card {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(tr("Your draft", "ረቂቅዎ"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                            Text(
-                                "${state.wordCount} ${tr("words", "ቃላት")}" + (task?.let { " / ${it.targetWords}" } ?: ""),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (task != null && state.wordCount >= task.minWords) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                AnimatedEntrance(key = "WritingScreens_146") {
+                    Card {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(tr("Your draft", "ረቂቅዎ"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "${state.wordCount} ${tr("words", "ቃላት")}" + (task?.let { " / ${it.targetWords}" } ?: ""),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (task != null && state.wordCount >= task.minWords) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            OutlinedTextField(
+                                value = state.text, onValueChange = vm::setText,
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text(tr("Write in English here…\n\nUse paragraphs (blank line between) for essays.", "በእንግሊዝኛ እዚህ ይጻፉ…")) },
+                                minLines = 10, textStyle = MaterialTheme.typography.bodyLarge
                             )
                         }
-                        OutlinedTextField(
-                            value = state.text, onValueChange = vm::setText,
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text(tr("Write in English here…\n\nUse paragraphs (blank line between) for essays.", "በእንግሊዝኛ እዚህ ይጻፉ…")) },
-                            minLines = 10, textStyle = MaterialTheme.typography.bodyLarge
-                        )
                     }
                 }
             }
@@ -168,22 +176,26 @@ fun WritingStudioScreen(
                 item { WritingReportCard(report, onSpeak = { vm.playAssetOrText(null, it) }) }
                 if (task != null && task.modelAnswerEn.isNotBlank()) {
                     item {
-                        OutlinedButton(onClick = vm::toggleModel, modifier = Modifier.fillMaxWidth()) {
-                            Icon(if (state.showModelAnswer) Icons.Default.VisibilityOff else Icons.Default.MenuBook, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (state.showModelAnswer) tr("Hide model answer", "ናሙና መልስ ሰውር") else tr("Compare with model answer", "ከናሙና መልስ ጋር አነጻጽር"))
+                        AnimatedEntrance(key = "WritingScreens_170") {
+                            OutlinedButton(onClick = vm::toggleModel, modifier = Modifier.fillMaxWidth()) {
+                                Icon(if (state.showModelAnswer) Icons.Default.VisibilityOff else Icons.Default.MenuBook, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (state.showModelAnswer) tr("Hide model answer", "ናሙና መልስ ሰውር") else tr("Compare with model answer", "ከናሙና መልስ ጋር አነጻጽር"))
+                            }
                         }
                     }
                     if (state.showModelAnswer) {
                         item {
-                            Surface(color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f), shape = RoundedCornerShape(12.dp)) {
-                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(tr("Model answer", "ናሙና መልስ"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                        IconButton(onClick = { vm.playAssetOrText(null, task.modelAnswerEn) }) { Icon(Icons.Default.VolumeUp, null) }
+                            AnimatedEntrance(key = "WritingScreens_178") {
+                                Surface(color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f), shape = RoundedCornerShape(12.dp)) {
+                                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(tr("Model answer", "ናሙና መልስ"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                            IconButton(onClick = { vm.playAssetOrText(null, task.modelAnswerEn) }) { Icon(Icons.Default.VolumeUp, null) }
+                                        }
+                                        Text(task.modelAnswerEn, style = MaterialTheme.typography.bodyMedium)
+                                        task.modelAnswerNotes.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
                                     }
-                                    Text(task.modelAnswerEn, style = MaterialTheme.typography.bodyMedium)
-                                    task.modelAnswerNotes.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
                                 }
                             }
                         }

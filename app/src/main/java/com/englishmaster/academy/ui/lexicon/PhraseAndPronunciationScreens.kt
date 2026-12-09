@@ -153,95 +153,105 @@ fun PronunciationScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "pron_step") {
-                StepArrowHeader(step = 2, label = tr("PRONUNCIATION LAB", "የአጠራር ላብ"), testTag = "pronunciation_step_header")
+                AnimatedEntrance(key = "pron_step") {
+                    StepArrowHeader(step = 2, label = tr("PRONUNCIATION LAB", "የአጠራር ላብ"), testTag = "pronunciation_step_header")
+                }
             }
             item(key = "pron_headline") {
-                MarkerHeadline(
-                    lead = tr("Improve your", "አጠራርዎን"),
-                    highlight = tr("pronunciation", "ያሻሽሉ"),
-                    tail = tr("by shadowing", "በመከተል"),
-                    tone = VibrantTone.GREEN,
-                    testTag = "pronunciation_marker_headline"
-                )
+                AnimatedEntrance(key = "pron_headline") {
+                    MarkerHeadline(
+                        lead = tr("Improve your", "አጠራርዎን"),
+                        highlight = tr("pronunciation", "ያሻሽሉ"),
+                        tail = tr("by shadowing", "በመከተል"),
+                        tone = VibrantTone.GREEN,
+                        testTag = "pronunciation_marker_headline"
+                    )
+                }
             }
             item(key = "pron_showcase") {
-                CharacterShowcaseCard(
-                    tone = VibrantTone.GREEN,
-                    character = pronArt.coach("ill_232_lion", "pronunciation_lab"),
-                    tokens = sampleTokens,
-                    progressFraction = when {
-                        state.recording -> 0.55f
-                        state.lastRecording != null -> 1f
-                        else -> 0.2f
-                    },
-                    emphasizeIndex = if (sampleTokens.isNotEmpty()) 0 else null,
-                    caption = tr("Shadow & compare: hear a US or GB model, record yourself, then play both. Self-recording never claims an acoustic phoneme score; on-device word-match lives in Speaking when Android provides an offline recognizer.",
-                        "አዳምጥ፣ ተከተል፣ አነጻጽር፦ የUS ወይም GB ናሙናውን ያዳምጡ፣ ራስዎን ይቅረጹ፣ ከዚያ ሁለቱን ያነጻጽሩ። በራስ-ቅርጻ የድምፅ ነጥብ አይሰጥም።"),
-                    characterSize = 148.dp,
-                    testTag = "pronunciation_showcase_card",
-                    actionContent = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                            state.items.firstOrNull()?.let { first ->
+                AnimatedEntrance(key = "pron_showcase") {
+                    CharacterShowcaseCard(
+                        tone = VibrantTone.GREEN,
+                        character = pronArt.coach("ill_232_lion", "pronunciation_lab"),
+                        tokens = sampleTokens,
+                        progressFraction = when {
+                            state.recording -> 0.55f
+                            state.lastRecording != null -> 1f
+                            else -> 0.2f
+                        },
+                        emphasizeIndex = if (sampleTokens.isNotEmpty()) 0 else null,
+                        caption = tr("Shadow & compare: hear a US or GB model, record yourself, then play both. Self-recording never claims an acoustic phoneme score; on-device word-match lives in Speaking when Android provides an offline recognizer.",
+                            "አዳምጥ፣ ተከተል፣ አነጻጽር፦ የUS ወይም GB ናሙናውን ያዳምጡ፣ ራስዎን ይቅረጹ፣ ከዚያ ሁለቱን ያነጻጽሩ። በራስ-ቅርጻ የድምፅ ነጥብ አይሰጥም።"),
+                        characterSize = 148.dp,
+                        testTag = "pronunciation_showcase_card",
+                        actionContent = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                                state.items.firstOrNull()?.let { first ->
+                                    WaveformRoundButton(
+                                        onClick = { vm.play(first, Accent.US) },
+                                        contentDescription = tr("Play US model", "የUS ናሙና አሰማ"),
+                                        tone = VibrantTone.SKY,
+                                        icon = AcademyBoldIcons.Volume,
+                                        size = 50.dp,
+                                        testTag = "pronunciation_play_model"
+                                    )
+                                }
                                 WaveformRoundButton(
-                                    onClick = { vm.play(first, Accent.US) },
-                                    contentDescription = tr("Play US model", "የUS ናሙና አሰማ"),
-                                    tone = VibrantTone.SKY,
-                                    icon = AcademyBoldIcons.Volume,
+                                    onClick = {
+                                        if (state.recording || vm.hasMicPermission()) vm.toggleSelfRecording(true)
+                                        else micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    },
+                                    contentDescription = if (state.recording) tr("Stop recording", "ቅርጻ አቁም") else tr("Record myself", "ራሴን እቅረፅ"),
+                                    tone = if (state.recording) VibrantTone.CORAL else VibrantTone.GREEN,
+                                    icon = if (state.recording) AcademyBoldIcons.Stop else AcademyBoldIcons.Waveform,
+                                    size = 72.dp,
+                                    testTag = "pronunciation_record_toggle"
+                                )
+                                WaveformRoundButton(
+                                    onClick = vm::playRecording,
+                                    contentDescription = tr("Play mine", "የእኔን አሰማ"),
+                                    tone = VibrantTone.VIOLET,
+                                    icon = AcademyBoldIcons.Play,
                                     size = 50.dp,
-                                    testTag = "pronunciation_play_model"
+                                    enabled = state.lastRecording != null && !state.recording,
+                                    testTag = "pronunciation_play_mine"
                                 )
                             }
-                            WaveformRoundButton(
-                                onClick = {
-                                    if (state.recording || vm.hasMicPermission()) vm.toggleSelfRecording(true)
-                                    else micLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                },
-                                contentDescription = if (state.recording) tr("Stop recording", "ቅርጻ አቁም") else tr("Record myself", "ራሴን እቅረፅ"),
-                                tone = if (state.recording) VibrantTone.CORAL else VibrantTone.GREEN,
-                                icon = if (state.recording) AcademyBoldIcons.Stop else AcademyBoldIcons.Waveform,
-                                size = 72.dp,
-                                testTag = "pronunciation_record_toggle"
-                            )
-                            WaveformRoundButton(
-                                onClick = vm::playRecording,
-                                contentDescription = tr("Play mine", "የእኔን አሰማ"),
-                                tone = VibrantTone.VIOLET,
-                                icon = AcademyBoldIcons.Play,
-                                size = 50.dp,
-                                enabled = state.lastRecording != null && !state.recording,
-                                testTag = "pronunciation_play_mine"
-                            )
                         }
-                    }
-                )
+                    )
+                }
             }
             item(key = "pron_record_status") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TonePill(
-                        if (state.recording) tr("● Recording… tap to stop", "● በመቅረጽ ላይ…")
-                        else if (state.lastRecording != null) tr("Recording ready to compare", "ቅርጻ ለማነጻጸር ዝግጁ")
-                        else tr("Self-record & compare", "ራስህን ቅረፅና አነጻጽር"),
-                        if (state.recording) VibrantTone.CORAL else VibrantTone.GREEN,
-                        icon = if (state.lastRecording != null && !state.recording) AcademyBoldIcons.Check else AcademyBoldIcons.Mic
-                    )
-                    if (state.lastRecording != null && !state.recording) {
-                        OutlineChunkyButton(
-                            text = tr("Play mine", "የእኔን አሰማ"),
-                            onClick = vm::playRecording,
-                            tone = VibrantTone.VIOLET,
-                            icon = AcademyBoldIcons.Play,
-                            minHeight = 40.dp,
-                            testTag = "pronunciation_play_mine_text"
+                AnimatedEntrance(key = "pron_record_status") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TonePill(
+                            if (state.recording) tr("● Recording… tap to stop", "● በመቅረጽ ላይ…")
+                            else if (state.lastRecording != null) tr("Recording ready to compare", "ቅርጻ ለማነጻጸር ዝግጁ")
+                            else tr("Self-record & compare", "ራስህን ቅረፅና አነጻጽር"),
+                            if (state.recording) VibrantTone.CORAL else VibrantTone.GREEN,
+                            icon = if (state.lastRecording != null && !state.recording) AcademyBoldIcons.Check else AcademyBoldIcons.Mic
                         )
+                        if (state.lastRecording != null && !state.recording) {
+                            OutlineChunkyButton(
+                                text = tr("Play mine", "የእኔን አሰማ"),
+                                onClick = vm::playRecording,
+                                tone = VibrantTone.VIOLET,
+                                icon = AcademyBoldIcons.Play,
+                                minHeight = 40.dp,
+                                testTag = "pronunciation_play_mine_text"
+                            )
+                        }
                     }
                 }
             }
             item {
-                ChipSelectorRow(items = vm.kinds, selected = state.kind, label = { kindLabel(it) }, onSelect = { k -> k?.let(vm::setKind) })
+                AnimatedEntrance(key = "PhraseAndPronunciationScreens_243") {
+                    ChipSelectorRow(items = vm.kinds, selected = state.kind, label = { kindLabel(it) }, onSelect = { k -> k?.let(vm::setKind) })
+                }
             }
             val itemTones = listOf(VibrantTone.GREEN, VibrantTone.VIOLET, VibrantTone.SKY, VibrantTone.TANGERINE)
             items(state.items.size, key = { state.items[it].id }) { itemIdx ->

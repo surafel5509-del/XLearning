@@ -62,15 +62,17 @@ fun SpeakingListScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item(key = "speaking_list_intro") {
-                    CharacterCoachCard(
-                        mascot = listArt.coach("ill_228_boy", "speaking_list_intro"),
-                        titleEn = "Speak every day",
-                        titleAm = "በየቀኑ ይናገሩ",
-                        messageEn = "Pick a scene: hear the model, role-play choices, then shadow & check words in Mic practice.",
-                        messageAm = "ሁኔታ ይምረጡ፦ ናሙናውን ያዳምጡ፣ ሚና ይጫወቱ፣ ከዚያ በማይክ ልምምድ ቃላትን ይፈትሹ።",
-                        tone = CoachTone.ENCOURAGE,
-                        compact = true
-                    )
+                    AnimatedEntrance(key = "speaking_list_intro") {
+                        CharacterCoachCard(
+                            mascot = listArt.coach("ill_228_boy", "speaking_list_intro"),
+                            titleEn = "Speak every day",
+                            titleAm = "በየቀኑ ይናገሩ",
+                            messageEn = "Pick a scene: hear the model, role-play choices, then shadow & check words in Mic practice.",
+                            messageAm = "ሁኔታ ይምረጡ፦ ናሙናውን ያዳምጡ፣ ሚና ይጫወቱ፣ ከዚያ በማይክ ልምምድ ቃላትን ይፈትሹ።",
+                            tone = CoachTone.ENCOURAGE,
+                            compact = true
+                        )
+                    }
                 }
                 val listTones = listOf(VibrantTone.BLUE, VibrantTone.TANGERINE, VibrantTone.VIOLET, VibrantTone.GREEN)
                 items(state.items.size, key = { state.items[it].id }) { scIdx ->
@@ -175,13 +177,15 @@ fun SpeakingDetailScreen(
                 when (state.tab) {
                     0 -> {
                         item {
-                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))) {
-                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    BilingualBlock(sc.titleEn, sc.titleAm, enStyle = MaterialTheme.typography.titleMedium, enWeight = FontWeight.ExtraBold)
-                                    BilingualBlock(sc.descriptionEn, sc.descriptionAm, enStyle = MaterialTheme.typography.bodySmall)
-                                    Button(onClick = { vm.playFullDialogue(accent) }) {
-                                        Icon(Icons.Default.PlayCircle, null); Spacer(Modifier.width(6.dp))
-                                        Text(tr("Play full ${accent.name} dialogue (+XP once)", "ሙሉ ${accent.name} ውይይት አሰማ"))
+                            AnimatedEntrance(key = "SpeakingScreens_177") {
+                                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))) {
+                                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        BilingualBlock(sc.titleEn, sc.titleAm, enStyle = MaterialTheme.typography.titleMedium, enWeight = FontWeight.ExtraBold)
+                                        BilingualBlock(sc.descriptionEn, sc.descriptionAm, enStyle = MaterialTheme.typography.bodySmall)
+                                        Button(onClick = { vm.playFullDialogue(accent) }) {
+                                            Icon(Icons.Default.PlayCircle, null); Spacer(Modifier.width(6.dp))
+                                            Text(tr("Play full ${accent.name} dialogue (+XP once)", "ሙሉ ${accent.name} ውይይት አሰማ"))
+                                        }
                                     }
                                 }
                             }
@@ -223,10 +227,12 @@ fun SpeakingDetailScreen(
                         }
                         if (sc.pronunciationFocus.isNotEmpty()) {
                             item {
-                                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f))) {
-                                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(tr("Pronunciation focus", "የአጠራር ትኩረት"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                                        sc.pronunciationFocus.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                                AnimatedEntrance(key = "SpeakingScreens_225") {
+                                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f))) {
+                                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(tr("Pronunciation focus", "የአጠራር ትኩረት"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                            sc.pronunciationFocus.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                                        }
                                     }
                                 }
                             }
@@ -235,16 +241,18 @@ fun SpeakingDetailScreen(
 
                     1 -> {
                         item {
-                            BilingualBlock(sc.descriptionEn, sc.descriptionAm, enStyle = MaterialTheme.typography.bodyMedium)
-                            Spacer(Modifier.height(8.dp))
-                            LinearProgressIndicator(
-                                progress = { if (state.maxPoints > 0) state.earnedPoints.toFloat() / state.maxPoints else 0f },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Text(
-                                tr("Choice quality: ${state.earnedPoints}/${state.maxPoints} pts", "የምርጫ ጥራት፦ ${state.earnedPoints}/${state.maxPoints} ነጥብ"),
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            AnimatedEntrance(key = "SpeakingScreens_237") {
+                                BilingualBlock(sc.descriptionEn, sc.descriptionAm, enStyle = MaterialTheme.typography.bodyMedium)
+                                Spacer(Modifier.height(8.dp))
+                                LinearProgressIndicator(
+                                    progress = { if (state.maxPoints > 0) state.earnedPoints.toFloat() / state.maxPoints else 0f },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Text(
+                                    tr("Choice quality: ${state.earnedPoints}/${state.maxPoints} pts", "የምርጫ ጥራት፦ ${state.earnedPoints}/${state.maxPoints} ነጥብ"),
+                                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         items(state.history) { step ->
                             Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), shape = RoundedCornerShape(10.dp)) {
@@ -261,45 +269,49 @@ fun SpeakingDetailScreen(
                         val node = vm.currentNode()
                         if (node != null && (!state.simulatorFinished || node.choices.isNotEmpty())) {
                             item {
-                                ElevatedCard {
-                                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Column(Modifier.weight(1f)) {
-                                                Text(tr("Partner says:", "ተጫዋች ይላል፦"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                                                BilingualBlock(node.npcLineEn, node.npcLineAm)
+                                AnimatedEntrance(key = "SpeakingScreens_263") {
+                                    ElevatedCard {
+                                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(tr("Partner says:", "ተጫዋች ይላል፦"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                                    BilingualBlock(node.npcLineEn, node.npcLineAm)
+                                                }
+                                                IconButton(onClick = { vm.playNpc(node, accent) }) { Icon(Icons.Default.VolumeUp, tr("Play partner", "አሰማ")) }
                                             }
-                                            IconButton(onClick = { vm.playNpc(node, accent) }) { Icon(Icons.Default.VolumeUp, tr("Play partner", "አሰማ")) }
-                                        }
-                                        HorizontalDivider()
-                                        Text(tr("Choose the most natural, polite response:", "ተፈጥሯዊ እና ትሑት መልስ ይምረጡ፦"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                                        val answered = state.history.any { it.nodeId == node.id }
-                                        node.choices.forEachIndexed { choiceIdx, choice ->
-                                            val cTone = listOf(VibrantTone.BLUE, VibrantTone.VIOLET, VibrantTone.GREEN)[choiceIdx % 3]
-                                            OutlineChunkyButton(
-                                                text = choice.textEn,
-                                                onClick = { if (!answered) vm.choose(choice) },
-                                                enabled = !answered,
-                                                tone = cTone,
-                                                modifier = Modifier.fillMaxWidth()
-                                            )
+                                            HorizontalDivider()
+                                            Text(tr("Choose the most natural, polite response:", "ተፈጥሯዊ እና ትሑት መልስ ይምረጡ፦"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                            val answered = state.history.any { it.nodeId == node.id }
+                                            node.choices.forEachIndexed { choiceIdx, choice ->
+                                                val cTone = listOf(VibrantTone.BLUE, VibrantTone.VIOLET, VibrantTone.GREEN)[choiceIdx % 3]
+                                                OutlineChunkyButton(
+                                                    text = choice.textEn,
+                                                    onClick = { if (!answered) vm.choose(choice) },
+                                                    enabled = !answered,
+                                                    tone = cTone,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         } else if (state.simulatorFinished) {
                             item {
-                                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(tr("Role-play complete!", "ሚና መጫወቱ ተጠናቅቋል!"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                        val pct = if (state.maxPoints > 0) state.earnedPoints * 100 / state.maxPoints else 0
-                                        Text(tr("Score: $pct% · Best saved: ${state.progress?.bestSimulatorScore ?: pct}%", "ውጤት፦ $pct% · ምርጥ፦ ${state.progress?.bestSimulatorScore ?: pct}%"))
-                                        ColorfulChunkyButton(
-                                            text = tr("Try another path", "ሌላ መንገድ ሞክር"),
-                                            onClick = vm::restartSimulator,
-                                            tone = VibrantTone.VIOLET,
-                                            icon = AcademyBoldIcons.Refresh,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
+                                AnimatedEntrance(key = "SpeakingScreens_290") {
+                                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(tr("Role-play complete!", "ሚና መጫወቱ ተጠናቅቋል!"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                            val pct = if (state.maxPoints > 0) state.earnedPoints * 100 / state.maxPoints else 0
+                                            Text(tr("Score: $pct% · Best saved: ${state.progress?.bestSimulatorScore ?: pct}%", "ውጤት፦ $pct% · ምርጥ፦ ${state.progress?.bestSimulatorScore ?: pct}%"))
+                                            ColorfulChunkyButton(
+                                                text = tr("Try another path", "ሌላ መንገድ ሞክር"),
+                                                onClick = vm::restartSimulator,
+                                                tone = VibrantTone.VIOLET,
+                                                icon = AcademyBoldIcons.Refresh,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -328,189 +340,203 @@ fun SpeakingDetailScreen(
                         val matchPositive = (assessment?.wordMatchPercent ?: 0) >= 70
 
                         item(key = "speak_step1") {
-                            StepArrowHeader(
-                                step = 1,
-                                label = tr("SPEAKING", "ንግግር"),
-                                testTag = "speaking_step1_header"
-                            )
+                            AnimatedEntrance(key = "speak_step1") {
+                                StepArrowHeader(
+                                    step = 1,
+                                    label = tr("SPEAKING", "ንግግር"),
+                                    testTag = "speaking_step1_header"
+                                )
+                            }
                         }
                         item(key = "speak_headline") {
-                            MarkerHeadline(
-                                lead = tr("Master your", "ንግግርዎን"),
-                                highlight = tr("speaking", "ያሳጡ"),
-                                tail = tr("aloud", "በድምፅ"),
-                                tone = VibrantTone.BLUE,
-                                testTag = "speaking_marker_headline"
-                            )
+                            AnimatedEntrance(key = "speak_headline") {
+                                MarkerHeadline(
+                                    lead = tr("Master your", "ንግግርዎን"),
+                                    highlight = tr("speaking", "ያሳጡ"),
+                                    tail = tr("aloud", "በድምፅ"),
+                                    tone = VibrantTone.BLUE,
+                                    testTag = "speaking_marker_headline"
+                                )
+                            }
                         }
                         item(key = "speak_showcase") {
-                            CharacterShowcaseCard(
-                                tone = VibrantTone.BLUE,
-                                character = speakArt.coach("ill_228_boy", "speaking_showcase_${sc.id}"),
-                                tokens = wordTokens,
-                                progressFraction = showcaseProgress,
-                                emphasizeIndex = if (assessment == null && wordTokens.isNotEmpty()) 0 else null,
-                                caption = when {
-                                    state.recording -> tr("Recording on this device — tap the red square when you finish.", "በመቅረጽ ላይ — ሲጨርሱ ቀይ አራት ማዕዘኑን ይንኩ።")
-                                    assessment != null -> tr("Heard: ${assessment.recognizedTranscript.ifBlank { "—" }}", "የተሰማው፦ ${assessment.recognizedTranscript.ifBlank { "—" }}")
-                                    else -> tr("Listen to the model, tap the mic, then shadow the highlighted line.", "ናሙናውን ያዳምጡ፣ ማይኩን ይንኩ፣ ከዚያ መስመሩን ይከተሉ።")
-                                },
-                                characterSize = 152.dp,
-                                testTag = "speaking_showcase_card",
-                                actionContent = {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        WaveformRoundButton(
-                                            onClick = { vm.playAssetOrText(null, target) },
-                                            contentDescription = tr("Hear model", "ናሙና አዳምጥ"),
-                                            tone = VibrantTone.SKY,
-                                            icon = AcademyBoldIcons.Volume,
-                                            size = 50.dp,
-                                            testTag = "speaking_hear_model"
-                                        )
-                                        WaveformRoundButton(
-                                            onClick = { withMic { vm.toggleRecording(target, accent) } },
-                                            contentDescription = if (state.recording) tr("Stop recording", "ቅርጻ አቁም") else tr("Record myself", "ራሴን እቅረፅ"),
-                                            tone = if (state.recording) VibrantTone.CORAL else VibrantTone.BLUE,
-                                            icon = if (state.recording) AcademyBoldIcons.Stop else AcademyBoldIcons.Waveform,
-                                            size = 72.dp,
-                                            testTag = "speaking_record_toggle"
-                                        )
-                                        WaveformRoundButton(
-                                            onClick = vm::playRecording,
-                                            contentDescription = tr("Play mine", "የእኔን አሰማ"),
-                                            tone = VibrantTone.VIOLET,
-                                            icon = AcademyBoldIcons.Play,
-                                            size = 50.dp,
-                                            enabled = state.lastRecording != null && !state.recording,
-                                            testTag = "speaking_play_mine"
-                                        )
+                            AnimatedEntrance(key = "speak_showcase") {
+                                CharacterShowcaseCard(
+                                    tone = VibrantTone.BLUE,
+                                    character = speakArt.coach("ill_228_boy", "speaking_showcase_${sc.id}"),
+                                    tokens = wordTokens,
+                                    progressFraction = showcaseProgress,
+                                    emphasizeIndex = if (assessment == null && wordTokens.isNotEmpty()) 0 else null,
+                                    caption = when {
+                                        state.recording -> tr("Recording on this device — tap the red square when you finish.", "በመቅረጽ ላይ — ሲጨርሱ ቀይ አራት ማዕዘኑን ይንኩ።")
+                                        assessment != null -> tr("Heard: ${assessment.recognizedTranscript.ifBlank { "—" }}", "የተሰማው፦ ${assessment.recognizedTranscript.ifBlank { "—" }}")
+                                        else -> tr("Listen to the model, tap the mic, then shadow the highlighted line.", "ናሙናውን ያዳምጡ፣ ማይኩን ይንኩ፣ ከዚያ መስመሩን ይከተሉ።")
+                                    },
+                                    characterSize = 152.dp,
+                                    testTag = "speaking_showcase_card",
+                                    actionContent = {
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(18.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            WaveformRoundButton(
+                                                onClick = { vm.playAssetOrText(null, target) },
+                                                contentDescription = tr("Hear model", "ናሙና አዳምጥ"),
+                                                tone = VibrantTone.SKY,
+                                                icon = AcademyBoldIcons.Volume,
+                                                size = 50.dp,
+                                                testTag = "speaking_hear_model"
+                                            )
+                                            WaveformRoundButton(
+                                                onClick = { withMic { vm.toggleRecording(target, accent) } },
+                                                contentDescription = if (state.recording) tr("Stop recording", "ቅርጻ አቁም") else tr("Record myself", "ራሴን እቅረፅ"),
+                                                tone = if (state.recording) VibrantTone.CORAL else VibrantTone.BLUE,
+                                                icon = if (state.recording) AcademyBoldIcons.Stop else AcademyBoldIcons.Waveform,
+                                                size = 72.dp,
+                                                testTag = "speaking_record_toggle"
+                                            )
+                                            WaveformRoundButton(
+                                                onClick = vm::playRecording,
+                                                contentDescription = tr("Play mine", "የእኔን አሰማ"),
+                                                tone = VibrantTone.VIOLET,
+                                                icon = AcademyBoldIcons.Play,
+                                                size = 50.dp,
+                                                enabled = state.lastRecording != null && !state.recording,
+                                                testTag = "speaking_play_mine"
+                                            )
+                                        }
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
                         item(key = "speak_actions_labels") {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                TonePill(tr("Model · ${accent.name}", "ናሙና · ${accent.name}"), VibrantTone.SKY, icon = AcademyBoldIcons.Volume)
-                                TonePill(
-                                    if (state.recording) tr("Tap to stop", "ለማቆም ይንኩ") else tr("Record & compare", "ቅርጸው ያነጻጽሩ"),
-                                    if (state.recording) VibrantTone.CORAL else VibrantTone.BLUE
-                                )
-                                TonePill(
-                                    if (state.lastRecording != null) tr("Take saved", "ቅርጻ ዝግጁ") else tr("No take yet", "ቅርጻ የለም"),
-                                    VibrantTone.VIOLET,
-                                    icon = if (state.lastRecording != null) AcademyBoldIcons.Check else AcademyBoldIcons.Mic
-                                )
+                            AnimatedEntrance(key = "speak_actions_labels") {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    TonePill(tr("Model · ${accent.name}", "ናሙና · ${accent.name}"), VibrantTone.SKY, icon = AcademyBoldIcons.Volume)
+                                    TonePill(
+                                        if (state.recording) tr("Tap to stop", "ለማቆም ይንኩ") else tr("Record & compare", "ቅርጸው ያነጻጽሩ"),
+                                        if (state.recording) VibrantTone.CORAL else VibrantTone.BLUE
+                                    )
+                                    TonePill(
+                                        if (state.lastRecording != null) tr("Take saved", "ቅርጻ ዝግጁ") else tr("No take yet", "ቅርጻ የለም"),
+                                        VibrantTone.VIOLET,
+                                        icon = if (state.lastRecording != null) AcademyBoldIcons.Check else AcademyBoldIcons.Mic
+                                    )
+                                }
                             }
                         }
 
                         item(key = "speak_step2") {
-                            Spacer(Modifier.height(6.dp))
-                            StepArrowHeader(
-                                step = 2,
-                                label = tr("PRONUNCIATION", "አጠራር"),
-                                testTag = "speaking_step2_header"
-                            )
+                            AnimatedEntrance(key = "speak_step2") {
+                                Spacer(Modifier.height(6.dp))
+                                StepArrowHeader(
+                                    step = 2,
+                                    label = tr("PRONUNCIATION", "አጠራር"),
+                                    testTag = "speaking_step2_header"
+                                )
+                            }
                         }
                         item(key = "speak_pron_headline") {
-                            MarkerHeadline(
-                                lead = tr("Improve your", "አጠራርዎን"),
-                                highlight = tr("pronunciation", "ያሻሽሉ"),
-                                tail = tr("word by word", "ቃል በቃል"),
-                                tone = VibrantTone.GREEN,
-                                testTag = "speaking_pronunciation_headline"
-                            )
+                            AnimatedEntrance(key = "speak_pron_headline") {
+                                MarkerHeadline(
+                                    lead = tr("Improve your", "አጠራርዎን"),
+                                    highlight = tr("pronunciation", "ያሻሽሉ"),
+                                    tail = tr("word by word", "ቃል በቃል"),
+                                    tone = VibrantTone.GREEN,
+                                    testTag = "speaking_pronunciation_headline"
+                                )
+                            }
                         }
                         item(key = "speak_word_check") {
-                            AcademyCard(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                borderColor = vibrantSpec(VibrantTone.GREEN).fill.copy(alpha = 0.30f),
-                                shape = RoundedCornerShape(24.dp),
-                                contentPadding = PaddingValues(16.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            AnimatedEntrance(key = "speak_word_check") {
+                                AcademyCard(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    borderColor = vibrantSpec(VibrantTone.GREEN).fill.copy(alpha = 0.30f),
+                                    shape = RoundedCornerShape(24.dp),
+                                    contentPadding = PaddingValues(16.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(
+                                                tr("On-device word-match check", "የስልክ የቃል ማዛመጃ ፍተሻ"),
+                                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold
+                                            )
+                                            Text(
+                                                when (state.capability) {
+                                                    SpeechCapability.ON_DEVICE_RECOGNITION -> tr("Offline recognizer detected — speak the target line to compare recognized words (not an acoustic phoneme score).", "ከመስመር ውጭ ተለይቶ የሚያነብ አገልግሎት ተገኝቷል።")
+                                                    SpeechCapability.RECOGNIZER_UNVERIFIED_OFFLINE -> tr("Recognizer needs network speech service; while offline use self-recording above. No score will be invented.", "የድምፅ መለያው በይነመረብ ላይ ይመካል፤ ከመስመር ውጭ ራስህን መቅረፅን ተጠቀም።")
+                                                    SpeechCapability.SELF_RECORDING_ONLY -> tr("No speech recognizer available on this device — self-recording & model comparison remain fully offline.", "በዚህ ስልክ የድምፅ መለያ የለም — ራስህን መቅረፅና ማነጻጸር ይሰራል።")
+                                                },
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        speakArt.coach("ill_232_lion", "pron_coach_${sc.id}")?.let { lion ->
+                                            com.englishmaster.academy.ui.illustrations.IllustrationArt(
+                                                lion, Modifier.size(68.dp), targetPx = 192, showHalo = false, contentDescription = null
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.height(10.dp))
+                                    ColorfulChunkyButton(
+                                        text = if (state.recognizing) tr("Listening…", "እያዳመጥኩ ነው…") else tr("Check my words", "ቃላቴን ፈትሽ"),
+                                        onClick = { withMic { vm.recognize(target, accent) } },
+                                        enabled = !state.recognizing && state.capability != SpeechCapability.SELF_RECORDING_ONLY,
+                                        loading = state.recognizing,
+                                        tone = VibrantTone.GREEN,
+                                        icon = AcademyBoldIcons.Waveform,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        testTag = "speaking_check_words"
+                                    )
+                                    if (assessment != null) {
+                                        Spacer(Modifier.height(12.dp))
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                                        Spacer(Modifier.height(10.dp))
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            ScoreFeedbackPill(
+                                                percentLabel = WordMatchPlanner.formatPercent(assessment.wordMatchPercent),
+                                                positive = matchPositive,
+                                                testTag = "speaking_score_pill"
+                                            )
+                                            Text(
+                                                tr("Word match: ${assessment.wordMatchPercent}%", "የቃል ግምገማ፦ ${assessment.wordMatchPercent}%"),
+                                                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold
+                                            )
+                                        }
+                                        Spacer(Modifier.height(10.dp))
+                                        WordMatchHighlight(tokens = wordTokens, activeTone = VibrantTone.GREEN)
+                                        Spacer(Modifier.height(8.dp))
+                                        if (assessment.matchedWords.isNotEmpty()) {
+                                            Text(
+                                                "✓ ${assessment.matchedWords.joinToString(", ")}",
+                                                style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold,
+                                                color = vibrantSpec(VibrantTone.GREEN).strongInk
+                                            )
+                                        }
+                                        if (assessment.missedWords.isNotEmpty()) {
+                                            Text(
+                                                tr("Not heard: ", "ያልተሰሙ፦ ") + assessment.missedWords.joinToString(", "),
+                                                style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold,
+                                                color = vibrantSpec(VibrantTone.CORAL).strongInk
+                                            )
+                                        }
+                                        Spacer(Modifier.height(6.dp))
                                         Text(
-                                            tr("On-device word-match check", "የስልክ የቃል ማዛመጃ ፍተሻ"),
-                                            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold
-                                        )
-                                        Text(
-                                            when (state.capability) {
-                                                SpeechCapability.ON_DEVICE_RECOGNITION -> tr("Offline recognizer detected — speak the target line to compare recognized words (not an acoustic phoneme score).", "ከመስመር ውጭ ተለይቶ የሚያነብ አገልግሎት ተገኝቷል።")
-                                                SpeechCapability.RECOGNIZER_UNVERIFIED_OFFLINE -> tr("Recognizer needs network speech service; while offline use self-recording above. No score will be invented.", "የድምፅ መለያው በይነመረብ ላይ ይመካል፤ ከመስመር ውጭ ራስህን መቅረፅን ተጠቀም።")
-                                                SpeechCapability.SELF_RECORDING_ONLY -> tr("No speech recognizer available on this device — self-recording & model comparison remain fully offline.", "በዚህ ስልክ የድምፅ መለያ የለም — ራስህን መቅረፅና ማነጻጸር ይሰራል።")
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
+                                            assessment.notice,
+                                            style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
-                                    }
-                                    speakArt.coach("ill_232_lion", "pron_coach_${sc.id}")?.let { lion ->
-                                        com.englishmaster.academy.ui.illustrations.IllustrationArt(
-                                            lion, Modifier.size(68.dp), targetPx = 192, showHalo = false, contentDescription = null
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.height(10.dp))
-                                ColorfulChunkyButton(
-                                    text = if (state.recognizing) tr("Listening…", "እያዳመጥኩ ነው…") else tr("Check my words", "ቃላቴን ፈትሽ"),
-                                    onClick = { withMic { vm.recognize(target, accent) } },
-                                    enabled = !state.recognizing && state.capability != SpeechCapability.SELF_RECORDING_ONLY,
-                                    loading = state.recognizing,
-                                    tone = VibrantTone.GREEN,
-                                    icon = AcademyBoldIcons.Waveform,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    testTag = "speaking_check_words"
-                                )
-                                if (assessment != null) {
-                                    Spacer(Modifier.height(12.dp))
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                                    Spacer(Modifier.height(10.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        ScoreFeedbackPill(
-                                            percentLabel = WordMatchPlanner.formatPercent(assessment.wordMatchPercent),
-                                            positive = matchPositive,
-                                            testTag = "speaking_score_pill"
-                                        )
-                                        Text(
-                                            tr("Word match: ${assessment.wordMatchPercent}%", "የቃል ግምገማ፦ ${assessment.wordMatchPercent}%"),
-                                            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
-                                    Spacer(Modifier.height(10.dp))
-                                    WordMatchHighlight(tokens = wordTokens, activeTone = VibrantTone.GREEN)
-                                    Spacer(Modifier.height(8.dp))
-                                    if (assessment.matchedWords.isNotEmpty()) {
-                                        Text(
-                                            "✓ ${assessment.matchedWords.joinToString(", ")}",
-                                            style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold,
-                                            color = vibrantSpec(VibrantTone.GREEN).strongInk
-                                        )
-                                    }
-                                    if (assessment.missedWords.isNotEmpty()) {
-                                        Text(
-                                            tr("Not heard: ", "ያልተሰሙ፦ ") + assessment.missedWords.joinToString(", "),
-                                            style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold,
-                                            color = vibrantSpec(VibrantTone.CORAL).strongInk
-                                        )
-                                    }
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        assessment.notice,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                } else {
-                                    Spacer(Modifier.height(10.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        TonePill(tr("Heard word", "የተሰማ"), VibrantTone.GREEN)
-                                        TonePill(tr("Retry word", "ድገም"), VibrantTone.CORAL)
-                                        TonePill(tr("Not checked", "አልተፈተሸም"), VibrantTone.BLUE)
+                                    } else {
+                                        Spacer(Modifier.height(10.dp))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            TonePill(tr("Heard word", "የተሰማ"), VibrantTone.GREEN)
+                                            TonePill(tr("Retry word", "ድገም"), VibrantTone.CORAL)
+                                            TonePill(tr("Not checked", "አልተፈተሸም"), VibrantTone.BLUE)
+                                        }
                                     }
                                 }
                             }
