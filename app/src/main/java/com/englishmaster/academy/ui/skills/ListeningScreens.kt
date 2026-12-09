@@ -1,6 +1,6 @@
 package com.englishmaster.academy.ui.skills
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,15 +14,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.englishmaster.academy.core.common.CefrLevel
 import com.englishmaster.academy.core.common.ListeningGenre
 import com.englishmaster.academy.ui.components.*
 import com.englishmaster.academy.ui.illustrations.MiniAudioTransport
-import com.englishmaster.academy.ui.theme.academyBrand
 import com.englishmaster.academy.ui.theme.LocalAcademyUi
 import com.englishmaster.academy.ui.theme.tr
 import com.englishmaster.academy.ui.util.formatClock
@@ -35,60 +37,93 @@ fun ListeningListScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val ui = LocalAcademyUi.current
+    val filtersActive = state.level != null || state.genre != null || state.accent != null
+    val activeTone = state.level?.let { levelTone(it) } ?: VibrantTone.TANGERINE
 
     Scaffold(
         snackbarHost = { SnackbarHost(rememberAcademySnackbar(vm)) },
         topBar = { AcademyTopBar(tr("Listening Studio", "የማዳመጥ ስቱዲዮ"), tr("Bundled US & GB audio · fully offline", "US እና GB ድምፆች · ሙሉ በሙሉ ከመስመር ውጭ"), onBack = onBack) }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (!filtersActive) {
+                    MarkerHeadline(
+                        lead = tr("Listen", "አዳምጥ"),
+                        highlight = tr("real accents", "ትክክለኛ አነጋገር"),
+                        tail = tr("fully offline", "ከመስመር ውጭ"),
+                        tone = activeTone,
+                        fontSize = 24.sp,
+                        testTag = "listening_headline"
+                    )
+                }
                 ChipSelectorRow(CefrLevel.entries, state.level, { it.shortLabel }, vm::setLevel, allLabel = tr("All levels", "ሁሉም"))
                 ChipSelectorRow(ListeningGenre.entries, state.genre, { it.titleEn }, vm::setGenre, allLabel = tr("All genres", "ሁሉም"))
                 ChipSelectorRow(listOf("US", "GB"), state.accent, { it }, vm::setAccent, allLabel = tr("Both accents", "ሁለቱም"))
             }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (state.items.isEmpty() && !state.loading) {
-                    item { EmptyStateCard(tr("No tracks match", "ድምፅ አልተገኘም"), tr("Clear genre/accent filters to see all tracks.", "ማጣሪያዎችን ያጽዱ።"), icon = Icons.Default.Headphones) }
+                    item {
+                        AnimatedEntrance(key = "listening_empty") {
+                            EmptyStateCard(tr("No tracks match", "ድምፅ አልተገኘም"), tr("Clear genre/accent filters to see all tracks.", "ማጣሪያዎችን ያጽዱ።"), icon = Icons.Default.Headphones)
+                        }
+                    }
                 }
                 items(state.items, key = { it.id }) { l ->
                     val p = state.progress[l.id]
-                    ElevatedCard(onClick = { onOpen(l.id) }) {
-                        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Default.GraphicEq, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    val tone = levelTone(l.level)
+                    val spec = vibrantSpec(tone)
+                    AnimatedEntrance(key = l.id) {
+                        Card(
+                            onClick = { onOpen(l.id) },
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.5.dp, spec.fill.copy(alpha = 0.35f))
+                        ) {
+                            Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                VibrantIconBadge(icon = listeningGenreIcon(l.genre), tone = tone, size = 48.dp)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        TonePill(text = l.level.shortLabel, tone = tone, filled = true)
+                                        Text(
+                                            "${l.accent} · ${l.genre.titleEn}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = spec.strongInk,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Text(l.titleEn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                                    Text(
+                                        buildString {
+                                            append("${formatClock(l.durationSeconds)} · ${l.questionIds.size} Qs · ${l.transcript.map { it.speaker }.distinct().size} speaker(s)")
+                                            if (p != null && p.playCount > 0) append(" · Played ${p.playCount}×")
+                                        },
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
+                                if (p?.completed == true) Icon(Icons.Default.CheckCircle, null, tint = vibrantSpec(VibrantTone.GREEN).fill)
+                                else Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    CefrChip(l.level)
-                                    Text("${l.accent} · ${l.genre.titleEn}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                }
-                                Text(l.titleEn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                Text(
-                                    buildString {
-                                        append("${formatClock(l.durationSeconds)} · ${l.questionIds.size} Qs · ${l.transcript.map { it.speaker }.distinct().size} speaker(s)")
-                                        if (p != null && p.playCount > 0) append(" · Played ${p.playCount}×")
-                                    },
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            if (p?.completed == true) Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.secondary)
-                            else Icon(Icons.Default.ChevronRight, null)
                         }
                     }
                 }
             }
         }
     }
+}
+
+/** Genre glyph for a listening track. */
+private fun listeningGenreIcon(genre: ListeningGenre): ImageVector = when (genre) {
+    ListeningGenre.SHORT_CONVERSATION, ListeningGenre.LONG_CONVERSATION -> Icons.Default.People
+    ListeningGenre.STORY -> Icons.Default.AutoStories
+    ListeningGenre.NEWS -> Icons.Default.Source
+    ListeningGenre.ANNOUNCEMENT -> Icons.Default.RecordVoiceOver
+    ListeningGenre.LECTURE -> Icons.Default.School
 }
 
 @Composable
@@ -115,11 +150,15 @@ fun ListeningDetailScreen(
         bottomBar = {
             if (l != null && state.outcome == null && state.questions.isNotEmpty()) {
                 Surface(tonalElevation = 3.dp) {
-                    Button(
+                    ColorfulChunkyButton(
+                        text = tr("Complete listening (${state.answers.size}/${state.questions.size})", "ማዳመጡን ጨርስ (${state.answers.size}/${state.questions.size})"),
                         onClick = vm::submit,
+                        tone = VibrantTone.TANGERINE,
+                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(14.dp),
                         enabled = state.answers.size == state.questions.size,
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(14.dp)
-                    ) { Text(tr("Complete listening (${state.answers.size}/${state.questions.size})", "ማዳመጡን ጨርስ (${state.answers.size}/${state.questions.size})")) }
+                        icon = Icons.Default.Check,
+                        testTag = "listening_finish"
+                    )
                 }
             }
         }
@@ -152,12 +191,19 @@ fun ListeningDetailScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                AnimatedEntrance(key = "ListeningScreens_154") {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AnimatedEntrance(key = "listening_hero_${l.id}") {
+                    val heroTone = levelTone(l.level)
+                    val heroSpec = vibrantSpec(heroTone)
+                    Card(
+                        shape = RoundedCornerShape(26.dp),
+                        colors = CardDefaults.cardColors(containerColor = heroSpec.soft, contentColor = heroSpec.onSoft),
+                        border = BorderStroke(2.dp, heroSpec.fill.copy(alpha = 0.40f))
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(l.titleEn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                InfoPill(Icons.Default.RecordVoiceOver, "${l.accent}", tint = MaterialTheme.colorScheme.primary)
+                                VibrantIconBadge(icon = Icons.Default.GraphicEq, tone = heroTone, size = 44.dp, filled = true)
+                                Text(l.titleEn, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                                TonePill(text = "${l.accent} · ${l.level.shortLabel}", tone = heroTone, filled = true)
                             }
                             val transportState = if (isThisTrack) pb else pb.copy(
                                 sourceKey = "asset:${l.audioPath}", isPlaying = false,
@@ -205,15 +251,16 @@ fun ListeningDetailScreen(
                 item { SectionHeader(tr("Synced transcript (tap a line to jump)", "ግላጭ (ለመዝለል ይንኩ)"), "ግላጭ") }
                 itemsIndexed(l.transcript, key = { i, _ -> "line_$i" }) { i, line ->
                     val active = i == state.activeLineIndex && isThisTrack
+                    val lineSpec = vibrantSpec(VibrantTone.BLUE)
                     Surface(
-                        color = if (active) academyBrand.pastelBlue else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        contentColor = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.onSurface,
+                        color = if (active) lineSpec.soft else MaterialTheme.colorScheme.surface,
+                        contentColor = if (active) lineSpec.onSoft else MaterialTheme.colorScheme.onSurface,
                         shape = RoundedCornerShape(14.dp),
-                        border = if (active) androidx.compose.foundation.BorderStroke(1.2.dp, academyBrand.onPastelBlue.copy(alpha = 0.4f)) else null,
+                        border = if (active) BorderStroke(1.5.dp, lineSpec.fill.copy(alpha = 0.5f)) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
                         onClick = { vm.seekToLine(line) }
                     ) {
                         Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(formatClock(line.startSeconds), style = MaterialTheme.typography.labelSmall, color = if (active) academyBrand.onPastelBlue else MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text(formatClock(line.startSeconds), style = MaterialTheme.typography.labelSmall, color = lineSpec.strongInk, fontWeight = FontWeight.Bold)
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text("${line.speaker}: ${line.text}", style = MaterialTheme.typography.bodyMedium, fontWeight = if (active) FontWeight.SemiBold else null)
                             }
@@ -241,29 +288,53 @@ fun ListeningDetailScreen(
             if (l.dictationText.isNotBlank()) {
                 item { SectionHeader(tr("Dictation challenge (+5 bonus XP)", "ዲክቴሽን ተፈታኝ (+5 ተጨማሪ XP)"), "ዲክቴሽን") }
                 item {
-                    AnimatedEntrance(key = "ListeningScreens_239") {
-                        Card {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AnimatedEntrance(key = "listening_dictation_${l.id}") {
+                        val dictSpec = vibrantSpec(VibrantTone.VIOLET)
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.5.dp, dictSpec.fill.copy(alpha = 0.30f))
+                        ) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(tr("Listen to the target line and type exactly what you hear.", "ዒላማውን መስመር አዳምጥ እና የሰማኸውን ልክ ጻፍ።"), style = MaterialTheme.typography.bodySmall)
-                                OutlinedButton(onClick = vm::playDictation) {
-                                    Icon(Icons.Default.PlayCircle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Play dictation line", "የዲክቴሽኑን መስመር አሰማ"))
-                                }
+                                OutlineChunkyButton(
+                                    text = tr("Play dictation line", "የዲክቴሽኑን መስመር አሰማ"),
+                                    onClick = vm::playDictation,
+                                    tone = VibrantTone.VIOLET,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    icon = Icons.Default.PlayCircle
+                                )
                                 OutlinedTextField(
                                     value = state.dictationInput, onValueChange = vm::setDictation,
                                     modifier = Modifier.fillMaxWidth(), minLines = 2,
                                     label = { Text(tr("Type what you hear…", "የሰማኸውን ጻፍ…")) },
+                                    shape = RoundedCornerShape(16.dp),
                                     isError = state.dictationChecked && !vm.dictationMatches()
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = vm::checkDictation, enabled = state.dictationInput.isNotBlank()) { Text(tr("Check dictation", "ፈትሽ")) }
-                                }
+                                ColorfulChunkyButton(
+                                    text = tr("Check dictation", "ፈትሽ"),
+                                    onClick = vm::checkDictation,
+                                    tone = VibrantTone.VIOLET,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = state.dictationInput.isNotBlank(),
+                                    icon = Icons.Default.Check
+                                )
                                 if (state.dictationChecked) {
                                     val ok = vm.dictationMatches()
-                                    Text(
-                                        if (ok) "✓ Exact match!" else tr("Compare with: ${l.dictationText}", "ከዚህ ጋር አነጻጽር፦ ${l.dictationText}"),
-                                        color = if (ok) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
+                                    val fbSpec = vibrantSpec(if (ok) VibrantTone.GREEN else VibrantTone.CORAL)
+                                    Surface(
+                                        color = fbSpec.soft,
+                                        contentColor = fbSpec.onSoft,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            if (ok) "✓ Exact match!" else tr("Compare with: ${l.dictationText}", "ከዚህ ጋር አነጻጽር፦ ${l.dictationText}"),
+                                            modifier = Modifier.padding(10.dp),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
                                 }
                             }
                         }
